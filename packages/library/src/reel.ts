@@ -38,7 +38,7 @@ export const Reel = z.object({
   mode: z.enum(["public", "abstract"]).nullable(),
   harness: z.string().nullable(),
   commit: z.string().nullable(),
-  work: z.string().nullable().describe("Fingerprint of the text on screen. Reels that share it show the same work in different looks"),
+  work: z.string().nullable().describe("Fingerprint of the session and the text on screen. Reels that share it show the same work in different looks"),
   beats: z.array(Beat),
   favorite: z.boolean(),
   tags: z.array(z.string().min(1).max(40)).max(20),
