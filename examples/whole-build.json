@@ -23,45 +23,6 @@
     },
     {
       "id": "s2",
-      "action": "run",
-      "agent": "main",
-      "seconds": 0.85,
-      "data": {
-        "command": "tsc -b",
-        "class": "build",
-        "ok": false,
-        "exit": null,
-        "output": [
-          "error TS6053: File 'packages/schema stage/tsconfig.…",
-          "packages/pack-core/tsconfig.json(5,18): error TS605…"
-        ]
-      },
-      "also": [
-        {
-          "path": "vitest.config.ts",
-          "added": 18,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "package.json",
-          "added": 12,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "tsconfig.json",
-          "added": 12,
-          "removed": 0,
-          "created": true
-        }
-      ],
-      "from": [
-        "toolu_01KbxF8V3zLRdncQtSDzPbYu"
-      ]
-    },
-    {
-      "id": "s3",
       "action": "commit",
       "agent": "main",
       "seconds": 0.7,
@@ -73,7 +34,7 @@
       ]
     },
     {
-      "id": "s4",
+      "id": "s3",
       "action": "commit",
       "agent": "main",
       "seconds": 0.7,
@@ -85,284 +46,39 @@
       ]
     },
     {
-      "id": "s5",
-      "action": "edit",
-      "agent": "main",
-      "seconds": 5,
-      "data": {
-        "path": "packages/adapters/src/claude-code/index.ts",
-        "added": 270,
-        "removed": 0,
-        "created": true,
-        "lines": [
-          {
-            "op": "+",
-            "text": "const projects = () =>"
-          },
-          {
-            "op": "+",
-            "text": "  join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), \".claude\"), \"projects\");"
-          },
-          {
-            "op": "+",
-            "text": "export function promptText(row: Json): string | null {"
-          },
-          {
-            "op": "+",
-            "text": "  if (row.isMeta || row.isSidechain || row.isCompactSummary || row.promptSource === \"system\") return null;"
-          },
-          {
-            "op": "+",
-            "text": "  if (isObject(row.origin) && row.origin.kind !== \"human\") return null;"
-          },
-          {
-            "op": "+",
-            "text": "  const content = row.message?.content;"
-          },
-          {
-            "op": "+",
-            "text": "  const raw: string = Array.isArray(content)"
-          },
-          {
-            "op": "+",
-            "text": "    ? content.flatMap((part: Json) => (part.type === \"text\" ? [part.text] : [])).join(\"\\n\")"
-          },
-          {
-            "op": "+",
-            "text": "    : String(content ?? \"\");"
-          },
-          {
-            "op": "+",
-            "text": "  const args = /<command-args>([\\s\\S]*?)<\\/command-args>/.exec(raw);"
-          },
-          {
-            "op": "+",
-            "text": "  const text = (args ? (args[1] as string) : raw)"
-          },
-          {
-            "op": "+",
-            "text": "    .replace(/<(system-reminder|local-command-\\w+)>[\\s\\S]*?<\\/\\1>/g, \"\")"
-          },
-          {
-            "op": "+",
-            "text": "    .replace(/<\\/?pasted_content[^>]*>/g, \"\")"
-          },
-          {
-            "op": "+",
-            "text": "    .trim();"
-          },
-          {
-            "op": "+",
-            "text": "  if (text === \"\" || /^(<(command|task|bash|local)-|\\[Request interrupted|\\[Plan written by|Caveat:)/.test(text)) {"
-          },
-          {
-            "op": "+",
-            "text": "    return null;"
-          },
-          {
-            "op": "+",
-            "text": "  }"
-          },
-          {
-            "op": "+",
-            "text": "  return text;"
-          },
-          {
-            "op": "+",
-            "text": "}"
-          },
-          {
-            "op": "+",
-            "text": "function resultText(block: Json): string {"
-          },
-          {
-            "op": "+",
-            "text": "  if (typeof block.content === \"string\") return block.content;"
-          },
-          {
-            "op": "+",
-            "text": "  if (!Array.isArray(block.content)) return \"\";"
-          },
-          {
-            "op": "+",
-            "text": "  return block.content.flatMap((part: Json) => (typeof part.text === \"string\" ? [part.text] : [])).join(\"\\n\");"
-          },
-          {
-            "op": "+",
-            "text": "}"
-          },
-          {
-            "op": "+",
-            "text": "function editHunks(name: string, input: Json, result: Json): DiffLine[][] {"
-          },
-          {
-            "op": "+",
-            "text": "  const patch = Array.isArray(result.structuredPatch) ? result.structuredPatch : [];"
-          },
-          {
-            "op": "+",
-            "text": "  if (patch.length > 0) return patch.map((hunk: Json) => parseDiffLines(hunk.lines ?? []));"
-          },
-          {
-            "op": "+",
-            "text": "  if (name === \"Write\") return [toLines(\"+\", String(input.content ?? \"\"))];"
-          },
-          {
-            "op": "+",
-            "text": "  const edits: Json[] = Array.isArray(input.edits) ? input.edits : [input];"
-          },
-          {
-            "op": "+",
-            "text": "  return edits.map((edit) => ["
-          },
-          {
-            "op": "+",
-            "text": "    ...toLines(\"-\", String(edit.old_string ?? \"\")),"
-          },
-          {
-            "op": "+",
-            "text": "    ...toLines(\"+\", String(edit.new_string ?? edit.new_source ?? \"\")),"
-          },
-          {
-            "op": "+",
-            "text": "  ]);"
-          },
-          {
-            "op": "+",
-            "text": "}"
-          }
-        ]
-      },
-      "also": [
-        {
-          "path": "packages/adapters/src/shell.ts",
-          "added": 229,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/schema/src/event.ts",
-          "added": 164,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/schema/src/storyboard.ts",
-          "added": 161,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/adapters/src/util.ts",
-          "added": 152,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/adapters/src/redact.ts",
-          "added": 132,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/adapters/src/capture.ts",
-          "added": 105,
-          "removed": 0,
-          "created": true
-        }
-      ],
-      "from": [
-        "toolu_01BFnzz8Q2B8WqJM3okvQgzu.w4"
-      ]
-    },
-    {
-      "id": "s6",
-      "action": "edit",
-      "agent": "main",
-      "seconds": 2.38,
-      "data": {
-        "path": "packages/adapters/src/index.ts",
-        "added": 3,
-        "removed": 0,
-        "lines": [
-          {
-            "op": "+",
-            "text": "export * from \"./adapter.js\";"
-          },
-          {
-            "op": "+",
-            "text": "export * from \"./capture.js\";"
-          },
-          {
-            "op": "+",
-            "text": "export { claudeCode } from \"./claude-code/index.js\";"
-          }
-        ]
-      },
-      "spotlight": true,
-      "from": [
-        "toolu_01BFnzz8Q2B8WqJM3okvQgzu.w5"
-      ]
-    },
-    {
-      "id": "s7",
+      "id": "s4",
       "action": "run",
       "agent": "main",
       "seconds": 0.85,
       "data": {
         "command": "tsc -b",
         "class": "build",
-        "ok": true,
-        "exit": 0,
-        "output": []
-      },
-      "from": [
-        "toolu_01BFnzz8Q2B8WqJM3okvQgzu"
-      ]
-    },
-    {
-      "id": "s8",
-      "action": "run",
-      "agent": "main",
-      "seconds": 0.85,
-      "data": {
-        "command": "vitest run packages/adapters",
-        "class": "test",
         "ok": false,
         "exit": null,
         "output": []
       },
       "also": [
+        {
+          "path": "packages/adapters/src/shell.ts",
+          "added": 292,
+          "removed": 27,
+          "created": true
+        },
+        {
+          "path": "packages/director/src/direct.ts",
+          "added": 278,
+          "removed": 8,
+          "created": true
+        },
+        {
+          "path": "packages/adapters/src/claude-code/index.ts",
+          "added": 271,
+          "removed": 1,
+          "created": true
+        },
         {
           "path": "packages/adapters/src/codex/index.ts",
           "added": 256,
-          "removed": 0,
-          "created": true
-        }
-      ],
-      "from": [
-        "toolu_01MeFZTDfF1iCZfQrUGvZ4yE"
-      ]
-    },
-    {
-      "id": "s9",
-      "action": "run",
-      "agent": "main",
-      "seconds": 0.85,
-      "data": {
-        "command": "vitest run",
-        "class": "test",
-        "ok": false,
-        "exit": null,
-        "output": [
-          "AssertionError: expected { Object (id, handles, ...…",
-          "Tests  1 failed | 110 passed (111)"
-        ]
-      },
-      "also": [
-        {
-          "path": "packages/director/src/direct.ts",
-          "added": 264,
           "removed": 0,
           "created": true
         },
@@ -374,25 +90,142 @@
         },
         {
           "path": "packages/stage/src/play.ts",
-          "added": 187,
+          "added": 188,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/render/src/engine.ts",
+          "added": 172,
+          "removed": 4,
+          "created": true
+        },
+        {
+          "path": "packages/schema/src/storyboard.ts",
+          "added": 167,
+          "removed": 1,
+          "created": true
+        }
+      ],
+      "from": [
+        "toolu_01MfPQ6YidERpS9ntsixovXt"
+      ]
+    },
+    {
+      "id": "s5",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 2.06,
+      "data": {
+        "path": "packages/render/src/engine.ts",
+        "added": 1,
+        "removed": 1,
+        "lines": [
+          {
+            "op": "-",
+            "text": "[0.76, 0.9]"
+          },
+          {
+            "op": "+",
+            "text": "[0.82, 0.9]"
+          }
+        ]
+      },
+      "spotlight": true,
+      "also": [
+        {
+          "path": "packages/schema/src/event.ts",
+          "added": 164,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/adapters/src/util.ts",
+          "added": 152,
           "removed": 0,
           "created": true
         },
         {
           "path": "packages/director/src/captions.ts",
-          "added": 132,
-          "removed": 0,
+          "added": 145,
+          "removed": 3,
+          "created": true
+        },
+        {
+          "path": "packages/pack-core/src/edit.ts",
+          "added": 146,
+          "removed": 2,
           "created": true
         },
         {
           "path": "packages/director/src/text.ts",
-          "added": 122,
+          "added": 140,
+          "removed": 6,
+          "created": true
+        },
+        {
+          "path": "packages/adapters/src/redact.ts",
+          "added": 138,
+          "removed": 5,
+          "created": true
+        },
+        {
+          "path": "packages/pack-core/src/shell.ts",
+          "added": 137,
           "removed": 0,
           "created": true
         },
         {
+          "path": "packages/pack-core/src/read.ts",
+          "added": 124,
+          "removed": 0,
+          "created": true
+        }
+      ],
+      "from": [
+        "toolu_01FX3cYbyKMHNx1Z7tFYea87.p1"
+      ]
+    },
+    {
+      "id": "s6",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.85,
+      "data": {
+        "command": "tsc -b",
+        "class": "build",
+        "ok": true,
+        "exit": 0,
+        "output": []
+      },
+      "also": [
+        {
           "path": "packages/director/test/direct.test.ts",
           "added": 118,
+          "removed": 3,
+          "created": true
+        },
+        {
+          "path": "packages/adapters/src/capture.ts",
+          "added": 111,
+          "removed": 3,
+          "created": true
+        },
+        {
+          "path": "packages/pack-core/src/search.ts",
+          "added": 109,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/pack-core/src/prompt.ts",
+          "added": 104,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/pack-core/src/payoff.ts",
+          "added": 102,
           "removed": 0,
           "created": true
         },
@@ -407,70 +240,10 @@
           "added": 99,
           "removed": 0,
           "created": true
-        }
-      ],
-      "from": [
-        "toolu_012KAQvgrNm8kAC4rEw9yzzB"
-      ]
-    },
-    {
-      "id": "s10",
-      "action": "run",
-      "agent": "main",
-      "seconds": 0.85,
-      "data": {
-        "command": "tsc -b",
-        "class": "build",
-        "ok": true,
-        "exit": 0,
-        "output": []
-      },
-      "also": [
-        {
-          "path": "packages/render/src/engine.ts",
-          "added": 147,
-          "removed": 0,
-          "created": true
         },
         {
-          "path": "packages/pack-core/src/edit.ts",
-          "added": 143,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-core/src/shell.ts",
-          "added": 137,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-core/src/read.ts",
-          "added": 124,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-core/src/search.ts",
-          "added": 109,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/render/src/compose.ts",
-          "added": 91,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/director/src/abstract.ts",
-          "added": 86,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/stage/test/select.test.ts",
-          "added": 81,
+          "path": "packages/adapters/test/redact.test.ts",
+          "added": 93,
           "removed": 0,
           "created": true
         }
@@ -480,155 +253,46 @@
       ]
     },
     {
-      "id": "s11",
-      "action": "edit",
+      "id": "s7",
+      "action": "run",
       "agent": "main",
-      "seconds": 5,
+      "seconds": 0.85,
       "data": {
-        "path": "packages/cli/src/index.ts",
-        "added": 290,
-        "removed": 0,
-        "created": true,
-        "lines": [
-          {
-            "op": "+",
-            "text": "const say = (text = \"\") => void process.stdout.write(`${text}\\n`);"
-          },
-          {
-            "op": "+",
-            "text": "const isInteractive = () => process.stdin.isTTY === true && process.stdout.isTTY === true;"
-          },
-          {
-            "op": "+",
-            "text": "async function ask(question: string): Promise<string> {"
-          },
-          {
-            "op": "+",
-            "text": "  const prompt = createInterface({ input: process.stdin, output: process.stdout });"
-          },
-          {
-            "op": "+",
-            "text": "  try {"
-          },
-          {
-            "op": "+",
-            "text": "    return (await prompt.question(question)).trim();"
-          },
-          {
-            "op": "+",
-            "text": "  } finally {"
-          },
-          {
-            "op": "+",
-            "text": "    prompt.close();"
-          },
-          {
-            "op": "+",
-            "text": "  }"
-          },
-          {
-            "op": "+",
-            "text": "}"
-          },
-          {
-            "op": "+",
-            "text": "function oneOf<T extends string>(name: string, value: string | undefined, allowed: readonly T[]): T | undefined {"
-          },
-          {
-            "op": "+",
-            "text": "  if (value === undefined) return undefined;"
-          },
-          {
-            "op": "+",
-            "text": "  if (!allowed.includes(value as T)) throw new Error(`--${name} must be one of ${allowed.join(\", \")}`);"
-          },
-          {
-            "op": "+",
-            "text": "  return value as T;"
-          },
-          {
-            "op": "+",
-            "text": "}"
-          },
-          {
-            "op": "+",
-            "text": "function numberOf(name: string, value: string | undefined): number | undefined {"
-          },
-          {
-            "op": "+",
-            "text": "  if (value === undefined) return undefined;"
-          },
-          {
-            "op": "+",
-            "text": "  const number = Number(value);"
-          },
-          {
-            "op": "+",
-            "text": "  if (!Number.isInteger(number) || number < 0) throw new Error(`--${name} must be a whole number`);"
-          },
-          {
-            "op": "+",
-            "text": "  return number;"
-          },
-          {
-            "op": "+",
-            "text": "}"
-          },
-          {
-            "op": "+",
-            "text": "function planOptions(values: Values): PlanOptions {"
-          },
-          {
-            "op": "+",
-            "text": "  const cut = oneOf(\"cut\", values.cut, Cut.options);"
-          },
-          {
-            "op": "+",
-            "text": "  const seed = numberOf(\"seed\", values.seed);"
-          },
-          {
-            "op": "+",
-            "text": "  return {"
-          },
-          {
-            "op": "+",
-            "text": "    ...(cut ? { cut } : {}),"
-          },
-          {
-            "op": "+",
-            "text": "    ...(seed === undefined ? {} : { seed }),"
-          },
-          {
-            "op": "+",
-            "text": "    ...(values.pack ? { pack: values.pack } : {}),"
-          },
-          {
-            "op": "+",
-            "text": "    ...(values.title ? { title: values.title } : {}),"
-          },
-          {
-            "op": "+",
-            "text": "    ...(values.commit ? { commit: values.commit } : {}),"
-          },
-          {
-            "op": "+",
-            "text": "    ...(values.abstract ? { abstract: true } : {}),"
-          },
-          {
-            "op": "+",
-            "text": "  };"
-          },
-          {
-            "op": "+",
-            "text": "}"
-          }
-        ]
+        "command": "vitest run",
+        "class": "test",
+        "ok": false,
+        "exit": null,
+        "output": []
       },
       "also": [
+        {
+          "path": "packages/cli/src/index.ts",
+          "added": 290,
+          "removed": 0,
+          "created": true
+        },
         {
           "path": "packages/cli/src/policy.ts",
           "added": 139,
           "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/cli/test/cli.test.ts",
+          "added": 115,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/render/src/compose.ts",
+          "added": 95,
+          "removed": 1,
+          "created": true
+        },
+        {
+          "path": "packages/director/src/abstract.ts",
+          "added": 90,
+          "removed": 2,
           "created": true
         },
         {
@@ -638,9 +302,145 @@
           "created": true
         },
         {
-          "path": "packages/render/src/samples.ts",
-          "added": 72,
+          "path": "packages/director/test/score.test.ts",
+          "added": 86,
+          "removed": 2,
+          "created": true
+        },
+        {
+          "path": "packages/pack-core/src/agents.ts",
+          "added": 88,
           "removed": 0,
+          "created": true
+        }
+      ],
+      "from": [
+        "toolu_019xpg8BSfabFy1DEX9jeWaW"
+      ]
+    },
+    {
+      "id": "s8",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 4.55,
+      "data": {
+        "path": "packages/director/src/text.ts",
+        "added": 15,
+        "removed": 3,
+        "lines": [
+          {
+            "op": "-",
+            "text": "/** Trims command output to a few lines that fit. */"
+          },
+          {
+            "op": "-",
+            "text": "export function outputLines(tail: string[], max: number): string[] {"
+          },
+          {
+            "op": "+",
+            "text": "const GOOD = /\\bpass(ed|es|ing)?\\b|\\btests?\\b.*\\d|\\bsuccess|\\bsucceeded\\b|\\bcompiled\\b|\\bbuilt\\b|\\bfinished\\b|\\b(0|no) (errors|problems|issues)\\b|\\bok\\b|^\\s*[✓…"
+          },
+          {
+            "op": "+",
+            "text": "const BAD = /\\berror\\b|\\w(Error|Exception)\\b|\\bfail(ed|ure|ures|s|ing)?\\b|\\bpanic|\\bassert|\\bexpected\\b|\\bcannot\\b|\\bcan't\\b|\\bnot found\\b|\\bdenied\\b|\\bundefin…"
+          },
+          {
+            "op": "+",
+            "text": "const DATA = /[{[]\"|\"[:,]|\\\\\"/;"
+          },
+          {
+            "op": "+",
+            "text": ""
+          },
+          {
+            "op": "+",
+            "text": "/**"
+          },
+          {
+            "op": "+",
+            "text": " * Trims command output to a few lines that fit and that show the result."
+          },
+          {
+            "op": "+",
+            "text": " *"
+          },
+          {
+            "op": "+",
+            "text": " * Agents chain commands, so the output of a test run often has other text"
+          },
+          {
+            "op": "+",
+            "text": " * around it. Only lines that speak of passing or failing are evidence. For a"
+          },
+          {
+            "op": "+",
+            "text": " * failed command that says nothing recognizable, its plain lines are kept."
+          },
+          {
+            "op": "+",
+            "text": " */"
+          },
+          {
+            "op": "+",
+            "text": "export function outputLines(tail: string[], ok: boolean, max: number): string[] {"
+          },
+          {
+            "op": " ",
+            "text": ""
+          },
+          {
+            "op": "-",
+            "text": "  return [...new Set(lines)].slice(0, max).map((line) => cropLine(line));"
+          },
+          {
+            "op": "+",
+            "text": "  const plain = [...new Set(lines)].filter((line) => !DATA.test(line));"
+          },
+          {
+            "op": "+",
+            "text": "  const evidence = plain.filter((line) => (ok ? GOOD.test(line) && !BAD.test(line) : BAD.test(line)));"
+          },
+          {
+            "op": "+",
+            "text": "  return (evidence.length > 0 || ok ? evidence : plain).slice(0, max).map((line) => cropLine(line));"
+          }
+        ]
+      },
+      "also": [
+        {
+          "path": "packages/render/src/pack.ts",
+          "added": 87,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/adapters/test/shell.test.ts",
+          "added": 83,
+          "removed": 1,
+          "created": true
+        },
+        {
+          "path": "packages/director/src/score.ts",
+          "added": 84,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/stage/test/select.test.ts",
+          "added": 81,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/director/test/helpers.ts",
+          "added": 75,
+          "removed": 1,
+          "created": true
+        },
+        {
+          "path": "packages/render/src/samples.ts",
+          "added": 73,
+          "removed": 1,
           "created": true
         },
         {
@@ -651,230 +451,17 @@
         },
         {
           "path": "packages/stage/src/frame.ts",
-          "added": 66,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/stage/src/select.ts",
-          "added": 64,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-core/src/shared.ts",
-          "added": 64,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-core/src/world.ts",
-          "added": 64,
-          "removed": 0,
+          "added": 68,
+          "removed": 2,
           "created": true
         }
       ],
       "from": [
-        "toolu_01GAiRVuxsjMf7bbzAT7KaDc.w5"
+        "toolu_01E2oMZY494CdGMKHJ3AD827.p1"
       ]
     },
     {
-      "id": "s12",
-      "action": "run",
-      "agent": "main",
-      "seconds": 0.85,
-      "data": {
-        "command": "vitest run",
-        "class": "test",
-        "ok": false,
-        "exit": null,
-        "output": []
-      },
-      "also": [
-        {
-          "path": "packages/cli/test/cli.test.ts",
-          "added": 115,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/director/src/struggle.ts",
-          "added": 55,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-core/src/index.ts",
-          "added": 46,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/director/src/noise.ts",
-          "added": 39,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/stage/src/html.ts",
-          "added": 39,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/stage/src/rng.ts",
-          "added": 22,
-          "removed": 0,
-          "created": true
-        }
-      ],
-      "from": [
-        "toolu_019xpg8BSfabFy1DEX9jeWaW"
-      ]
-    },
-    {
-      "id": "s13",
-      "action": "edit",
-      "agent": "main",
-      "seconds": 3.25,
-      "data": {
-        "path": "packages/adapters/src/opencode/index.ts",
-        "added": 302,
-        "removed": 0,
-        "created": true,
-        "lines": [
-          {
-            "op": "+",
-            "text": "const database = () =>"
-          },
-          {
-            "op": "+",
-            "text": "  join(process.env.XDG_DATA_HOME ?? join(homedir(), \".local\", \"share\"), \"opencode\", \"opencode.db\");"
-          },
-          {
-            "op": "+",
-            "text": "function withDatabase<T>(path: string, use: (db: DatabaseSync) => T): T {"
-          },
-          {
-            "op": "+",
-            "text": "  const { DatabaseSync } = createRequire(import.meta.url)(\"node:sqlite\") as typeof import(\"node:sqlite\");"
-          },
-          {
-            "op": "+",
-            "text": "  const db = new DatabaseSync(path, { readOnly: true });"
-          },
-          {
-            "op": "+",
-            "text": "  try {"
-          },
-          {
-            "op": "+",
-            "text": "    return use(db);"
-          },
-          {
-            "op": "+",
-            "text": "  } finally {"
-          },
-          {
-            "op": "+",
-            "text": "    db.close();"
-          },
-          {
-            "op": "+",
-            "text": "  }"
-          },
-          {
-            "op": "+",
-            "text": "}"
-          },
-          {
-            "op": "+",
-            "text": "interface Call {"
-          },
-          {
-            "op": "+",
-            "text": "  id: string;"
-          },
-          {
-            "op": "+",
-            "text": "  agent: string;"
-          },
-          {
-            "op": "+",
-            "text": "  name: string;"
-          },
-          {
-            "op": "+",
-            "text": "  input: Json;"
-          },
-          {
-            "op": "+",
-            "text": "  output: string;"
-          },
-          {
-            "op": "+",
-            "text": "  meta: Json;"
-          },
-          {
-            "op": "+",
-            "text": "  ok: boolean;"
-          },
-          {
-            "op": "+",
-            "text": "  start: number | null;"
-          },
-          {
-            "op": "+",
-            "text": "  end: number | null;"
-          },
-          {
-            "op": "+",
-            "text": "}"
-          }
-        ]
-      },
-      "also": [
-        {
-          "path": "packages/director/test/direct.test.ts",
-          "added": 14,
-          "removed": 0
-        },
-        {
-          "path": "packages/adapters/src/index.ts",
-          "added": 2,
-          "removed": 0
-        }
-      ],
-      "from": [
-        "toolu_01WGDKW5nXmG8Hd5TxvAmPLU.w2"
-      ]
-    },
-    {
-      "id": "s14",
-      "action": "run",
-      "agent": "main",
-      "seconds": 0.85,
-      "data": {
-        "command": "vitest run",
-        "class": "test",
-        "ok": false,
-        "exit": null,
-        "output": []
-      },
-      "also": [
-        {
-          "path": "packages/adapters/src/pi/index.ts",
-          "added": 157,
-          "removed": 0,
-          "created": true
-        }
-      ],
-      "from": [
-        "toolu_01WGDKW5nXmG8Hd5TxvAmPLU"
-      ]
-    },
-    {
-      "id": "s15",
+      "id": "s9",
       "action": "run",
       "agent": "main",
       "seconds": 0.85,
@@ -887,12 +474,60 @@
           "Tests  131 passed (131)"
         ]
       },
+      "also": [
+        {
+          "path": "packages/adapters/src/opencode/index.ts",
+          "added": 302,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/adapters/src/pi/index.ts",
+          "added": 157,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/adapters/test/adapters.test.ts",
+          "added": 68,
+          "removed": 8,
+          "created": true
+        },
+        {
+          "path": "packages/stage/src/select.ts",
+          "added": 64,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/stage/src/html.ts",
+          "added": 39,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/adapters/src/util.ts",
+          "added": 24,
+          "removed": 0
+        },
+        {
+          "path": "packages/stage/src/rng.ts",
+          "added": 22,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/render/src/engine.ts",
+          "added": 8,
+          "removed": 7
+        }
+      ],
       "from": [
         "toolu_01TX2BBYPGYUBkJABngqp7Md"
       ]
     },
     {
-      "id": "s16",
+      "id": "s10",
       "action": "edit",
       "agent": "main",
       "seconds": 5,
@@ -1030,6 +665,42 @@
           "added": 95,
           "removed": 0,
           "created": true
+        },
+        {
+          "path": "packages/cli/src/index.ts",
+          "added": 31,
+          "removed": 2
+        },
+        {
+          "path": "packages/director/test/direct.test.ts",
+          "added": 14,
+          "removed": 0
+        },
+        {
+          "path": "packages/cli/src/store.ts",
+          "added": 10,
+          "removed": 1
+        },
+        {
+          "path": "packages/render/src/engine.ts",
+          "added": 11,
+          "removed": 0
+        },
+        {
+          "path": "packages/stage/src/play.ts",
+          "added": 6,
+          "removed": 3
+        },
+        {
+          "path": "packages/stage/src/index.ts",
+          "added": 8,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/adapters/src/claude-code/index.ts",
+          "added": 4,
+          "removed": 1
         }
       ],
       "from": [
@@ -1037,74 +708,7 @@
       ]
     },
     {
-      "id": "s18",
-      "action": "commit",
-      "agent": "main",
-      "seconds": 0.7,
-      "data": {
-        "subject": "feat: credit fixes to real code and trim comments from excerpts"
-      },
-      "also": [
-        {
-          "path": "packages/pack-blueprint/src/scenes.ts",
-          "added": 358,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-blueprint/src/world.ts",
-          "added": 59,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-blueprint/src/draw.ts",
-          "added": 39,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/cli/src/reel.ts",
-          "added": 72,
-          "removed": 0,
-          "created": true
-        }
-      ],
-      "from": [
-        "toolu_01JfBdyLQPqsVGd2dQfgoSci"
-      ]
-    },
-    {
-      "id": "s19",
-      "action": "search",
-      "agent": "main",
-      "seconds": 0.8,
-      "data": {
-        "query": "describe(\\|it(\\|test(",
-        "hits": null,
-        "paths": []
-      },
-      "also": [
-        {
-          "path": "docs/packs.md",
-          "added": 108,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "README.md",
-          "added": 95,
-          "removed": 0,
-          "created": true
-        }
-      ],
-      "from": [
-        "toolu_013huDeW9Epqi3t2ghTFjXxv.3",
-        "toolu_013huDeW9Epqi3t2ghTFjXxv.4"
-      ]
-    },
-    {
-      "id": "s20",
+      "id": "s11",
       "action": "prompt",
       "agent": "main",
       "seconds": 2.4,
@@ -1116,34 +720,7 @@
       ]
     },
     {
-      "id": "s21",
-      "action": "read",
-      "agent": "main",
-      "seconds": 1.4,
-      "data": {
-        "paths": [
-          "packages/director/src/direct.ts",
-          "packages/director/src/candidates.ts",
-          "packages/director/src/struggle.ts",
-          "packages/director/src/abstract.ts",
-          "packages/director/src/noise.ts",
-          "packages/stage/src/play.ts",
-          "packages/stage/src/scene.ts"
-        ],
-        "total": 7
-      },
-      "from": [
-        "toolu_01E4SkpCJc918zxspHVgCwn4.1",
-        "toolu_01E4SkpCJc918zxspHVgCwn4.2",
-        "toolu_01E4SkpCJc918zxspHVgCwn4.3",
-        "toolu_01E4SkpCJc918zxspHVgCwn4.4",
-        "toolu_01E4SkpCJc918zxspHVgCwn4.5",
-        "toolu_01RKP6FJkuH6d5tKbGJsT6ic.1",
-        "toolu_01RKP6FJkuH6d5tKbGJsT6ic.2"
-      ]
-    },
-    {
-      "id": "s22",
+      "id": "s12",
       "action": "read",
       "agent": "main",
       "seconds": 1.4,
@@ -1159,6 +736,52 @@
         ],
         "total": 7
       },
+      "also": [
+        {
+          "path": "packages/pack-blueprint/src/scenes.ts",
+          "added": 358,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "docs/packs.md",
+          "added": 109,
+          "removed": 1,
+          "created": true
+        },
+        {
+          "path": "README.md",
+          "added": 95,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/cli/src/reel.ts",
+          "added": 79,
+          "removed": 7,
+          "created": true
+        },
+        {
+          "path": "packages/cli/test/cli.test.ts",
+          "added": 43,
+          "removed": 7
+        },
+        {
+          "path": "packages/stage/src/play.ts",
+          "added": 10,
+          "removed": 5
+        },
+        {
+          "path": "packages/stage/src/scene.ts",
+          "added": 7,
+          "removed": 2
+        },
+        {
+          "path": "packages/cli/src/index.ts",
+          "added": 9,
+          "removed": 0
+        }
+      ],
       "from": [
         "toolu_01RKP6FJkuH6d5tKbGJsT6ic.3",
         "toolu_01RKP6FJkuH6d5tKbGJsT6ic.4",
@@ -1170,115 +793,7 @@
       ]
     },
     {
-      "id": "s23",
-      "action": "read",
-      "agent": "main",
-      "seconds": 1.4,
-      "data": {
-        "paths": [
-          "packages/pack-core/src/index.ts",
-          "packages/pack-core/src/shared.ts",
-          "packages/pack-core/src/world.ts",
-          "packages/pack-core/src/edit.ts",
-          "packages/pack-core/package.json",
-          "packages/pack-arcade/package.json",
-          "packages/schema/src/event.ts"
-        ],
-        "total": 7
-      },
-      "from": [
-        "toolu_017o9yVt5VmhehGbDiJuzRKK.1",
-        "toolu_017o9yVt5VmhehGbDiJuzRKK.2",
-        "toolu_017o9yVt5VmhehGbDiJuzRKK.3",
-        "toolu_017o9yVt5VmhehGbDiJuzRKK.4",
-        "toolu_017o9yVt5VmhehGbDiJuzRKK.5",
-        "toolu_017o9yVt5VmhehGbDiJuzRKK.6",
-        "toolu_01P2QENAwNBHaModNSjYg14J.1"
-      ]
-    },
-    {
-      "id": "s24",
-      "action": "read",
-      "agent": "main",
-      "seconds": 1.4,
-      "data": {
-        "paths": [
-          "packages/schema/src/browser.ts",
-          "packages/director/src/text.ts",
-          "packages/cli/src/index.ts",
-          "packages/cli/src/sessions.ts",
-          "packages/cli/src/reel.ts",
-          "packages/cli/src/store.ts",
-          "packages/cli/test/cli.test.ts"
-        ],
-        "total": 7
-      },
-      "from": [
-        "toolu_01P2QENAwNBHaModNSjYg14J.2",
-        "toolu_01P2QENAwNBHaModNSjYg14J.3",
-        "toolu_01P2QENAwNBHaModNSjYg14J.4",
-        "toolu_01P2QENAwNBHaModNSjYg14J.5",
-        "toolu_01P2QENAwNBHaModNSjYg14J.6",
-        "toolu_01P2QENAwNBHaModNSjYg14J.7",
-        "toolu_01TWZBnmp9zuJ5AZzACNVEca.1"
-      ]
-    },
-    {
-      "id": "s25",
-      "action": "read",
-      "agent": "main",
-      "seconds": 1.4,
-      "data": {
-        "paths": [
-          "packages/cli/src/policy.ts",
-          "README.md",
-          "docs/packs.md",
-          "package.json",
-          "vitest.config.ts",
-          "tsconfig.json",
-          "examples/whole-build.json"
-        ],
-        "total": 7
-      },
-      "from": [
-        "toolu_01TWZBnmp9zuJ5AZzACNVEca.2",
-        "toolu_01TWZBnmp9zuJ5AZzACNVEca.3",
-        "toolu_01TWZBnmp9zuJ5AZzACNVEca.4",
-        "toolu_01TWZBnmp9zuJ5AZzACNVEca.5",
-        "toolu_01TWZBnmp9zuJ5AZzACNVEca.6",
-        "toolu_01TWZBnmp9zuJ5AZzACNVEca.7",
-        "toolu_01TWZBnmp9zuJ5AZzACNVEca.8"
-      ]
-    },
-    {
-      "id": "s26",
-      "action": "read",
-      "agent": "main",
-      "seconds": 1.4,
-      "data": {
-        "paths": [
-          "packages/pack-blueprint/src/draw.ts",
-          "packages/pack-blueprint/src/world.ts",
-          "packages/pack-blueprint/theme.json",
-          "packages/render/src/check-pack.ts",
-          "packages/render/src/compose.ts",
-          "packages/render/src/engine.ts",
-          "packages/render/src/index.ts"
-        ],
-        "total": 7
-      },
-      "from": [
-        "toolu_01TWZBnmp9zuJ5AZzACNVEca.9",
-        "toolu_01TWZBnmp9zuJ5AZzACNVEca.10",
-        "toolu_01TWZBnmp9zuJ5AZzACNVEca.11",
-        "toolu_015pWB6pum4xdyfGgaHb6eUk.1",
-        "toolu_015pWB6pum4xdyfGgaHb6eUk.2",
-        "toolu_015pWB6pum4xdyfGgaHb6eUk.3",
-        "toolu_01RVuamn2soucXxbt2ieTjNu.1"
-      ]
-    },
-    {
-      "id": "s27",
+      "id": "s13",
       "action": "edit",
       "agent": "main",
       "seconds": 3.43,
@@ -1372,10 +887,24 @@
           "created": true
         },
         {
-          "path": "packages/schema/src/browser.ts",
-          "added": 40,
-          "removed": 0,
-          "created": true
+          "path": "packages/adapters/src/shell.ts",
+          "added": 6,
+          "removed": 3
+        },
+        {
+          "path": "packages/render/src/samples.ts",
+          "added": 5,
+          "removed": 2
+        },
+        {
+          "path": "packages/cli/src/sessions.ts",
+          "added": 4,
+          "removed": 3
+        },
+        {
+          "path": "packages/stage/src/rng.ts",
+          "added": 7,
+          "removed": 0
         }
       ],
       "from": [
@@ -1383,7 +912,259 @@
       ]
     },
     {
-      "id": "s32",
+      "id": "s14",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 4.22,
+      "data": {
+        "path": "packages/pack-core/src/signal.ts",
+        "added": 375,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "function command(g: Brush, { data, p, out, scene, theme }: Shot<\"run\">, quick = 0.3): void {"
+          },
+          {
+            "op": "+",
+            "text": "  const run = data as Run;"
+          },
+          {
+            "op": "+",
+            "text": "  const color = run.ok ? theme.colors.good : theme.colors.bad;"
+          },
+          {
+            "op": "+",
+            "text": "  const done = p > 0.42;"
+          },
+          {
+            "op": "+",
+            "text": "  const said = run.output.length > 0 ? run.output : run.ok ? [] : [run.exit === null ? \"failed\" : `exit ${run.exit}`];"
+          },
+          {
+            "op": "+",
+            "text": "  terminal(g, scene, run.command, part(p, 0, quick), {"
+          },
+          {
+            "op": "+",
+            "text": "    alpha: 1 - out,"
+          },
+          {
+            "op": "+",
+            "text": "    ...(done ? { mark: color, lines: said.map((text) => ({ text, color })) } : {}),"
+          },
+          {
+            "op": "+",
+            "text": "  });"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "function heart(scene: Shot[\"scene\"]): Point {"
+          },
+          {
+            "op": "+",
+            "text": "  const views = scene.files.map((file) => middle(file.view));"
+          },
+          {
+            "op": "+",
+            "text": "  if (views.length === 0) return { x: scene.frame.width / 2, y: scene.frame.height / 2 };"
+          },
+          {
+            "op": "+",
+            "text": "  return { x: views.reduce((sum, at) => sum + at.x, 0) / views.length, y: views.reduce((sum, at) => sum + at.y, 0) / views.length };"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "const arrival = (from: Point, to: Point, k: number, width: number) => part(k * width, Math.hypot(to.x - from.x, (to.y - from.y) * 2), Math.hypot(to.x - from.x,…"
+          }
+        ]
+      },
+      "also": [
+        {
+          "path": "packages/pack-core/src/city.ts",
+          "added": 252,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/stage/src/draw.ts",
+          "added": 236,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/director/src/moments.ts",
+          "added": 205,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/director/src/direct.ts",
+          "added": 192,
+          "removed": 2
+        },
+        {
+          "path": "packages/pack-core/src/change.ts",
+          "added": 185,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/pack-core/src/look.ts",
+          "added": 178,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/stage/src/play.ts",
+          "added": 139,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/director/src/abstract.ts",
+          "added": 95,
+          "removed": 0,
+          "created": true
+        }
+      ],
+      "from": [
+        "toolu_0156aLWtf4YLouHVyPXUMoY3.w4"
+      ]
+    },
+    {
+      "id": "s15",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 4.26,
+      "data": {
+        "path": "packages/pack-arcade/src/moves.ts",
+        "added": 367,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const snap = (value: number, grid = 6) => Math.round(value / grid) * grid;"
+          },
+          {
+            "op": "+",
+            "text": "function sign(g: Brush, scene: Scene, text: string, x: number, y: number, size: number, color: string, align: \"left\" | \"center\" = \"center\"): void {"
+          },
+          {
+            "op": "+",
+            "text": "  const font = scene.theme.fonts.display;"
+          },
+          {
+            "op": "+",
+            "text": "  write(g, scene, text, x + size / 10, y + size / 10, { size, color: scene.theme.colors.panel, align, font, weight: 500 });"
+          },
+          {
+            "op": "+",
+            "text": "  write(g, scene, text, x, y, { size, color, align, font, weight: 500 });"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "function burst(g: Brush, rng: Shot[\"rng\"], x: number, y: number, k: number, colors: string[], count = 18, reach = 220): void {"
+          },
+          {
+            "op": "+",
+            "text": "  for (let index = 0; index < count; index++) {"
+          },
+          {
+            "op": "+",
+            "text": "    const [angle, far, size, color] = [rng.between(0, Math.PI * 2), rng.between(0.35, 1) * reach, rng.pick([8, 12, 16]), rng.pick(colors)];"
+          },
+          {
+            "op": "+",
+            "text": "    if (k <= 0 || k >= 1) continue;"
+          },
+          {
+            "op": "+",
+            "text": "    const away = easeOut(k) * far;"
+          },
+          {
+            "op": "+",
+            "text": "    g.fillStyle = fade(color, 1 - k * k);"
+          },
+          {
+            "op": "+",
+            "text": "    g.fillRect(snap(x + Math.cos(angle) * away), snap(y + Math.sin(angle) * away + 160 * k * k), size, size);"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          }
+        ]
+      },
+      "also": [
+        {
+          "path": "packages/pack-arcade/src/level.ts",
+          "added": 179,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/director/test/direct.test.ts.new",
+          "added": 150,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/render/src/samples.ts",
+          "added": 83,
+          "removed": 0
+        },
+        {
+          "path": "packages/stage/test/select.test.ts",
+          "added": 79,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/cli/src/index.ts",
+          "added": 40,
+          "removed": 26
+        },
+        {
+          "path": "packages/render/src/compose.ts",
+          "added": 23,
+          "removed": 12
+        },
+        {
+          "path": "packages/render/src/pack.ts",
+          "added": 27,
+          "removed": 3
+        },
+        {
+          "path": "packages/director/src/text.ts",
+          "added": 11,
+          "removed": 13
+        }
+      ],
+      "from": [
+        "toolu_011U4mFvnPN3tv9VgEJL6PVU.w2"
+      ]
+    },
+    {
+      "id": "s16",
       "action": "edit",
       "agent": "main",
       "seconds": 5,
@@ -1539,122 +1320,394 @@
           }
         ]
       },
-      "from": [
-        "toolu_01S4j1RWY8H72DgVwuQ26Hxx.w2"
-      ],
       "also": [
-        {
-          "path": "packages/pack-core/src/city.ts",
-          "added": 252,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/stage/src/draw.ts",
-          "added": 236,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/director/src/moments.ts",
-          "added": 205,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/director/src/direct.ts",
-          "added": 190,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/stage/src/play.ts",
-          "added": 139,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/director/src/abstract.ts",
-          "added": 95,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-core/src/signal.ts",
-          "added": 375,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-core/src/change.ts",
-          "added": 185,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-core/src/look.ts",
-          "added": 178,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-arcade/src/moves.ts",
-          "added": 367,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-arcade/src/level.ts",
-          "added": 179,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/director/test/direct.test.ts.new",
-          "added": 150,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/render/src/samples.ts",
-          "added": 83,
-          "removed": 0
-        },
-        {
-          "path": "packages/stage/test/select.test.ts",
-          "added": 79,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-core/src/index.ts",
-          "added": 23,
-          "removed": 0
-        },
         {
           "path": "packages/pack-blueprint/src/plan.ts",
           "added": 186,
           "removed": 0,
           "created": true
+        },
+        {
+          "path": "packages/stage/src/play.ts",
+          "added": 18,
+          "removed": 6
+        },
+        {
+          "path": "packages/adapters/src/shell.ts",
+          "added": 18,
+          "removed": 6
+        },
+        {
+          "path": "packages/cli/test/cli.test.ts",
+          "added": 16,
+          "removed": 8
+        },
+        {
+          "path": "packages/director/src/moments.ts",
+          "added": 11,
+          "removed": 11
+        },
+        {
+          "path": "packages/pack-core/src/signal.ts",
+          "added": 6,
+          "removed": 10
+        },
+        {
+          "path": "packages/cli/src/sessions.ts",
+          "added": 9,
+          "removed": 7
+        },
+        {
+          "path": "packages/stage/src/select.ts",
+          "added": 10,
+          "removed": 5
         }
+      ],
+      "from": [
+        "toolu_01S4j1RWY8H72DgVwuQ26Hxx.w2"
       ]
     },
     {
-      "id": "s33",
-      "action": "end",
+      "id": "s17",
+      "action": "read",
       "agent": "main",
-      "seconds": 2.6,
+      "seconds": 1.4,
       "data": {
-        "ok": true,
-        "files": 97,
-        "added": 12572,
-        "removed": 0
+        "paths": [
+          "packages/stage/src/scene.ts",
+          "packages/stage/src/play.ts",
+          "packages/stage/src/draw.ts",
+          "packages/stage/src/select.ts",
+          "packages/stage/src/index.ts",
+          "packages/stage/src/film.ts",
+          "packages/director/src/direct.ts"
+        ],
+        "total": 7
       },
       "also": [
         {
           "path": "docs/packs.md",
           "added": 130,
           "removed": 0
+        },
+        {
+          "path": "packages/stage/src/film.ts",
+          "added": 22,
+          "removed": 8
+        },
+        {
+          "path": "README.md",
+          "added": 12,
+          "removed": 10
+        },
+        {
+          "path": "packages/director/src/direct.ts",
+          "added": 16,
+          "removed": 3
+        },
+        {
+          "path": "packages/cli/src/policy.ts",
+          "added": 18,
+          "removed": 1
+        },
+        {
+          "path": "packages/director/test/direct.test.ts",
+          "added": 14,
+          "removed": 3
+        },
+        {
+          "path": "packages/stage/src/draw.ts",
+          "added": 13,
+          "removed": 3
+        },
+        {
+          "path": "packages/render/src/engine.ts",
+          "added": 7,
+          "removed": 8
+        }
+      ],
+      "from": [
+        "toolu_01AUy4iLeszHEDxnk2CvT73R.1",
+        "toolu_01AUy4iLeszHEDxnk2CvT73R.2",
+        "toolu_01AUy4iLeszHEDxnk2CvT73R.3",
+        "toolu_01AUy4iLeszHEDxnk2CvT73R.4",
+        "toolu_01AUy4iLeszHEDxnk2CvT73R.5",
+        "toolu_017C6kdcihTxCgeDp3yQAVBy.1",
+        "toolu_017C6kdcihTxCgeDp3yQAVBy.2"
+      ]
+    },
+    {
+      "id": "s18",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 3.75,
+      "data": {
+        "path": "packages/pack-terminal/src/floats.ts",
+        "added": 379,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const atHome = (scene: Scene) => scene.world === \"terminal\";"
+          },
+          {
+            "op": "+",
+            "text": "function pop(g: Brush, box: Box, p: number, out: number, draw: () => void): void {"
+          },
+          {
+            "op": "+",
+            "text": "  const k = easeBack(part(p, 0, 0.14));"
+          },
+          {
+            "op": "+",
+            "text": "  if (k <= 0 || out >= 1) return;"
+          },
+          {
+            "op": "+",
+            "text": "  const at = middle(box);"
+          },
+          {
+            "op": "+",
+            "text": "  g.save();"
+          },
+          {
+            "op": "+",
+            "text": "  g.globalAlpha *= clamp(k) * (1 - out);"
+          },
+          {
+            "op": "+",
+            "text": "  g.translate(at.x, at.y);"
+          },
+          {
+            "op": "+",
+            "text": "  g.scale(0.9 + 0.1 * k, 0.9 + 0.1 * k);"
+          },
+          {
+            "op": "+",
+            "text": "  g.translate(-at.x, -at.y);"
+          },
+          {
+            "op": "+",
+            "text": "  draw();"
+          },
+          {
+            "op": "+",
+            "text": "  g.restore();"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "function centered(scene: Scene, w: number, h: number): Box {"
+          },
+          {
+            "op": "+",
+            "text": "  const { width, height } = scene.frame;"
+          },
+          {
+            "op": "+",
+            "text": "  const room = atHome(scene) && width > height ? panes(scene.frame).editor : { x: 0, y: 0, w: width, h: height };"
+          },
+          {
+            "op": "+",
+            "text": "  const wide = Math.min(w, room.w - 60);"
+          },
+          {
+            "op": "+",
+            "text": "  return { x: room.x + (room.w - wide) / 2, y: clamp(room.y + (room.h - h) / 2, 70, height - h - 70), w: wide, h };"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          }
+        ]
+      },
+      "also": [
+        {
+          "path": "packages/pack-terminal/src/screen.ts",
+          "added": 172,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/pack-terminal/src/buffer.ts",
+          "added": 165,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/pack-terminal/src/tree.ts",
+          "added": 134,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/pack-terminal/src/ui.ts",
+          "added": 110,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/stage/src/draw.ts",
+          "added": 73,
+          "removed": 11
+        },
+        {
+          "path": "packages/pack-terminal/src/shell.ts",
+          "added": 82,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/director/src/moments.ts",
+          "added": 15,
+          "removed": 7
+        },
+        {
+          "path": "packages/director/src/direct.ts",
+          "added": 11,
+          "removed": 6
+        }
+      ],
+      "from": [
+        "toolu_01GrF8wQ48DjvmGqiWt8ccb5.w9"
+      ]
+    },
+    {
+      "id": "s19",
+      "action": "end",
+      "agent": "main",
+      "seconds": 2.6,
+      "data": {
+        "ok": true,
+        "files": 117,
+        "added": 14877,
+        "removed": 410
+      },
+      "also": [
+        {
+          "path": "packages/stage/src/film.ts",
+          "added": 41,
+          "removed": 7
+        },
+        {
+          "path": "packages/stage/src/scene.ts",
+          "added": 24,
+          "removed": 3
+        },
+        {
+          "path": "README.md",
+          "added": 11,
+          "removed": 9
+        },
+        {
+          "path": "packages/director/test/direct.test.ts",
+          "added": 14,
+          "removed": 1
+        },
+        {
+          "path": "packages/cli/test/cli.test.ts",
+          "added": 13,
+          "removed": 1
+        },
+        {
+          "path": "packages/pack-core/src/change.ts",
+          "added": 5,
+          "removed": 9
+        },
+        {
+          "path": "packages/pack-arcade/src/moves.ts",
+          "added": 6,
+          "removed": 6
+        },
+        {
+          "path": "packages/pack-core/src/city.ts",
+          "added": 6,
+          "removed": 4
+        },
+        {
+          "path": "packages/director/src/abstract.ts",
+          "added": 7,
+          "removed": 3
+        },
+        {
+          "path": "packages/pack-blueprint/src/marks.ts",
+          "added": 5,
+          "removed": 5
+        },
+        {
+          "path": "packages/adapters/test/shell.test.ts",
+          "added": 9,
+          "removed": 1
+        },
+        {
+          "path": "packages/cli/src/index.ts",
+          "added": 6,
+          "removed": 4
+        },
+        {
+          "path": "packages/cli/src/reel.ts",
+          "added": 5,
+          "removed": 5
+        },
+        {
+          "path": "packages/stage/src/index.ts",
+          "added": 9,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/pack-terminal/src/screen.ts",
+          "added": 4,
+          "removed": 4
+        },
+        {
+          "path": "packages/cli/src/sessions.ts",
+          "added": 3,
+          "removed": 4
+        },
+        {
+          "path": "packages/schema/src/storyboard.ts",
+          "added": 6,
+          "removed": 0
+        },
+        {
+          "path": "packages/director/src/text.ts",
+          "added": 5,
+          "removed": 1
+        },
+        {
+          "path": "docs/packs.md",
+          "added": 4,
+          "removed": 1
+        },
+        {
+          "path": "packages/pack-core/src/look.ts",
+          "added": 2,
+          "removed": 2
+        },
+        {
+          "path": "packages/render/src/check-pack.ts",
+          "added": 2,
+          "removed": 2
+        },
+        {
+          "path": "packages/pack-terminal/src/ui.ts",
+          "added": 2,
+          "removed": 1
+        },
+        {
+          "path": "packages/pack-terminal/src/tree.ts",
+          "added": 2,
+          "removed": 1
+        },
+        {
+          "path": "packages/adapters/src/shell.ts",
+          "added": 2,
+          "removed": 1
         }
       ]
     }
