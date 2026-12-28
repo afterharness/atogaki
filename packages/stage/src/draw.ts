@@ -73,7 +73,7 @@ export function keepInside(scene: Scene, box: Box, margin = 36): Box {
   return {
     ...box,
     x: clamp(box.x, margin, Math.max(margin, scene.frame.width - margin - box.w)),
-    y: clamp(box.y, margin, Math.max(margin, scene.frame.height - margin - box.h)),
+    y: clamp(box.y, Math.max(margin, scene.inset), Math.max(margin, scene.inset, scene.frame.height - margin - box.h)),
   };
 }
 
@@ -230,7 +230,7 @@ export interface PanelStyle {
 export function panel(scene: Scene, lines: DiffLine[], { wide, high, most = 32, least = 22, title }: PanelStyle = {}): { size: number; rows: Row[]; visible: number; head: number; w: number; h: number } {
   const { width, height } = scene.frame;
   const isWide = width > height;
-  const room = scene.board ?? { w: Math.min(wide ?? width * (isWide ? 0.41 : 0.86), width - 72), h: Math.min(high ?? height * (isWide ? 0.7 : 0.44), height - 72) };
+  const room = scene.board ?? { w: Math.min(wide ?? width * (isWide ? 0.41 : 0.86), width - 72), h: Math.min(high ?? height * (isWide ? 0.7 : 0.44), height - 72 - scene.inset) };
   const longest = Math.max(24, title?.length ?? 0, ...lines.map((line) => line.text.length));
   const size = clamp(Math.min(room.w / (longest * 0.6 + 2.6), room.h / ((lines.length + (title ? 1.15 : 0)) * 1.45 + 0.9)), least, Math.max(least, most));
   const row = size * 1.45;

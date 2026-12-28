@@ -1,7 +1,7 @@
 import type { Step, Storyboard } from "@ekonte/schema";
 
 /** A step without the parts that are the same for all of them. */
-type Draft = { [A in Step["action"]]: { action: A; data: Extract<Step, { action: A }>["data"] } & Partial<Pick<Step, "agent" | "seconds" | "spotlight" | "also">> }[Step["action"]];
+type Draft = { [A in Step["action"]]: { action: A; data: Extract<Step, { action: A }>["data"] } & Partial<Pick<Step, "agent" | "seconds" | "spotlight" | "also" | "meanwhile">> }[Step["action"]];
 
 const FILES = [
   "src/limiter.ts", "src/api/router.ts", "src/api/middleware/auth.ts", "src/store/redis.ts", "src/store/memory.ts",
@@ -47,9 +47,11 @@ const DRAFTS: Draft[] = [
   { action: "commit", seconds: 0.8, data: { subject: "feat: limit requests per key" } },
   { action: "prompt", seconds: 1.4, data: { text: "Now review it, and document the limits." } },
   { action: "spawn", seconds: 0.9, data: { agents: [{ id: "a1", name: "review the limiter" }, { id: "a2", name: "write the docs" }, { id: "a3", name: "load test" }] } },
-  { action: "read", agent: "a1", seconds: 1, data: { paths: FILES.slice(0, 4), total: 4 } },
+  { action: "read", agent: "a1", seconds: 1, data: { paths: FILES.slice(0, 4), total: 4 }, meanwhile: [
+    { agent: "a2", action: "search", text: "windowMs" }, { agent: "a3", action: "read", text: "src/server.ts" }, { agent: "a3", action: "edit", text: "bench/load.mjs", added: 58 },
+  ] },
   { action: "edit", agent: "a2", seconds: 1.2, data: { path: "docs/limits.md", added: 40, removed: 0, lines: [{ op: "+", text: "## Limits" }, { op: "+", text: "Every key may send 100 requests a minute." }] } },
-  { action: "run", agent: "a3", seconds: 0.8, data: { command: "node bench/load.mjs", class: "run", ok: true, exit: 0, output: [] } },
+  { action: "run", agent: "a3", seconds: 0.8, data: { command: "node bench/load.mjs", class: "run", ok: true, exit: 0, output: [] }, meanwhile: [{ agent: "a1", action: "run", text: "pnpm test", ok: false }] },
   { action: "edit", agent: "a1", seconds: 1, data: { path: "src/store/redis.ts", added: 18, removed: 30, lines: LINES.slice(1, 5) } },
   { action: "run", seconds: 1.1, data: { command: "pnpm build", class: "build", ok: true, exit: 0, output: [] } },
   { action: "commit", seconds: 0.8, data: { subject: "docs: explain the limits" } },

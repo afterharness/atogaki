@@ -1,4 +1,4 @@
-import type { Action, Size, Slot, Step, StepOf } from "@ekonte/schema/browser";
+import type { Action, Deed, Size, Slot, Step, StepOf } from "@ekonte/schema/browser";
 import type { Rng } from "./rng.js";
 import type { Theme } from "./theme.js";
 
@@ -76,6 +76,40 @@ export interface AgentState extends Point {
   vy: number;
   /** Whether it is on the way to somewhere. */
   moving: boolean;
+  /** The color a subagent has in the overview of its team. */
+  color?: string;
+}
+
+/** A subagent at one moment, as its team's overview shows it. */
+export interface CrewMember {
+  id: string;
+  name: string;
+  /** Position among all subagents of the film. */
+  index: number;
+  /** Stands for it in the overview and in the world. */
+  color: string;
+  /** 0 until it is started, then 1. */
+  presence: number;
+  /** What it is doing, or did last. Missing until it has done something. */
+  now?: { action: Deed["action"]; text: string; ok: boolean | undefined; p: number; age: number };
+  /** 1 once it has nothing left to do. */
+  done: number;
+  /** Lines it has changed so far. */
+  added: number;
+  removed: number;
+  /** Everything it has done so far, with times in the film. */
+  past: { start: number; end: number; action: Deed["action"]; ok: boolean | undefined }[];
+}
+
+/** Subagents that work at the same time, whichever of them the film is following. */
+export interface Crew {
+  /** Moves from 0 to 1 as the overview appears, and back as it leaves. */
+  presence: number;
+  /** The team's time in the film. */
+  start: number;
+  end: number;
+  /** Everyone who is part of it at some point, so that places stay the same. */
+  members: CrewMember[];
 }
 
 /** Everything about one moment of the film. */
@@ -103,6 +137,10 @@ export interface Scene {
   course?: Course;
   /** The part of the frame that code keeps to, if the world sets one aside. */
   board?: Box;
+  /** Pixels at the top of the frame that the overview of a team takes up. Panels and tags keep below. */
+  inset: number;
+  /** The subagents at work, while there are at least two. */
+  crew?: Crew;
   files: FileState[];
   agents: AgentState[];
   file(path: string): FileState | undefined;
@@ -224,8 +262,18 @@ export interface World {
   scroll?: { top: number; bottom: number };
   /** Plans the way through the whole film, instead of `layout` and the stage's own camera. */
   course?(plan: CoursePlan): Course;
-  /** Sets a part of the frame aside for code, so that it stays put while the world moves by. */
-  board?(frame: Frame): Box;
+  /**
+   * Sets a part of the frame aside for code, so that it stays put while the
+   * world moves by. `inset` is what the overview of a team takes up at the top.
+   */
+  board?(frame: Frame, inset: number): Box;
+  /**
+   * The overview of all subagents, while several are at work. `room` is how
+   * much of the top of the frame it needs for a number of them, and `draw`
+   * goes over the world but under the animations, in screen pixels. Without
+   * this, the stage shows a strip along the top.
+   */
+  crew?: { room(frame: Frame, count: number): number; draw(g: Brush, scene: Scene, crew: Crew): void };
   /** Closest and widest view, in screen pixels per world unit. */
   zoom: { near: number; far: number };
   /** Whether agents fly over the files, or walk on them. */

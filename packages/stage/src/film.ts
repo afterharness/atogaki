@@ -1,8 +1,9 @@
 import { duration, schedule, type Size, type Slot, type Step, type Storyboard } from "@ekonte/schema/browser";
 import { mix } from "./color.js";
+import { Roster, stripRoom } from "./crew.js";
 import { clamp, easeInOut, easeOut } from "./math.js";
 import { createRng } from "./rng.js";
-import { FRAMES, type AgentState, type Box, type Course, type FileInfo, type FileState, type Point, type Scene, type Stop, type World } from "./scene.js";
+import { FRAMES, type AgentState, type Box, type Course, type Crew, type FileInfo, type FileState, type Point, type Scene, type Stop, type World } from "./scene.js";
 import type { Theme } from "./theme.js";
 
 /** What the renderer writes into the page next to the storyboard. */
@@ -19,6 +20,9 @@ export interface FilmData {
 
 /** How often the camera's path is worked out, per second. */
 const CAMERA_RATE = 60;
+
+/** How much closer than the widest view the camera goes while several subagents work. */
+const TOGETHER = 1.35;
 
 /** Everything that happens to one file. */
 interface FileTrack {
@@ -84,6 +88,10 @@ export class Film {
   private readonly verdicts: { at: number; ok: boolean }[];
   /** Bounds of all files at their largest, in world units. */
   private readonly all: Box;
+  /** All subagents, and what they do. */
+  private readonly roster: Roster;
+  /** Which share of the room for code an edit gets, for edits that play at the same time. */
+  private readonly shares: Map<number, { lane: number; of: number }>;
   /** The latest arrangement asked for, since a frame needs it many times. */
   private arranged: { t: number; places: Box[] } = { t: NaN, places: [] };
   private readonly path: { x: number; y: number; zoom: number }[] = [];
@@ -100,6 +108,8 @@ export class Film {
     this.files = this.trackFiles();
     this.byPath = new Map(this.files.map((file) => [file.info.path, file]));
     this.verdicts = this.judge();
+    this.roster = new Roster(this.board, this.slots, this.theme);
+    this.shares = this.shareRoom();
     this.agents = this.trackAgents();
     this.course = world.course?.({
       frame: this.frame, theme: this.theme, rng: createRng(this.board.seed, 502),
@@ -109,6 +119,53 @@ export class Film {
       ? union(this.files.map((file) => world.box(file.place, Math.max(file.info.before, file.info.after), file.info)))
       : { x: -200, y: -200, w: 400, h: 400 };
     if (!this.course) this.planCamera();
+  }
+
+  /**
+   * Gives edits that play at the same time a lane each, so that their code is
+   * side by side and not on top of each other. All edits that overlap, also
+   * by way of others, get the same number of lanes and keep their size.
+   */
+  private shareRoom(): Map<number, { lane: number; of: number }> {
+    const shares = new Map<number, { lane: number; of: number }>();
+    if (this.world.scroll || this.board.mode === "abstract") return shares;
+    const edits = this.board.steps.flatMap((step, index) => (step.action === "edit" && step.data.lines.length > 0 ? [{ index, ...(this.slots[index] as Slot) }] : []));
+    let group: { index: number; lane: number }[] = [];
+    let ends: number[] = [];
+    const close = () => {
+      if (ends.length > 1) for (const { index, lane } of group) shares.set(index, { lane, of: ends.length });
+      [group, ends] = [[], []];
+    };
+    for (const { index, start, end } of edits) {
+      if (ends.every((other) => other <= start + 0.01)) close();
+      const free = ends.findIndex((other) => other <= start + 0.01);
+      const lane = free < 0 ? ends.length : free;
+      ends[lane] = end;
+      group.push({ index, lane });
+    }
+    close();
+    return shares;
+  }
+
+  /** The part of the frame for the code of a step, if it shares the room with others. */
+  boardFor(index: number, { board, inset }: Scene): Box | undefined {
+    const share = this.shares.get(index);
+    if (!share) return undefined;
+    const { width, height } = this.frame;
+    const { lane, of } = share;
+    const gap = 24;
+    const wide = width > height;
+    if (!board && wide) {
+      // Narrow enough to leave the files in sight between them.
+      const w = Math.min((width - 72 - gap * (of - 1)) / of, width * 0.36);
+      const top = Math.max(36, inset);
+      const h = Math.min(height * 0.7, height - top - 150);
+      return { x: 36 + (lane * (width - 72 - w)) / (of - 1), y: top + 10, w, h };
+    }
+    // Next to each other the lines would be too short to read here.
+    const room = board ?? { x: 36, y: height * 0.4, w: width - 72, h: height * 0.6 - 60 };
+    const h = (room.h - gap * (of - 1)) / of;
+    return { ...room, y: room.y + lane * (h + gap), h };
   }
 
   /** Every visit and every change on the side, in order of time. */
@@ -248,6 +305,16 @@ export class Film {
     }
     for (const agent of agents.values()) {
       if (agent === main) continue;
+      const acts = this.roster.acts.get(agent.id) ?? [];
+      const own = acts.filter((act) => act.own);
+      // Between its own steps it goes wherever it was at work meanwhile.
+      for (const act of acts) {
+        const track = act.action === "read" || act.action === "edit" ? this.byPath.get(act.text) : undefined;
+        if (act.own || !track || own.some(({ start, end }) => act.start < end && start < act.end)) continue;
+        agent.path.push({ at: act.start, arrive: act.start + Math.min(0.32, (act.end - act.start) * 0.55), target: track });
+      }
+      agent.path.sort((a, b) => a.at - b.at);
+      agent.until = Math.max(agent.until, ...acts.map((act) => act.end));
       agent.path.push({ at: agent.until, arrive: agent.until + 0.45, target: "main" });
       agent.until += 0.45;
     }
@@ -307,9 +374,17 @@ export class Film {
     return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k - Math.sin(k * Math.PI) * lift };
   }
 
+  /** Pixels that the overview of a team takes up at the top. */
+  private insetAt(crew: Crew | undefined): number {
+    return crew ? crew.presence * (this.world.crew?.room ?? stripRoom)(this.frame, crew.members.length) : 0;
+  }
+
   /** What the camera should have in view at a moment, and how close it may be. */
   private aim(t: number): { x: number; y: number; zoom: number } {
-    const { width, height } = this.frame;
+    const crew = this.roster.at(t);
+    const inset = this.insetAt(crew);
+    const { width } = this.frame;
+    const height = this.frame.height - inset;
     if (this.world.scroll) return { x: width / 2, y: this.scrollTo(t, this.world.scroll), zoom: 1 };
     const { near, far } = this.world.zoom;
     const fit = (box: Box, room: number) => Math.min((width * room) / box.w, (height * room) / box.h);
@@ -317,12 +392,16 @@ export class Film {
     const center = { x: this.all.x + this.all.w / 2, y: this.all.y + this.all.h / 2 };
     const active = this.slots.flatMap((slot, index) => (slot.start <= t && t < slot.end ? [index] : []));
     const boxes = active.flatMap((index) => (this.board.steps[index]?.action === "search" ? [] : this.visits(index).filter((visit) => visit.end > t).slice(0, 2).map((visit) => this.boxAt(visit.track, t))));
-    if (boxes.length === 0) return { ...center, zoom: wide };
+    if (boxes.length === 0) return { x: center.x, y: center.y - inset / 2 / wide, zoom: wide };
     const box = union(boxes);
     const close = active.some((index) => this.board.steps[index]?.spotlight) ? near : near * 0.72;
     // Never so close that the rest of the scene is out of sight.
-    const zoom = Math.max(wide, Math.min(close, fit({ ...box, w: box.w + 80, h: box.h + 80 }, 0.62)));
-    return { x: box.x + box.w / 2, y: box.y + box.h * 0.45, zoom };
+    const alone = Math.max(wide, Math.min(close, fit({ ...box, w: box.w + 80, h: box.h + 80 }, 0.62)));
+    // While a team is at work, it stays far enough away to see the others too.
+    const zoom = alone + (Math.min(alone, wide * TOGETHER) - alone) * (crew?.presence ?? 0);
+    // In a square frame the code is at the bottom, which already leaves the top half to the file.
+    const down = width > this.frame.height ? inset / 2 / zoom : 0;
+    return { x: box.x + box.w / 2, y: box.y + box.h * 0.45 - down, zoom };
   }
 
   /** The middle of the view in a scrolling world: the file in use, as far as the list allows. */
@@ -404,15 +483,19 @@ export class Film {
     const light = clamp(easeInOut(progress) * (1 - 0.35 * trouble) - effect.dark);
     const { start, finish } = this.theme;
     const scenery = Object.fromEntries(Object.keys(start).map((key) => [key, mix(start[key as "sky"], finish[key as "sky"], light)])) as unknown as Scene["scenery"];
+    const crew = this.roster.at(t);
+    const inset = this.insetAt(crew);
     const agentAt = (agent: AgentTrack, time: number) => toScreen(this.agentPoint(agent, time));
     const agents = this.agents.map((agent): AgentState => {
       const here = agentAt(agent, t);
       const past = agentAt(agent, t - 0.05);
       const next = agent.path.findLast((point) => point.at <= t);
+      const color = this.roster.color(agent.id);
       return {
         id: agent.id,
         name: agent.name,
         ...here,
+        ...(color ? { color } : {}),
         presence: easeOut((t - agent.from) / 0.3) * (1 - easeOut((t - agent.until + 0.2) / 0.2)),
         vx: (here.x - past.x) / 0.05,
         vy: (here.y - past.y) / 0.05,
@@ -424,9 +507,10 @@ export class Film {
       abstract: this.board.mode === "abstract",
       world: this.worldId,
       steps: this.steps,
-      t, duration: this.duration, progress, frame: this.frame, theme: this.theme, scenery, light, mood, camera, files, agents,
+      t, duration: this.duration, progress, frame: this.frame, theme: this.theme, scenery, light, mood, camera, inset, files, agents,
+      ...(crew ? { crew } : {}),
       ...(this.course ? { course: this.course } : {}),
-      ...(this.world.board ? { board: this.world.board(this.frame) } : {}),
+      ...(this.world.board ? { board: this.world.board(this.frame, inset) } : {}),
       file: (path) => index.get(path),
       agentAt: (id, time) => agentAt(this.agents.find((agent) => agent.id === id) ?? (this.agents[0] as AgentTrack), time),
     };

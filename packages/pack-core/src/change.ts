@@ -11,14 +11,13 @@ export const callout = defineAnimation<"edit">({
   draw(g, { visits, data, p, out, scene, theme, frame }) {
     const file = visits[0]?.file;
     if (!file) return;
-    const way = roomySide(scene, file);
     const show = easeOut(part(p, 0.02, 0.16));
     const roof = top(file.view);
     if (show <= 0) return;
     const title = summary(file.path, data);
     const place = besideFile(scene, file, panel(scene, data.lines, { title }), 70);
     const box = diff(g, scene, data.lines, { x: place.x, y: place.y - 40 * (1 - show) }, part(p, 0.14, 0.84), { alpha: show * (1 - out), title });
-    const edge = frame.width <= frame.height ? { x: roof.x, y: box.y } : { x: way > 0 ? box.x : box.x + box.w, y: clamp(roof.y, box.y + 20, box.y + box.h - 20) };
+    const edge = frame.width <= frame.height ? { x: roof.x, y: box.y } : { x: roof.x < box.x + box.w / 2 ? box.x : box.x + box.w, y: clamp(roof.y, box.y + 20, box.y + box.h - 20) };
     g.beginPath();
     g.moveTo(roof.x, roof.y);
     g.lineTo(edge.x, edge.y);
@@ -167,8 +166,8 @@ export const breakthrough = defineAnimation<"edit">({
     if (show <= 0) return;
     const style = { wide: frame.width * 0.62, high: frame.height * 0.8, least: 26, most: 48, title: summary(file.path, data) };
     const { w, h } = panel(scene, data.lines, style);
-    const x = roomySide(scene, file) > 0 ? frame.width - 70 - w : 70;
-    diff(g, scene, data.lines, { x, y: (frame.height - h) / 2 + 60 * (1 - show) }, part(p, 0.16, 0.8), { ...style, alpha: clamp(show) * (1 - out) });
+    const place = scene.board ? besideFile(scene, file, { w, h }) : { x: roomySide(scene, file) > 0 ? frame.width - 70 - w : 70, y: (frame.height - h) / 2 };
+    diff(g, scene, data.lines, { x: place.x, y: place.y + 60 * (1 - show) }, part(p, 0.16, 0.8), { ...style, alpha: clamp(show) * (1 - out) });
   },
   affect: ({ p, out }) => ({ dark: 0.35 * part(p, 0, 0.2) * (1 - out) }),
 });

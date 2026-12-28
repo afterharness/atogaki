@@ -109,3 +109,37 @@ test("a world that plans a course decides where agents, files, and the camera ar
   expect(scene.file("b.ts")?.place.x).toBe(200);
   expect(scene.files.filter((file) => file.idle).map((file) => file.path)).toEqual(["c.ts"]);
 });
+
+const team = (...ids: string[]) => ({ action: "spawn", data: { agents: ids.map((id) => ({ id, name: `job ${id}` })) } });
+
+test("a team is seen as a whole, also those the film does not follow", () => {
+  const story = film([
+    team("x", "y"),
+    { ...edit("a.ts"), agent: "x", seconds: 2, meanwhile: [{ agent: "y", action: "read", text: "b.ts" }, { agent: "y", action: "edit", text: "b.ts", added: 7 }] },
+    { ...run(true), agent: "x" },
+    { ...run(true), seconds: 3 },
+  ]);
+  const crew = (t: number) => story.at(t).crew;
+  expect(crew(0.2)).toBeUndefined();
+  expect(crew(1.5)?.members.map(({ id, now }) => [id, now?.action, now?.text])).toEqual([["x", "edit", "a.ts"], ["y", "read", "b.ts"]]);
+  expect(crew(2.9)?.members[1]).toMatchObject({ now: { action: "edit", text: "b.ts" } });
+  expect(crew(3.4)?.members.map(({ done, added }) => [Math.round(done), Math.round(added)])).toEqual([[0, 50], [1, 7]]);
+  expect(crew(3.4)?.presence).toBe(1);
+  expect(crew(6)).toBeUndefined();
+});
+
+test("one subagent alone has no overview", () => {
+  const story = film([team("x"), { ...edit("a.ts"), agent: "x" }]);
+  expect(story.at(1.5).crew).toBeUndefined();
+  expect(story.at(1.5).inset).toBe(0);
+});
+
+test("edits at the same time share the room for code, and others keep all of it", () => {
+  const code = { lines: [{ op: "+", text: "x" }] };
+  const story = film([team("x", "y"), { ...edit("a.ts", code), agent: "x" }, { ...edit("b.ts", code), agent: "y" }, { ...edit("c.ts", code) }]);
+  const scene = story.at(1.5);
+  const [a, b] = [story.boardFor(1, scene), story.boardFor(2, scene)];
+  expect((a?.x ?? 0) + (a?.w ?? 0)).toBeLessThan(b?.x ?? 0);
+  expect(a?.y).toBeGreaterThanOrEqual(scene.inset);
+  expect(story.boardFor(0, scene)).toBeUndefined();
+});

@@ -1,5 +1,6 @@
 /// <reference types="gsap" preserve="true" />
 import type { Step } from "@ekonte/schema/browser";
+import { crewStrip } from "./crew.js";
 import { inspect } from "./draw.js";
 import { Film, type FilmData } from "./film.js";
 import { clamp } from "./math.js";
@@ -73,12 +74,13 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
         p: (t - visit.start) / (visit.end - visit.start),
       }));
       const agent = scene.agents.find((item) => item.id === step.agent) ?? (scene.agents[0] as AgentState);
+      const board = film.boardFor(index, scene);
       const shot = {
         p: clamp((t - start) / (end - start)),
         out: last ? 0 : clamp((t - end) / TAIL),
         age: t - start,
         seconds: end - start,
-        step, data: step.data, agent, visits, scene, frame: scene.frame, theme: scene.theme,
+        step, data: step.data, agent, visits, scene: board ? { ...scene, board } : scene, frame: scene.frame, theme: scene.theme,
         rng: createRng(data.board.seed, index, 7),
       } as Shot;
       return [{ animation, shot }];
@@ -96,8 +98,11 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
     }
     const scene = shake || dark ? film.at(t, { shake: { x: Math.sin(t * 71) * shake, y: Math.cos(t * 89) * shake }, dark }) : calm;
     const shots = shotsAt(t, scene);
+    // Names of files that are read may cross the code of an edit, so the code goes on top.
+    const reads = ({ animation }: (typeof shots)[number]) => animation.handles === "read";
+    const ordered = [...shots.filter(reads), ...shots.filter((item) => !reads(item))];
     const play = (under: boolean) => {
-      for (const { animation, shot } of shots) {
+      for (const { animation, shot } of ordered) {
         if ((animation.under ?? false) !== under) continue;
         g.save();
         pure(animation.id, () => animation.draw(g, shot));
@@ -125,6 +130,12 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
       if (agent.presence <= 0) continue;
       g.save();
       pure(id, () => world.agent(g, agent, scene));
+      g.restore();
+    }
+    if (scene.crew) {
+      const { crew } = scene;
+      g.save();
+      pure(id, () => (world.crew ? world.crew.draw(g, scene, crew) : crewStrip(g, scene, crew)));
       g.restore();
     }
     play(false);

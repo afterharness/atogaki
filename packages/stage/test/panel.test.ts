@@ -1,13 +1,13 @@
 import { expect, test } from "vitest";
 import { FRAMES, panel, scrolled, type Scene } from "@ekonte/stage";
 
-const scene = { frame: FRAMES["16:9"] } as Scene;
+const scene = { frame: FRAMES["16:9"], inset: 0 } as Scene;
 const code = (count: number, text = "  const total = sum(values);") => Array.from({ length: count }, () => ({ op: "+" as const, text }));
 
 test("a panel keeps every line, wraps long ones, and stays inside the frame", () => {
   const long = `call(${Array.from({ length: 20 }, (_, index) => `value${index}`).join(", ")});`;
   for (const frame of Object.values(FRAMES)) {
-    const { rows, w, h } = panel({ frame } as Scene, [...code(30), { op: "+", text: long }]);
+    const { rows, w, h } = panel({ frame, inset: 0 } as Scene, [...code(30), { op: "+", text: long }]);
     expect(rows.filter((row) => !row.more)).toHaveLength(31);
     expect(rows.slice(30).map((row) => row.text.trim()).join(" ")).toBe(long);
     expect(w).toBeLessThan(frame.width);

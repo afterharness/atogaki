@@ -190,7 +190,7 @@ function backdrop(g: Brush, scene: Scene): void {
 function drone(g: Brush, agent: AgentState, scene: Scene): void {
   const { colors } = scene.theme;
   const main = agent.id === "main";
-  const color = main ? colors.agent : colors.look;
+  const color = main ? colors.agent : (agent.color ?? colors.look);
   const size = clamp(scene.camera.zoom, 0.75, 1.5) * (main ? 17 : 12) * agent.presence;
   const y = agent.y + Math.sin(scene.t * 5 + agent.x * 0.01) * 4;
   for (let back = 9; back > 0; back--) {
