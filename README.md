@@ -47,7 +47,7 @@ A pack brings a world and a set of animations for each kind of action.
 | `--pack` | World |
 | --- | --- |
 | `core` | A city. Folders are blocks, files are buildings, and the sun rises as the work gets done |
-| `arcade` | A platform game. Files are towers of bricks, and failing tests let bugs loose |
+| `arcade` | A side scrolling game. Files are blocks to hit, every edit is a stretch of obstacles, enemies, or lava to get across, a failing test lets a boss in until the tests pass, and commits are checkpoints |
 | `blueprint` | A floor plan. Files are rooms, filled in line by line |
 | `terminal` | An editor with a file tree, tabs, and a shell. Subagents get their own windows |
 

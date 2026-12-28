@@ -117,9 +117,11 @@ const world = {
 - Show the state each file has: `born`, `seen`, `heat`, `fresh`, and `bad`. Their meaning is documented in [`scene.ts`](../packages/stage/src/scene.ts).
 - `scene.steps` has every step with its time, for things that stay after a step is over, such as a command history.
 - `arrange` moves files as new ones appear, and `scroll` is for a world that is one fixed picture with a list of files in it. [`pack-terminal/src/screen.ts`](../packages/pack-terminal/src/screen.ts) uses both.
+- `course` plans the way through the whole film at once, for a world in which everybody keeps moving. It is given every step and every visit with its time, and returns functions of time for where agents, files, and the camera are. The stage then leaves all three to it.
+- `board` sets a part of the frame aside for code. A panel beside a file would slide away in a world that moves.
 - `travel: "hop"` makes agents jump from file to file, and `hover` keeps them above.
 
-[`pack-arcade/src/level.ts`](../packages/pack-arcade/src/level.ts) is a complete example.
+[`pack-core/src/city.ts`](../packages/pack-core/src/city.ts) is a complete example of a world that stands still. The arcade pack has one that moves: [`course.ts`](../packages/pack-arcade/src/course.ts) turns the timeline into a level, and [`level.ts`](../packages/pack-arcade/src/level.ts) draws it.
 
 ## Themes
 
@@ -154,7 +156,7 @@ A pack can bring sounds as JSON, named in `package.json` as `"sounds": "sounds.j
 - A **voice** is up to eight layers of waves or noise. `vary` makes every hit a little different, and `room` adds echo.
 - A voice can be cut from recordings instead, or as well: `"takes": [{ "file": "./keys.wav", "from": 0.45, "seconds": 0.08 }]`. Every hit plays another take. Use them for real things, such as keys, which are hard to synthesize. `file` is a path inside the pack or an npm path. Check that its license allows use in videos.
 - A **cue** plays a voice during an action. `from` and `to` are shares of the step, like `p`, so use the numbers your animations draw by. Cues belong to the action and not to one animation, so keep the timing of animations for the same action alike.
-- `follow` plays along with something: `text` as it is typed, `paths` as they are visited, `output`, `agents`, `files`, or `also`. With `stretch`, the voice lasts as long as each of them. `into` starts it partway through each, such as when a coin pops out halfway through a visit.
+- `follow` plays along with something: `text` as it is typed, `paths` as they are visited, `output`, `agents`, `files`, or `also`. `pace` is an even beat of so many seconds, for things that keep coming, such as jumps. With `stretch`, the voice lasts as long as each of them. `into` starts it partway through each, such as when a coin pops out halfway through a visit.
 - Give a cue several voices and they take turns. `climb` moves the pitch from hit to hit, and `every` keeps hits apart. Use all three: a sound that repeats exactly gets tiring fast.
 - `bed` is one quiet voice under the whole film.
 
