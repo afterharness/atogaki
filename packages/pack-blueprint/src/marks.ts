@@ -147,15 +147,16 @@ export const detail = defineAnimation<"edit">({
     const title = summary(file.path, data);
     const isWide = frame.width > frame.height;
     const fit = panel(scene, data.lines, { title });
-    const place = isWide ? { x: way > 0 ? at.x + radius + 80 : at.x - radius - 80 - fit.w, y: at.y - fit.h / 2 } : besideFile(scene, file, fit);
+    const place = isWide && !scene.board ? { x: way > 0 ? at.x + radius + 80 : at.x - radius - 80 - fit.w, y: at.y - fit.h / 2 } : besideFile(scene, file, fit);
     const box = diff(g, scene, data.lines, place, part(p, 0.16, 0.84), { alpha: show * (1 - out), title });
     g.strokeStyle = fade(theme.colors.agent, show * (1 - out));
     g.lineWidth = 3;
     g.strokeRect(box.x, box.y, box.w, box.h);
     g.beginPath();
     if (isWide) {
-      g.moveTo(at.x + way * radius, at.y);
-      g.lineTo(way > 0 ? box.x : box.x + box.w, clamp(at.y, box.y, box.y + box.h));
+      const right = at.x < box.x + box.w / 2;
+      g.moveTo(at.x + (right ? radius : -radius), at.y);
+      g.lineTo(right ? box.x : box.x + box.w, clamp(at.y, box.y, box.y + box.h));
     } else {
       g.moveTo(at.x, at.y + radius);
       g.lineTo(at.x, box.y);
@@ -228,8 +229,10 @@ export const revision = defineAnimation<"edit">({
     const { w, h } = panel(scene, data.lines, style);
     const show = easeOut(part(p, 0.08, 0.24));
     if (show <= 0) return;
-    const x = roomySide(scene, file) > 0 ? frame.width - 120 - w : 120;
-    const box = diff(g, scene, data.lines, { x, y: (frame.height - h) / 2 }, part(p, 0.22, 0.75), { ...style, alpha: show * alpha });
+    const shared = scene.board ? besideFile(scene, file, { w, h }) : undefined;
+    // The cloud needs some room above.
+    const place = shared ? { x: shared.x, y: shared.y + 46 } : { x: roomySide(scene, file) > 0 ? frame.width - 120 - w : 120, y: (frame.height - h) / 2 };
+    const box = diff(g, scene, data.lines, place, part(p, 0.22, 0.75), { ...style, alpha: show * alpha });
     const length = cloud(g, { x: box.x - 26, y: box.y - 26, w: box.w + 52, h: box.h + 52 });
     pen(g, length, part(p, 0.3, 0.75), 6, fade(theme.colors.agent, alpha));
   },

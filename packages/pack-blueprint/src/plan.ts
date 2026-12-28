@@ -1,4 +1,4 @@
-import { clamp, fade, glow, mix, write, type AgentState, type Box, type Brush, type FileInfo, type FileState, type Scene, type World } from "@ekonte/stage";
+import { clamp, crewStrip, fade, glow, mix, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileInfo, type FileState, type Scene, type World } from "@ekonte/stage";
 
 /** Room for a folder's name above its files. */
 const HEAD = 24;
@@ -135,7 +135,7 @@ function cursor(g: Brush, agent: AgentState, scene: Scene): void {
   const { colors } = scene.theme;
   const { width, height } = scene.frame;
   const main = agent.id === "main";
-  const color = main ? colors.agent : colors.look;
+  const color = main ? colors.agent : (agent.color ?? colors.look);
   g.beginPath();
   g.moveTo(agent.x, 0);
   g.lineTo(agent.x, height);
@@ -164,6 +164,27 @@ function cursor(g: Brush, agent: AgentState, scene: Scene): void {
   g.fill();
 }
 
+/** The schedule of a drawing, as tables list doors and windows: a ruled cell for every subagent. */
+function schedule(g: Brush, scene: Scene, crew: Crew): void {
+  const { colors } = scene.theme;
+  crewStrip(g, scene, crew, ({ x, y, w, h }, { color }) => {
+    g.fillStyle = fade(colors.panel, 0.94);
+    g.fillRect(x, y, w, h);
+    g.lineWidth = 2;
+    g.strokeStyle = fade(scene.scenery.line, 0.9);
+    g.strokeRect(x, y, w, h);
+    g.beginPath();
+    for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]] as const) {
+      g.moveTo(cx + dx * 18, cy);
+      g.lineTo(cx, cy);
+      g.lineTo(cx, cy + dy * 18);
+    }
+    g.lineWidth = 5;
+    g.strokeStyle = color;
+    g.stroke();
+  });
+}
+
 /**
  * The blueprint's world: the repo as the floor plan of one building. Rooms
  * keep their place, and what changes is how much is drawn in them.
@@ -180,4 +201,5 @@ export const plan: World = {
     for (const file of scene.files) room(g, scene, file);
   },
   agent: cursor,
+  crew: { room: stripRoom, draw: schedule },
 };
