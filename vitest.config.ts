@@ -13,6 +13,10 @@ export default defineConfig({
         replacement: fileURLToPath(new URL("./packages/schema/src/browser.ts", import.meta.url)),
       },
       {
+        find: "@ekonte/library/reel",
+        replacement: fileURLToPath(new URL("./packages/library/src/reel.ts", import.meta.url)),
+      },
+      {
         find: /^@ekonte\/([a-z-]+)$/,
         replacement: fileURLToPath(new URL("./packages/$1/src/index.ts", import.meta.url)),
       },

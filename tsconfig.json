@@ -10,6 +10,7 @@
     { "path": "packages/pack-blueprint" },
     { "path": "packages/pack-terminal" },
     { "path": "packages/render" },
+    { "path": "packages/library" },
     { "path": "packages/cli" }
   ]
 }

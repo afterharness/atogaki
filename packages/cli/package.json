@@ -11,6 +11,7 @@
   "dependencies": {
     "@ekonte/adapters": "*",
     "@ekonte/director": "*",
+    "@ekonte/library": "*",
     "@ekonte/pack-arcade": "*",
     "@ekonte/pack-blueprint": "*",
     "@ekonte/pack-core": "*",
