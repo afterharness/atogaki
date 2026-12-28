@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { formatSession, parseSession, type SessionEvent } from "@ekonte/schema";
-import { capture, claudeCode, type Adapter } from "../src/index.js";
+import { capture, claudeCode, codex, type Adapter } from "../src/index.js";
 
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 
@@ -20,6 +20,8 @@ function line(event: SessionEvent): string {
 
 const cases: [string, Adapter, string][] = [
   ["claude-code", claudeCode, "claude-code/fixture-claude.jsonl"],
+  ["codex 2025", codex, "codex/rollout-2025.jsonl"],
+  ["codex 2026", codex, "codex/rollout-2026.jsonl"],
 ];
 
 describe.each(cases)("%s", (_name, adapter, file) => {
@@ -43,4 +45,9 @@ describe.each(cases)("%s", (_name, adapter, file) => {
     expect(times[0]).toBe(0);
     expect(times).toEqual([...times].sort((a, b) => a - b));
   });
+});
+
+test("adapters reject each other's files", async () => {
+  expect(await codex.open(fixture("claude-code/fixture-claude.jsonl"))).toBeNull();
+  expect(await claudeCode.open(fixture("codex/rollout-2025.jsonl"))).toBeNull();
 });

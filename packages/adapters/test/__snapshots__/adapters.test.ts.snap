@@ -37,3 +37,65 @@ exports[`claude-code > translates the recorded session > header 1`] = `
   "v": 1,
 }
 `;
+
+exports[`codex 2025 > translates the recorded session > events 1`] = `
+[
+  "0 - main prompt {"text":"Fix the flaky date test"}",
+  "7000 1000 main think {}",
+  "8000 1500 main read {"path":"src/date.ts"}",
+  "12000 1500 main shell {"ok":false,"command":"pytest -q","exit":1,"class":"test","tail":["1 failed, 8 passed"]}",
+  "16000 1500 main edit {"ok":true,"path":"src/date.ts","op":"modify","added":1,"removed":1,"hunks":[[{"op":"-","text":"  const now = new Date();"},{"op":"+","text":"  const now = clock();"}]]}",
+  "16000 1500 main edit {"ok":true,"path":"src/clock.ts","op":"create","added":1,"removed":0,"hunks":[[{"op":"+","text":"export const clock = () => new Date();"}]]}",
+  "20000 1500 main shell {"ok":true,"command":"pytest -q","exit":0,"class":"test","tail":["9 passed"]}",
+  "24000 - main plan {"tasks":["Find the cause","Fix it"],"done":1,"total":2}",
+  "28000 - main say {"text":"Fixed the flaky test."}",
+]
+`;
+
+exports[`codex 2025 > translates the recorded session > header 1`] = `
+{
+  "fidelity": {
+    "agents": false,
+    "hunks": true,
+    "output": true,
+    "time": true,
+  },
+  "harness": "codex",
+  "model": "gpt-5-codex",
+  "session": "fixture-codex-2025",
+  "title": "Fix the flaky date test",
+  "v": 1,
+}
+`;
+
+exports[`codex 2026 > translates the recorded session > events 1`] = `
+[
+  "0 1500 main prompt {"text":"Speed up the CSV export"}",
+  "2000 6000 main think {}",
+  "9000 1500 main search {"query":"export"}",
+  "11000 1500 main shell {"exit":101,"ok":false,"command":"cargo test","class":"test","tail":["error: test failed","test result: FAILED. 3 passed; 1 failed"]}",
+  "13000 1500 main edit {"ok":true,"path":"src/csv.rs","op":"modify","added":1,"removed":1,"hunks":[[{"op":" ","text":"fn export() {"},{"op":"-","text":"    slow();"},{"op":"+","text":"    fast();"}]]}",
+  "13000 1500 main edit {"ok":true,"path":"src/buf.rs","op":"create","added":1,"removed":0,"hunks":[[{"op":"+","text":"pub struct Buf;"}]]}",
+  "15000 1500 main shell {"exit":0,"ok":true,"command":"cargo test","class":"test","tail":["test result: ok. 4 passed; 0 failed"]}",
+  "17000 1500 main search {"query":"csv writer buffer size"}",
+  "19000 1500 main tool {"ok":true,"name":"github: create_pull_request","summary":"Faster export"}",
+  "21000 1500 main tool {"name":"SomethingNew","summary":"?"}",
+  "23000 1500 main say {"text":"The export is faster."}",
+]
+`;
+
+exports[`codex 2026 > translates the recorded session > header 1`] = `
+{
+  "fidelity": {
+    "agents": false,
+    "hunks": true,
+    "output": true,
+    "time": true,
+  },
+  "harness": "codex",
+  "model": "gpt-6-codex",
+  "session": "fixture-codex-2026",
+  "title": "Speed up the CSV export",
+  "v": 1,
+}
+`;
