@@ -56,6 +56,38 @@ function bars(g: Brush, theme: Theme, path: string, area: Box, row: number, from
   }
 }
 
+/** Room for a minimap at the right of an area, if it is wide enough to have one. */
+const mapWidth = (area: Box) => (area.w > 900 ? 118 : 0);
+
+/**
+ * The whole file in miniature at the right edge.
+ *
+ * @param view the part of the file that the window shows, as shares of it.
+ * @param mark a part that is lit up: what has been read, or was changed.
+ */
+function minimap(g: Brush, scene: Scene, area: Box, path: string, total: number, view: { from: number; to: number }, mark?: { at: number; size: number; color: string }): void {
+  const { colors } = scene.theme;
+  const tone = shades(scene.theme);
+  const x = area.x + area.w - mapWidth(area);
+  const rows = clamp(Math.round(total), 3, 150);
+  const row = Math.min(5, (area.h - 16) / rows);
+  const high = rows * row;
+  fill(g, { x, y: area.y, w: area.x + area.w - x, h: area.h }, tone.side);
+  const window = clamp(view.to) - clamp(view.from);
+  fill(g, { x, y: area.y + 8 + clamp(view.from) * high, w: area.x + area.w - x, h: window * high }, tone.bar);
+  const rng = createRng(hash(path), 3);
+  let depth = 0;
+  for (let index = 0; index < rows; index++) {
+    const [turn, blank, width, hue] = [rng(), rng(), rng.between(12, 66), rng()];
+    depth = clamp(depth + (turn < 0.25 ? 1 : turn > 0.72 ? -1 : 0), 0, 4);
+    if (blank < 0.14) continue;
+    const at = index / rows;
+    const lit = mark && at >= mark.at && at < mark.at + mark.size;
+    const color = lit ? mark.color : hue < 0.5 ? colors.mutedOnPanel : (colors.files[Math.floor(hue * 10) - 5] as string);
+    fill(g, { x: x + 12 + depth * 6, y: area.y + 8 + index * row, w: width, h: row * 0.6 }, fade(color, lit ? 0.9 : 0.35));
+  }
+}
+
 /** Rows without text, marked the way editors do it. */
 export function blank(g: Brush, scene: Scene, area: Box, y: number, row: number, size: number): void {
   for (let at = y + row / 2; at < area.y + area.h - row * 0.3; at += row) write(g, scene, "~", area.x + 16, at, { size, color: shades(scene.theme).faint, scenery: true });
@@ -72,10 +104,30 @@ export function reading(g: Brush, scene: Scene, area: Box, path: string, lines: 
   g.rect(area.x, area.y, area.w, area.h);
   g.clip();
   const gutter = 70;
+  const { look } = scene.theme.colors;
   const cursor = easeInOut(p) * (Math.min(total, visible) - 1);
-  if (active) fill(g, { x: area.x, y: area.y + cursor * row, w: area.w, h: row }, fade(scene.theme.colors.look, 0.16));
+  const map = mapWidth(area);
+  const text = { ...area, x: area.x + gutter, w: area.w - gutter - map };
   // The lines come in from the top, quickly, as when a file opens.
-  bars(g, scene.theme, path, { ...area, x: area.x + gutter, w: area.w - gutter, h: area.h * easeOut(p / 0.25) }, row, from, total, active ? 0.62 : 0.4);
+  bars(g, scene.theme, path, { ...text, h: area.h * easeOut(p / 0.25) }, row, from, total, active ? 0.3 : 0.4);
+  if (active) {
+    // What the beam has passed lights up behind it.
+    const beam = area.y + (cursor + 1) * row;
+    const trail = Math.min(row * 6, beam - area.y);
+    g.save();
+    g.beginPath();
+    g.rect(area.x, area.y, area.w, beam - area.y);
+    g.clip();
+    bars(g, scene.theme, path, text, row, from, total, 0.6);
+    g.restore();
+    const light = g.createLinearGradient(0, beam - trail, 0, beam);
+    light.addColorStop(0, fade(look, 0));
+    light.addColorStop(1, fade(look, 0.3));
+    g.fillStyle = light;
+    g.fillRect(area.x, beam - trail, area.w - map, trail);
+    fill(g, { x: area.x, y: beam - 3, w: area.w - map, h: 3 }, look);
+  }
+  if (map) minimap(g, scene, area, path, total, { from: from / total, to: (from + visible) / total }, active ? { at: 0, size: (from + cursor + 1) / total, color: look } : undefined);
   for (let at = 0; at < Math.min(visible, total); at++) {
     const away = Math.abs(Math.round(at - cursor));
     write(g, scene, String(away), area.x + gutter - 18, area.y + (at + 0.5) * row, { size: 20, color: shades(scene.theme).faint, align: "right", scenery: true });
@@ -88,37 +140,50 @@ export function reading(g: Brush, scene: Scene, area: Box, path: string, lines: 
  * An edit as it happens in an editor: the old lines are selected and vanish,
  * and the new ones stream in at the cursor. Line numbers count from the
  * cursor, as the transcript does not say where in the file it is. What the
- * storyboard leaves out is folded.
+ * storyboard leaves out is folded, and follows as bars. So does the rest of
+ * a file that was there before, above and below the edit.
  *
+ * @param before lines the file had before the edit, or 0 to leave the rest out.
  * @param k how much of the edit has been written, from 0 to 1.
  * @param most largest text size.
  */
-export function editing(g: Brush, scene: Scene, area: Box, { path, lines, added }: Edited, k: number, most = 34): void {
+export function editing(g: Brush, scene: Scene, area: Box, { path, lines, added }: Edited, k: number, most = 34, before = 0): void {
   const { theme } = scene;
   const { colors } = theme;
   const tone = shades(theme);
   const gutter = 78;
   const longest = Math.max(30, ...lines.map((line) => line.text.length));
-  const size = clamp(Math.min((area.w - gutter - 40) / ((longest + 1) * 0.6), area.h / ((lines.length + 1.6) * 1.5)), 18, most);
+  const above = lines.length > 0 && lines.length <= 8 && before >= 12 ? 3 : 0;
+  const map = most <= 34 ? mapWidth(area) : 0;
+  const size = clamp(Math.min((area.w - gutter - 40 - map) / ((longest + 1) * 0.6), area.h / ((lines.length + above + 1.6) * 1.5)), 18, most);
   const row = size * 1.5;
   g.save();
   g.beginPath();
   g.rect(area.x, area.y, area.w, area.h);
   g.clip();
   const rest = added - lines.filter((line) => line.op === "+").length;
+  const total = Math.max(1, before + added * k);
+  // Where in the file it happens is not known, but the same file always gives the same place.
+  const place = above ? 0.15 + ((hash(path) % 97) / 97) * 0.5 : 0;
+  const side = () => {
+    if (map) minimap(g, scene, area, path, total, { from: place - 0.05, to: place + Math.max(0.12, (area.h / row) / total) }, { at: place, size: Math.max(0.02, (added * k) / total), color: colors.good });
+  };
   if (lines.length === 0) {
-    const total = Math.max(1, Math.min(added, Math.floor(area.h / row)) * k);
-    fill(g, { x: area.x, y: area.y, w: area.w, h: total * row }, fade(colors.good, 0.1));
-    fill(g, { x: area.x, y: area.y, w: 7, h: total * row }, colors.good);
-    bars(g, theme, path, { ...area, x: area.x + gutter, w: area.w - gutter, h: total * row }, row, 0, added, 0.62);
-    blank(g, scene, area, area.y + total * row, row, size);
+    const shown = Math.max(1, Math.min(added, Math.floor(area.h / row)) * k);
+    fill(g, { x: area.x, y: area.y, w: area.w, h: shown * row }, fade(colors.good, 0.1));
+    fill(g, { x: area.x, y: area.y, w: 7, h: shown * row }, colors.good);
+    bars(g, theme, path, { ...area, x: area.x + gutter, w: area.w - gutter - map, h: shown * row }, row, 0, added, 0.62);
+    blank(g, scene, area, area.y + shown * row, row, size);
+    side();
     g.restore();
     return;
   }
   const progress = streamLines(lines, k);
   const current = progress.findIndex((done) => done < 1);
   const at = current < 0 ? lines.findLastIndex((line) => line.op !== "-") : current;
-  let y = area.y + 8;
+  const quiet = { x: area.x + gutter, w: area.w - gutter - map };
+  if (above) bars(g, theme, path, { ...quiet, y: area.y + 4, h: above * row }, row, 20, 400, 0.24);
+  let y = area.y + 8 + above * row;
   let cursor: Point | undefined;
   const heights = lines.map((line, index) => {
     const done = progress[index] as number;
@@ -153,8 +218,19 @@ export function editing(g: Brush, scene: Scene, area: Box, { path, lines, added 
       write(g, scene, `+-- ${folded}`, area.x + gutter, y + row / 2, { size: size * 0.9, color: colors.mutedOnPanel, scenery: true });
     }
     y += row;
+    const high = Math.min(rest * row, area.y + area.h - y) * k;
+    fill(g, { x: area.x, y, w: area.w, h: high }, fade(colors.good, 0.05));
+    fill(g, { x: area.x, y, w: 7, h: high }, fade(colors.good, 0.5));
+    bars(g, theme, path, { ...quiet, y, h: high }, row, 40, 40 + rest, 0.4);
+    y += high;
+  }
+  if (before > 0 && y < area.y + area.h) {
+    const high = Math.min(before * row, area.y + area.h - y);
+    bars(g, theme, path, { ...quiet, y, h: high }, row, 30, 30 + before, 0.24);
+    y += high;
   }
   blank(g, scene, area, y, row, size);
+  side();
   if (cursor) {
     const busy = k > 0 && k < 1;
     if (busy) glow(g, cursor, size * 3.5, colors.agent, 0.5);

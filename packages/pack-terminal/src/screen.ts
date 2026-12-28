@@ -26,6 +26,14 @@ function views(scene: Scene): View[] {
   }).filter((view) => view.start <= scene.t).sort((a, b) => a.start - b.start);
 }
 
+/** Lines the file of a view had before the edit, or 0 if the edit created it. */
+function before(scene: Scene, { path, start }: View): number {
+  const file = scene.file(path);
+  if (!file) return 0;
+  const lines = scene.steps.filter((item) => item.start < start).reduce((sum, { step }) => sum + (step.action === "edit" && step.data.path === path ? step.data.added - step.data.removed : 0), file.before);
+  return Math.max(0, Math.round(lines));
+}
+
 /** The open windows: what agents are working on, side by side if there are two, or else the last file. */
 function shown(scene: Scene, all: View[]): View[] {
   const last = all.at(-1);
@@ -154,7 +162,7 @@ export const screen: World = {
       const w = at.editor.w / open.length;
       const area = { ...at.editor, x: at.editor.x + index * w, w: w - (index < open.length - 1 ? 3 : 0) };
       const p = (t - view.start) / (view.end - view.start);
-      if (view.edit) editing(g, scene, area, view.edit, written(p));
+      if (view.edit) editing(g, scene, area, view.edit, written(p), 34, before(scene, view));
       else reading(g, scene, area, view.path, scene.file(view.path)?.lines ?? 30, clamp(p), p < 1);
       if (index > 0) fill(g, { x: area.x - 3, y: area.y, w: 3, h: area.h }, tone.line);
     }
