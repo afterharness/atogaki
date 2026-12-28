@@ -163,7 +163,7 @@ export function preview(dir: string, options: { port?: number } = {}): Promise<n
   });
 }
 
-/** Findings that do not apply here: reels are silent for now, and the scene fills the whole frame. */
+/** Findings that do not apply here: packs may be silent, and the scene fills the whole frame. */
 const EXPECTED = new Set(["film_silent", "canvas_content_at_edge"]);
 
 const tail = (result: Run) => (result.stderr + result.stdout).trim().split("\n").filter((line) => !line.startsWith("@hf-progress")).slice(-15).join("\n");

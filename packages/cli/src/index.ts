@@ -43,6 +43,7 @@ Rendering
   --size 16:9|1:1              frame shape (default: 16:9)
   --out <file>                 output file; a .gif name makes a GIF
   --fps 30|60                  frames per second
+  --mute                       leave out the pack's sounds; GIFs never have any
   --draft                      faster and rougher
   --docker                     identical files on every machine
 
@@ -65,6 +66,7 @@ const OPTIONS = {
   fps: { type: "string" },
   draft: { type: "boolean" },
   docker: { type: "boolean" },
+  mute: { type: "boolean" },
   approve: { type: "string" },
   port: { type: "string" },
   help: { type: "boolean", short: "h" },
@@ -218,6 +220,7 @@ async function renderProject(project: Project, values: Values): Promise<number> 
     size,
     dir,
     ...(fps ? { fps } : {}),
+    ...(values.mute || format === "gif" ? { mute: true } : {}),
   });
   let shown = -1;
   const started = performance.now();
@@ -246,7 +249,7 @@ async function previewProject(project: Project, target: string | undefined, valu
   const size = oneOf("size", values.size, Size.options) ?? "16:9";
   const dir = join(project.dir, "preview");
   const write = async (current: Project) =>
-    compose(restyle(await applyPolicy(current, values.abstract), values), { size, dir, inPlace: true });
+    compose(restyle(await applyPolicy(current, values.abstract), values), { size, dir, inPlace: true, ...(values.mute ? { mute: true } : {}) });
   await write(project);
   let timer: NodeJS.Timeout | undefined;
   const watcher = watch(dirname(project.file), (_event, name) => {

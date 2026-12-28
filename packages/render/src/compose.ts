@@ -3,7 +3,9 @@ import { basename, join } from "node:path";
 import { duration, type Size, type Storyboard } from "@ekonte/schema";
 import { FRAMES, type FilmData } from "@ekonte/stage";
 import { build } from "esbuild";
+import { hits } from "./cues.js";
 import { checkPatterns, fontPath, packageDir, resolvePack, resolveTheme } from "./pack.js";
+import { mix, wav } from "./synth.js";
 
 export interface ComposeOptions {
   size: Size;
@@ -16,6 +18,8 @@ export interface ComposeOptions {
   theme?: string;
   fps?: number;
   cwd?: string;
+  /** Leave out the pack's sounds. */
+  mute?: boolean;
   /** Overwrite files in place, so a preview that is watching them survives. */
   inPlace?: boolean;
 }
@@ -28,7 +32,7 @@ const POLICY = "default-src 'self' 'unsafe-inline' data: blob:; object-src 'none
 
 /**
  * Writes a self-contained HyperFrames project for a storyboard: one page, the
- * bundled packs, GSAP, and fonts. Nothing in it points at the network.
+ * bundled packs, GSAP, fonts, and the soundtrack. Nothing in it points at the network.
  */
 export async function compose(board: Storyboard, options: ComposeOptions): Promise<string> {
   const { dir, size } = options;
@@ -76,6 +80,9 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
     theme,
     ...(options.strict ? { strict: Object.fromEntries(packs.map((item) => [item.id, item.animations])) } : {}),
   };
+  const sounds = options.mute ? undefined : pack.sounds;
+  if (sounds) await writeFile(join(assets, "sound.wav"), wav(mix(hits(board, sounds), sounds, duration(board))));
+  const audio = sounds ? `<audio id="sound" src="assets/sound.wav" data-start="0" data-duration="${duration(board)}" data-volume="1"></audio>` : "";
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
   await writeFile(
     join(dir, "index.html"),
@@ -92,7 +99,7 @@ body{overflow:hidden;background:${theme.start.sky}}
 #scene{display:block}</style>
 </head>
 <body style="width:${frame.width}px;height:${frame.height}px">
-<div id="root" data-composition-id="main" data-start="0" data-duration="${duration(board)}" data-width="${frame.width}" data-height="${frame.height}" data-fps="${options.fps ?? 30}"><canvas id="scene" width="${frame.width}" height="${frame.height}"></canvas></div>
+<div id="root" data-composition-id="main" data-start="0" data-duration="${duration(board)}" data-width="${frame.width}" data-height="${frame.height}" data-fps="${options.fps ?? 30}"><canvas id="scene" width="${frame.width}" height="${frame.height}"></canvas>${audio}</div>
 <script src="assets/gsap.min.js"></script>
 <script>window.__timelines = window.__timelines || {};</script>
 <script type="application/json" id="film-data">${json}</script>

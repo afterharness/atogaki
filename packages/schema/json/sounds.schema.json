@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "bed": {
+      "description": "Plays under the whole film",
+      "type": "object",
+      "properties": {
+        "voice": {
+          "type": "string"
+        },
+        "gain": {
+          "default": 1,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        }
+      },
+      "required": [
+        "voice"
+      ],
+      "additionalProperties": false
+    },
+    "voices": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "layers": {
+            "minItems": 1,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "wave": {
+                  "type": "string",
+                  "enum": [
+                    "sine",
+                    "triangle",
+                    "square",
+                    "saw",
+                    "noise"
+                  ]
+                },
+                "hz": {
+                  "default": 440,
+                  "description": "Pitch at the start; noise has none",
+                  "type": "number",
+                  "minimum": 20,
+                  "maximum": 18000
+                },
+                "to": {
+                  "description": "Pitch at the end, reached by an even glide",
+                  "type": "number",
+                  "minimum": 20,
+                  "maximum": 18000
+                },
+                "at": {
+                  "default": 0,
+                  "description": "Seconds after the voice starts",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 4
+                },
+                "attack": {
+                  "default": 0.001,
+                  "description": "Seconds until it is at full level",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 4
+                },
+                "hold": {
+                  "default": 0,
+                  "description": "Seconds at full level; a stretched cue sets this itself",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "decay": {
+                  "default": 0.05,
+                  "description": "Seconds until it can no longer be heard",
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 6
+                },
+                "gain": {
+                  "default": 0.5,
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "tremolo": {
+                  "description": "Moves the level up and down",
+                  "type": "object",
+                  "properties": {
+                    "hz": {
+                      "type": "number",
+                      "minimum": 0.05,
+                      "maximum": 80
+                    },
+                    "depth": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [
+                    "hz",
+                    "depth"
+                  ],
+                  "additionalProperties": false
+                },
+                "filter": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "low",
+                        "high",
+                        "band"
+                      ]
+                    },
+                    "hz": {
+                      "type": "number",
+                      "minimum": 20,
+                      "maximum": 18000
+                    },
+                    "to": {
+                      "type": "number",
+                      "minimum": 20,
+                      "maximum": 18000
+                    },
+                    "q": {
+                      "default": 0.7,
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 30
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "hz"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "wave"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "vary": {
+            "description": "How far each hit may be off, as a share",
+            "type": "object",
+            "properties": {
+              "pitch": {
+                "default": 0,
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "gain": {
+                "default": 0,
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "room": {
+            "default": 0,
+            "description": "How much of it echoes in the room",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "layers"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "cues": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "prompt",
+          "read",
+          "search",
+          "edit",
+          "run",
+          "web",
+          "commit",
+          "spawn",
+          "end"
+        ]
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "voice": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "A voice, or several that take turns"
+            },
+            "when": {
+              "description": "Values the step's data must have; a list allows any of its values",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            },
+            "spotlight": {
+              "description": "Only for the turning point, or only for all other steps",
+              "type": "boolean"
+            },
+            "from": {
+              "default": 0,
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "to": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "follow": {
+              "description": "text: the typing of the prompt, command, query, or code. paths: each file visited. also: other files that change. output: each line. agents: each one that starts. files: every file so far",
+              "type": "string",
+              "enum": [
+                "text",
+                "paths",
+                "also",
+                "output",
+                "agents",
+                "files"
+              ]
+            },
+            "stretch": {
+              "default": false,
+              "description": "Hold the voice from `from` to `to`, or for as long as each path takes",
+              "type": "boolean"
+            },
+            "every": {
+              "default": 0.06,
+              "description": "Least seconds between two hits of this cue",
+              "type": "number",
+              "minimum": 0.02,
+              "maximum": 2
+            },
+            "space": {
+              "description": "Voice for spaces in followed text",
+              "type": "string"
+            },
+            "enter": {
+              "description": "Voice for the end of a line in followed text",
+              "type": "string"
+            },
+            "erase": {
+              "description": "Voice for a removed line in followed text",
+              "type": "string"
+            },
+            "climb": {
+              "description": "Semitones for one hit after another, starting over at the end",
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -48,
+                "maximum": 48
+              }
+            },
+            "gain": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "pan": {
+              "default": 0,
+              "description": "−1 is left, 1 is right",
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "voice"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "required": [
+    "voices",
+    "cues"
+  ],
+  "additionalProperties": false
+}

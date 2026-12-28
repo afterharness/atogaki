@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { parseSounds, type Sounds } from "@ekonte/schema";
 import { THEMES, type Theme } from "@ekonte/stage";
 
 /** A pack found on disk. Its code has not been run, only located. */
@@ -14,6 +15,8 @@ export interface PackRef {
   dir: string;
   /** The pack's own theme, if it ships one. */
   theme?: Theme;
+  /** How it sounds, if it is not silent. */
+  sounds?: Sounds;
   /** Names of its animations by action, as its manifest lists them. */
   animations: Record<string, string[]>;
 }
@@ -29,7 +32,7 @@ function findPackage(name: string, from: string): string | null {
 /**
  * Locates a pack by built-in name, npm package name, or folder path.
  *
- * Only `package.json` and the theme file are read, both plain JSON. Pack code
+ * Only `package.json`, the theme, and the sounds are read, all plain JSON. Pack code
  * is third-party code, so it never runs in Node.
  *
  * @throws when the pack is missing or does not declare an `ekonte` entry.
@@ -42,15 +45,17 @@ export async function resolvePack(name: string, cwd = process.cwd()): Promise<Pa
     throw new Error(`pack "${name}" not found; install it with npm, or give the path to its folder`);
   }
   const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
-  const declared = manifest.ekonte as { entry?: string; theme?: string; animations?: Record<string, string[]> } | undefined;
+  const declared = manifest.ekonte as { entry?: string; theme?: string; sounds?: string; animations?: Record<string, string[]> } | undefined;
   if (!declared?.entry) throw new Error(`${manifest.name ?? dir} is not an Ekonte pack: package.json has no "ekonte.entry"`);
   const theme = declared.theme ? (JSON.parse(await readFile(join(dir, declared.theme), "utf8")) as Theme) : undefined;
+  const sounds = declared.sounds ? parseSounds(await readFile(join(dir, declared.sounds), "utf8")) : undefined;
   return {
     id: BUILT_IN.has(name) ? name : String(manifest.name),
     entry: join(dir, declared.entry),
     dir,
     animations: declared.animations ?? {},
     ...(theme ? { theme } : {}),
+    ...(sounds ? { sounds } : {}),
   };
 }
 

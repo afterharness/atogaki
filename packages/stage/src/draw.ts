@@ -152,6 +152,9 @@ export function terminal(g: Brush, scene: Scene, command: string, typed: number,
   return box;
 }
 
+/** The pieces a text streams in: words, signs, and stretches of hidden text. */
+export const pieces = (text: string): string[] => text.match(/\s*(█+|\w{1,7}|[^\w\s█]{1,2}|\s)/g) ?? [];
+
 /**
  * The part of a text that has streamed in at `k`, from 0 to 1. It arrives a
  * word or a sign at a time, the way a model writes.
@@ -160,12 +163,15 @@ export function streamed(text: string, k: number): string {
   if (k >= 1) return text;
   const reached = clamp(k) * text.length;
   let shown = "";
-  for (const token of text.match(/\s*(█+|\w{1,7}|[^\w\s█]{1,2}|\s)/g) ?? []) {
+  for (const token of pieces(text)) {
     if (shown.length + token.length > reached) break;
     shown += token;
   }
   return shown;
 }
+
+/** Share of a change's playing time that a line takes, relative to the others. */
+export const lineWeight = (line: DiffLine) => (line.op === "+" ? line.text.trim().length + 3 : line.op === "-" ? 9 : 0);
 
 /**
  * How far each line of a change has got when `k` of the whole has played.
@@ -173,7 +179,7 @@ export function streamed(text: string, k: number): string {
  * moment, so most of the time goes to the new code.
  */
 export function streamLines(lines: DiffLine[], k: number): number[] {
-  const weights = lines.map((line) => (line.op === "+" ? line.text.trim().length + 3 : line.op === "-" ? 9 : 0));
+  const weights = lines.map(lineWeight);
   let left = clamp(k) * weights.reduce((sum, weight) => sum + weight, 0);
   return weights.map((weight) => {
     const done = weight === 0 ? 1 : clamp(left / weight);
