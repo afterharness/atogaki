@@ -1,0 +1,39 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`claude-code > translates the recorded session > events 1`] = `
+[
+  "0 - main prompt {"text":"Add rate limiting to the public API.\\nKeep the current tests green."}",
+  "9000 9000 main think {}",
+  "11000 - main say {"text":"The limiter needs a shared store."}",
+  "13000 2000 main read {"ok":true,"path":"src/router.ts","lines":212}",
+  "17000 2000 main read {"path":"src/store.ts"}",
+  "17000 2000 main search {"query":"rateLimit"}",
+  "21000 2000 main edit {"ok":true,"path":"src/limiter.ts","op":"create","added":5,"removed":0,"hunks":[[{"op":"+","text":"export class Limiter {"},{"op":"+","text":"  take(key: string) {"},{"op":"+","text":"    return this.store.incr(key) <= this.max;"},{"op":"+","text":"  }"},{"op":"+","text":"}"}]]}",
+  "25000 2000 main edit {"ok":true,"path":"src/router.ts","op":"modify","added":1,"removed":0,"hunks":[[{"op":" ","text":"router.use(auth);"},{"op":"+","text":"router.use(limit);"}]]}",
+  "29000 14000 main shell {"ok":false,"command":"pnpm test","exit":1,"class":"test","tail":[" RUN  v3"," FAIL  test/limiter.test.ts","AssertionError: expected 429, got 200"," Tests  1 failed | 11 passed"]}",
+  "45000 14000 main shell {"ok":false,"command":"pnpm test 2>&1 | tail -4","exit":0,"class":"test","tail":[" RUN  v3"," FAIL  test/limiter.test.ts","AssertionError: expected 429, got 200"," Tests  1 failed | 11 passed"]}",
+  "61000 2000 main edit {"ok":true,"path":"src/limiter.ts","op":"modify","added":1,"removed":1,"hunks":[[{"op":"-","text":"    return this.store.incr(key) <= this.max;"},{"op":"+","text":"    return this.store.incr(key) < this.max;"}]]}",
+  "65000 12000 main shell {"ok":true,"command":"pnpm test","exit":0,"class":"test","tail":[" Tests  12 passed"]}",
+  "79000 - main agent {"op":"spawned","role":"Review the limiter","child":"abc"}",
+  "91000 1000 abc read {"ok":true,"path":"src/limiter.ts","lines":5}",
+  "109000 30000 main agent {"ok":true,"op":"finished","role":"Review the limiter","child":"abc"}",
+  "111000 2000 main tool {"ok":true,"name":"tracker: close_issue","summary":"Rate limiting"}",
+  "115000 2000 main gate {"ok":false,"op":"denied","what":"psql $DB -c migrate"}",
+]
+`;
+
+exports[`claude-code > translates the recorded session > header 1`] = `
+{
+  "fidelity": {
+    "agents": true,
+    "hunks": true,
+    "output": true,
+    "time": true,
+  },
+  "harness": "claude-code",
+  "model": "claude-opus-5-6",
+  "session": "fixture-claude",
+  "title": "Add rate limiting",
+  "v": 1,
+}
+`;

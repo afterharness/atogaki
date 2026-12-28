@@ -118,6 +118,17 @@ export function outputFailed(kind: ShellClass, output: string): boolean {
   return (kind === "test" || kind === "build" || kind === "lint") && FAILURE.test(output);
 }
 
+/**
+ * The simple command that best represents a compound line: the first one of
+ * the line's own class. This is what a video shows instead of the whole line.
+ */
+export function keyCommand(command: string): string {
+  const kind = classify(command);
+  const parts = splitCommand(stripHeredocs(command)).filter((segment) => segment.joiner !== "|");
+  const match = parts.find((segment) => classify(segment.text) === kind && !/^(cd|echo)\b/.test(segment.text));
+  return unwrap(match?.text ?? parts[0]?.text ?? command).replace(/\s+\d?>&?\d?\S*/g, "").replace(/\s+/g, " ").trim();
+}
+
 const HEREDOC = /(?:cat|tee)\s*(>>?)?\s*([^\s<>|&;]+)?\s*<<-?\s*(["']?)([A-Za-z_]\w*)\3([^\n]*)\n([\s\S]*?)\n\4(?=\s*(?:\n|$|\)))|<<-?\s*(["']?)([A-Za-z_]\w*)\7[^\n]*\n[\s\S]*?\n\8(?=\s*(?:\n|$|\)))/g;
 
 /** Drops heredoc bodies so their content is never mistaken for commands. */
@@ -130,6 +141,8 @@ export interface HeredocWrite {
   path: string;
   append: boolean;
   lines: string[];
+  /** Written after a `git commit` in the same command, so it belongs to later work. */
+  late?: boolean;
 }
 
 /** Finds files a command wrote through heredocs, following any leading `cd`. */
@@ -147,6 +160,7 @@ export function heredocWrites(command: string): HeredocWrite[] {
       path: posix.isAbsolute(target) ? target : posix.join(dir, target),
       append: match[1] === ">>",
       lines: (match[6] ?? "").split("\n"),
+      ...(/\bgit commit\b/.test(before) ? { late: true } : {}),
     });
   }
   return writes;
@@ -157,13 +171,21 @@ const SEARCHERS = new Set(["grep", "egrep", "fgrep", "rg", "ag", "ack", "find", 
 const QUIET = new Set(["cd", "echo", "printf", "pwd", "true", "sort", "uniq", "sleep", "set"]);
 
 /** The part of a command that identifies it as looking rather than doing. */
-type Look = { kind: "read"; paths: string[] } | { kind: "search"; query: string };
+type Look =
+  | { kind: "read"; paths: string[] }
+  | { kind: "search"; query: string }
+  | { kind: "net"; method: string; host: string };
 
 function looks(text: string): Look | "quiet" | null {
   if (/(^|[^0-9&])>{1,2}\s*(?!&|\/dev\/null)/.test(text)) return null;
   const [name = "", ...rest] = words(unwrap(text));
   const args = rest.filter((word) => !word.startsWith("-") && !/^\d*>/.test(word));
   if (QUIET.has(name)) return "quiet";
+  if (name === "curl" || name === "wget") {
+    const host = /https?:\/\/([^\s/"'?#$]+)/.exec(text)?.[1];
+    const method = /(?:-X|--request)[ =]?([A-Z]+)/.exec(text)?.[1] ?? (/\s(-d|--data\S*|-F)\s/.test(text) ? "POST" : "GET");
+    return host ? { kind: "net", method, host } : null;
+  }
   if (READERS.has(name)) {
     const paths = args.filter((word) => /[./]/.test(word) && !/^[\d.]+$/.test(word));
     return paths.length > 0 ? { kind: "read", paths } : null;
@@ -182,8 +204,8 @@ function looks(text: string): Look | "quiet" | null {
 }
 
 /**
- * Turns shell events that only look at files into `read` and `search` events,
- * and heredoc writes into `edit` events.
+ * Turns shell events that only look at things into `read`, `search`, and `net`
+ * events, and heredoc writes into `edit` events.
  *
  * Agents do much of their reading with `sed`, `cat`, and `grep`. Without this
  * step a session that studied fifty files would appear to have read none. A
@@ -195,11 +217,13 @@ function looks(text: string): Look | "quiet" | null {
  */
 export function refineShell(event: EventOf<"shell">, written: Set<string>): SessionEvent[] {
   const { command, exit: _exit, tail: _tail, class: _class, kind: _kind, ok, ...base } = event;
-  const edits: SessionEvent[] = heredocWrites(command).map((write, index) => {
+  const late: SessionEvent[] = [];
+  const edits: SessionEvent[] = [];
+  for (const [index, write] of heredocWrites(command).entries()) {
     const op = write.append || written.has(write.path) ? "modify" : "create";
     written.add(write.path);
     const hunk = write.lines.map((text): DiffLine => ({ op: "+", text }));
-    return {
+    (write.late ? late : edits).push({
       ...base,
       id: `${event.id}.w${index + 1}`,
       kind: "edit",
@@ -208,24 +232,24 @@ export function refineShell(event: EventOf<"shell">, written: Set<string>): Sess
       added: hunk.length,
       removed: 0,
       hunks: [hunk],
-    };
-  });
+    });
+  }
 
   const bare = stripHeredocs(command).trim();
-  const rest = edits.length > 0 ? { ...event, command: bare } : event;
+  const rest = edits.length + late.length > 0 ? { ...event, command: bare } : event;
   const segments = splitCommand(bare);
   const found: Look[] = [];
   for (const segment of segments) {
     if (segment.joiner === "|") continue;
     const look = looks(segment.text);
-    if (look === null) return [...edits, rest];
+    if (look === null) return [...edits, rest, ...late];
     if (look !== "quiet") found.push(look);
   }
-  if (found.length === 0) return edits.length > 0 ? edits : [rest];
-  const events = found.flatMap((look): SessionEvent[] =>
-    look.kind === "search"
-      ? [{ ...base, id: "", kind: "search", query: look.query }]
-      : look.paths.map((path) => ({ ...base, id: "", kind: "read", path })),
-  );
-  return [...edits, ...events.map((row, index) => ({ ...row, id: `${event.id}.${index + 1}` }))];
+  if (found.length === 0) return edits.length + late.length > 0 ? [...edits, ...late] : [rest];
+  const events = found.flatMap((look): SessionEvent[] => {
+    if (look.kind === "net") return [{ ...base, ...look, id: "" }];
+    if (look.kind === "search") return [{ ...base, id: "", kind: "search", query: look.query }];
+    return look.paths.map((path) => ({ ...base, id: "", kind: "read", path }));
+  });
+  return [...edits, ...events.map((row, index) => ({ ...row, id: `${event.id}.${index + 1}` })), ...late];
 }

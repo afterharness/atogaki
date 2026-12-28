@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { EventOf } from "@ekonte/schema";
-import { classify, heredocWrites, outputFailed, refineShell, splitCommand } from "../src/shell.js";
+import { classify, heredocWrites, keyCommand, outputFailed, refineShell, splitCommand } from "../src/shell.js";
 
 const shell = (command: string): EventOf<"shell"> => ({
   id: "7",
@@ -79,4 +79,25 @@ test("heredoc writes become edits, and the rest of the command survives", () => 
   expect(rows[1]).toMatchObject({ class: "build" });
   expect(JSON.stringify(rows[1])).not.toContain("const a");
   expect(refineShell(shell(command), written)[0]).toMatchObject({ op: "modify" });
+});
+
+test("fetches become network events", () => {
+  expect(refineShell(shell("curl -sL https://example.com/a.md | head -5"), new Set())[0]).toMatchObject({
+    kind: "net",
+    method: "GET",
+    host: "example.com",
+  });
+});
+
+test.each([
+  ["cd app && npx tsc -b && npx vitest run 2>&1 | tail -5", "vitest run"],
+  ["FOO=1 pnpm test", "pnpm test"],
+  ["git add -A && git commit -m x", "git add -A"],
+])("the key command of %s", (command, key) => {
+  expect(keyCommand(command)).toBe(key);
+});
+
+test("files written after a commit come after it", () => {
+  const rows = refineShell(shell("git commit -qm x\ncat > b.ts <<'E'\nb\nE"), new Set());
+  expect(rows.map((row) => row.kind)).toEqual(["shell", "edit"]);
 });
