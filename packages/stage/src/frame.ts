@@ -10,7 +10,7 @@ export interface Box {
 /**
  * Where things go in one output shape.
  *
- * Scenes always draw on the same 768 × 552 canvas, `art`, and the stage
+ * Scenes always draw on the same 764 × 552 canvas, `art`, and the stage
  * places and scales it. A scene therefore works in every size without knowing
  * which one it is in.
  */
@@ -28,7 +28,7 @@ export interface Frame {
 }
 
 /** Size of the canvas scenes draw on. */
-export const ART = { w: 768, h: 552 } as const;
+export const ART = { w: 764, h: 552 } as const;
 
 /**
  * The vertical frame keeps text between y 288 and 1248 and right of x 120,
@@ -40,7 +40,7 @@ export const FRAMES: Record<Size, Frame> = {
     size: "9:16",
     width: 1080,
     height: 1920,
-    art: { x: 120, y: 290, ...ART, scale: 1 },
+    art: { x: 122, y: 290, ...ART, scale: 1 },
     panel: { x: 72, y: 242, w: 936, h: 640 },
     caption: { x: 120, y: 922, w: 650, h: 320 },
     step: { x: 0, y: 1130 },
@@ -49,7 +49,7 @@ export const FRAMES: Record<Size, Frame> = {
     size: "1:1",
     width: 1080,
     height: 1080,
-    art: { x: 120, y: 104, ...ART, scale: 1 },
+    art: { x: 122, y: 104, ...ART, scale: 1 },
     panel: { x: 72, y: 60, w: 936, h: 640 },
     caption: { x: 120, y: 738, w: 850, h: 270 },
     step: { x: 0, y: 1080 },

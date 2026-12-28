@@ -1,3 +1,4 @@
+/// <reference types="gsap" preserve="true" />
 import type { Action, Beat, BeatOf, Level } from "@ekonte/schema";
 import type { Frame } from "./frame.js";
 import type { Rng } from "./rng.js";
@@ -21,7 +22,7 @@ export interface SceneContext {
 
 /** Elements around a scene that it may move or decorate. */
 export interface Surroundings {
-  /** The scene's own canvas, 768 × 552. */
+  /** The scene's own canvas, 764 × 552. */
   art: HTMLElement;
   /** The panel around it. */
   panel: HTMLElement;

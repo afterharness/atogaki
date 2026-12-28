@@ -38,7 +38,8 @@ export function fits(scene: Scene, beat: Beat): boolean {
  * matches the choice is random but seeded, and weighted: scenes near the
  * ceiling are likelier, scenes with a more specific `when` are likelier, and
  * scenes already used become much less likely, most of all right after use.
- * A spotlight beat always gets the richest scene that fits.
+ * A spotlight beat always gets the richest scene that fits, and among those
+ * the one written most specifically for it.
  *
  * @throws when no pack can play a beat, which the core pack prevents.
  */
@@ -49,10 +50,14 @@ export function selectScenes(board: Storyboard, packs: Pack[]): Scene[] {
     if (!matches) throw new Error(`no scene can play beat ${beat.id} (${beat.action})`);
     const rank = (scene: Scene) => LEVELS.indexOf(scene.level);
     const best = Math.max(...matches.map(rank));
-    const pool = beat.spotlight ? matches.filter((scene) => rank(scene) === best) : matches;
+    const detail = (scene: Scene) => Object.keys(scene.when ?? {}).length;
+    const richest = matches.filter((scene) => rank(scene) === best);
+    const pool = beat.spotlight
+      ? richest.filter((scene) => detail(scene) === Math.max(...richest.map(detail)))
+      : matches;
     const weights = pool.map((scene) => {
       const level = [1, 0.35, 0.1][best - rank(scene)] as number;
-      const specific = 1 + Object.keys(scene.when ?? {}).length;
+      const specific = 1 + detail(scene);
       const uses = used.filter((other) => other === scene).length;
       return (level * specific * (used.at(-1) === scene ? 0.001 : 1)) / 4 ** uses;
     });

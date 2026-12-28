@@ -22,7 +22,7 @@ const SLOW = 0.75;
 /** Styles every pack can rely on. */
 const BASE_CSS = `
 *{box-sizing:border-box;margin:0;padding:0}
-body{overflow:hidden;background:var(--paper)}
+body{font-variant-ligatures:none;overflow:hidden;background:var(--paper)}
 #root{position:relative;overflow:hidden;background:var(--paper);color:var(--ink);font:600 40px/1.25 var(--font-body)}
 #backdrop,#camera{position:absolute;inset:0}
 .cell{position:absolute}
@@ -86,21 +86,24 @@ function mount(camera: HTMLElement, beat: Beat, scene: Scene, frame: Frame, cont
   camera.insertAdjacentHTML(
     "beforeend",
     `<section class="cell ${beat.action}${beat.spotlight ? " spotlight" : ""}" id="${id}" data-scene="${text(scene.id)}"
-      style="left:${frame.step.x * index}px;top:${frame.step.y * index}px;width:${frame.width}px;height:${frame.height}px">
+      ${id === "loop" ? "data-layout-ignore" : ""} style="left:${frame.step.x * index}px;top:${frame.step.y * index}px;width:${frame.width}px;height:${frame.height}px">
       <div class="panel ${built.panel ?? "light"}" style="${place(panel)}">
-        <div class="art" style="left:${art.x - panel.x}px;top:${art.y - panel.y}px;transform:scale(${art.scale})">${built.html}</div>
+        <div class="art" style="transform:scale(${art.scale})">${built.html}</div>
       </div>
       <div class="caption ${tone}" data-fit="44" style="${place(frame.caption)}">${text(beat.caption.text)}</div>
     </section>`,
   );
   const cell = camera.lastElementChild as HTMLElement;
   const artElement = cell.querySelector<HTMLElement>(".art") as HTMLElement;
+  const panelElement = cell.querySelector<HTMLElement>(".panel") as HTMLElement;
+  artElement.style.left = `${art.x - panel.x - panelElement.clientLeft}px`;
+  artElement.style.top = `${art.y - panel.y - panelElement.clientTop}px`;
   cell.querySelectorAll<HTMLElement>("[data-fit]").forEach(fitText);
   const tl = gsap.timeline();
   pure(scene.id, false, () =>
     built.timeline(tl, (selector) => [...artElement.querySelectorAll<HTMLElement>(selector)], {
       art: artElement,
-      panel: cell.querySelector<HTMLElement>(".panel") as HTMLElement,
+      panel: panelElement,
       cell,
     }),
   );
@@ -111,7 +114,8 @@ function mount(camera: HTMLElement, beat: Beat, scene: Scene, frame: Frame, cont
  * Builds the whole film as one paused, seekable timeline.
  *
  * Beats are cells on a large sheet and a camera moves between them. A cell is
- * visible from the beat before it until the camera has left. The film ends on
+ * visible from the beat before it until the camera has left, but its content
+ * only appears once the camera is on its way. The film ends on
  * a copy of the opening frame, so it loops without a visible cut.
  *
  * @param packs the chosen pack first and the core pack last.
@@ -158,6 +162,9 @@ export function assemble(root: HTMLElement, data: FilmData, packs: Pack[]): Time
     if (index > 0) {
       film.set(cell, { autoAlpha: 0 }, 0);
       film.set(cell, { autoAlpha: 1 }, Math.max(0.01, from));
+      const content = [cell.querySelector(".art"), cell.querySelector(".caption")];
+      film.set(content, { autoAlpha: 0 }, 0);
+      film.set(content, { autoAlpha: 1 }, start - MOVE / 2);
       move(film, camera, index, start);
     }
     film.set(cell, { autoAlpha: 0 }, start + beat.seconds + MOVE / 2);
@@ -179,6 +186,7 @@ export function assemble(root: HTMLElement, data: FilmData, packs: Pack[]): Time
  * then registers the film where the renderer looks for it.
  */
 export async function play(packs: Pack[]): Promise<void> {
+  gsap.config({ nullTargetWarn: false });
   const data = JSON.parse(document.getElementById("film-data")?.textContent ?? "") as FilmData;
   await Promise.all(data.theme.files.map((font) => document.fonts.load(`${font.weight} 40px "${font.family}"`)));
   const film = assemble(document.getElementById("root") as HTMLElement, data, packs);
