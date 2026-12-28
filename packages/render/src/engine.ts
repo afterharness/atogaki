@@ -143,6 +143,17 @@ export async function audit(dir: string, options: { at?: number[] } = {}): Promi
 }
 
 /**
+ * Saves still frames at the given seconds and returns the folder they are in.
+ * Uses software rendering, so equal pages give equal files.
+ */
+export async function snapshot(dir: string, at: number[]): Promise<string> {
+  const output = join(dir, "frames");
+  const result = await hyperframes(["snapshot", "--at", at.join(","), "--no-end", "--no-browser-gpu", "-o", output], dir);
+  if (result.code !== 0) throw new Error(`could not capture frames:\n${tail(result)}`);
+  return output;
+}
+
+/**
  * Opens the renderer's own live preview, which reloads when the composition
  * changes, and keeps it in the foreground until it exits.
  */

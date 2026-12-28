@@ -34,6 +34,9 @@ const DRAFTS: Draft[] = [
   { action: "payoff", data: { ok: true, stats: [{ label: "files changed", value: 12 }, { label: "lines added", value: 1284 }, { label: "lines removed", value: 197 }, { label: "failures fixed", value: 3 }], files: changes }, text: "Add rate limiting to the public API", tone: "good" },
 ];
 
+/** Lengths as the director would give them; the rest get 3 seconds. */
+const SECONDS: Partial<Record<Beat["action"], number>> = { prompt: 6, shell: 4, payoff: 5 };
+
 /**
  * Storyboards for testing packs: every action at every level, with and
  * without the data that scenes may ask for. Invented, so nothing private is
@@ -60,7 +63,7 @@ export function sampleBoards(pack: string): Storyboard[] {
       return {
         id: `${name}-${index + 1}`,
         action: draft.action,
-        seconds: draft.action === "prompt" ? 6 : 3,
+        seconds: SECONDS[draft.action] ?? 3,
         level,
         ...("fix" in draft.data && draft.data.fix ? { spotlight: true } : {}),
         caption: { text: draft.text, tone: draft.tone ?? "plain" },

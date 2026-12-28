@@ -4,7 +4,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { toAbstract } from "@ekonte/director";
-import { compose, preview, render } from "@ekonte/render";
+import { checkPack, compose, preview, render } from "@ekonte/render";
 import { Cut, duration, onScreenText, Size, type Storyboard } from "@ekonte/schema";
 import { policyFor } from "./policy.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
@@ -18,6 +18,7 @@ const HELP = `ekonte: turn a coding agent session into a short vertical video
   ekonte review [storyboard]   list every string that will appear on screen
   ekonte render [storyboard]   write the video
   ekonte validate [storyboard] check a storyboard edited by hand or by a model
+  ekonte pack test [pack]      test a scene pack; pack is a name or a folder
 
 Planning
   --cut teaser|standard|deep   length and pacing (default: standard)
@@ -253,6 +254,31 @@ async function plan(target: string | undefined, values: Values): Promise<Project
   return project;
 }
 
+/** Tests a pack and prints each problem once, however many frames show it. */
+async function testPack(name: string, values: Values): Promise<number> {
+  const size = oneOf("size", values.size, Size.options);
+  let errors = 0;
+  let warnings = 0;
+  await checkPack(name, {
+    ...(size ? { sizes: [size] } : {}),
+    onCheck({ name: check, findings }) {
+      say(`${findings.length === 0 ? "ok  " : "    "} ${check}`);
+      const seen = new Set<string>();
+      for (const finding of findings) {
+        const key = `${finding.code} ${finding.selector ?? finding.message}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (finding.severity === "error") errors++;
+        else warnings++;
+        const where = finding.time === undefined ? "" : ` at ${finding.time} s`;
+        say(`       ${finding.severity} ${finding.code}${where}: ${finding.message.split(/: hold it|; see references/)[0]}`);
+      }
+    },
+  });
+  say(`${errors} errors, ${warnings} warnings`);
+  return errors > 0 ? 1 : 0;
+}
+
 async function run(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, options: OPTIONS, allowPositionals: true });
   const [command, target] = positionals;
@@ -275,6 +301,9 @@ async function run(args: string[]): Promise<number> {
     case "validate":
       describe((await openProject(target)).board);
       return 0;
+    case "pack":
+      if (target !== "test") throw new Error("the only pack command is `ekonte pack test`");
+      return testPack(positionals[2] ?? ".", values);
     default:
       throw new Error(`unknown command "${command}"; see ekonte --help`);
   }
