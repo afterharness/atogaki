@@ -118,6 +118,7 @@ export class Film {
     const note = (path: string) => {
       if (!order.includes(path)) order.push(path);
     };
+    const standing = new Map((this.board.repo ?? []).map((file) => [file.path, file.lines]));
     for (const [index, step] of this.board.steps.entries()) {
       const { start, end } = this.slots[index] as Slot;
       pathsOf(step).forEach(note);
@@ -125,20 +126,21 @@ export class Film {
       for (const [nth, change] of changes.entries()) {
         const known = order.includes(change.path) && changed.has(change.path);
         note(change.path);
-        if (change.created && !known) created.add(change.path);
+        if (change.created && !known && !standing.has(change.path)) created.add(change.path);
         const late = nth === 0 && step.action === "edit" ? 0.2 : 0.1 + (0.5 * nth) / changes.length;
         const span = { start: start + (end - start) * late, end: end + 0.1, added: change.added, removed: change.removed };
         changed.set(change.path, [...(changed.get(change.path) ?? []), span]);
       }
     }
+    for (const path of standing.keys()) note(path);
     const folder = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
     const groups = [...new Set(order.map(folder))];
     const infos = order.map((path, index): FileInfo => {
       const changes = changed.get(path) ?? [];
       const added = changes.reduce((sum, change) => sum + change.added, 0);
       const removed = changes.reduce((sum, change) => sum + change.removed, 0);
-      // The size of a file that was already there is not recorded, so it gets a plausible one.
-      const before = created.has(path) ? 0 : 12 + Math.round(fraction(path) ** 2 * 320) + removed;
+      // The size of a file that was already there is often not recorded; then it gets a plausible one.
+      const before = created.has(path) ? 0 : standing.get(path) ?? 12 + Math.round(fraction(path) ** 2 * 320) + removed;
       const dir = folder(path);
       const name = path.slice(path.lastIndexOf("/") + 1);
       return { path, name, dir, index, group: groups.indexOf(dir), created: created.has(path), before, after: Math.max(4, before + added - removed) };
@@ -177,6 +179,7 @@ export class Film {
         open.delete(track);
         suspects = [track, ...suspects.filter((other) => other !== track)].slice(0, 4);
       }
+      if (step.action === "end" && step.data.ok) for (const slot of open.values()) slot.end = start;
       if (step.action !== "run") continue;
       const isCheck = ["test", "build", "lint"].includes(step.data.class);
       const at = start + (end - start) * 0.45;

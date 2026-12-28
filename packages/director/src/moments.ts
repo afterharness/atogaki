@@ -35,7 +35,7 @@ const DOCS = /\.(md|mdx|txt|json|ya?ml|toml|cfg|ini|env|gitignore|svg|csv|jsonl)
 const CHECKS = new Set<ShellClass>(["test", "build", "lint"]);
 
 /** Worth of a command that is not a check, by what it is for. */
-const RUNS: Partial<Record<ShellClass, number>> = { install: 26, run: 18, other: 8, git: 4 };
+const RUNS: Partial<Record<ShellClass, number>> = { install: 26, run: 18, other: 3, git: -4 };
 
 /** Total change per file, largest first. */
 export function fileChanges(edits: { path: string; added: number; removed: number; created?: boolean | undefined }[]): FileChange[] {
@@ -81,7 +81,7 @@ export interface Material {
 export function gather(session: Session): Material {
   const events = dropNoise(session.events);
   const struggles = findStruggles(events);
-  const weight = (item: Struggle) => (item.pass ? 100 : 0) + (item.fix ? 50 : 0) + (CHECKS.has(item.class) ? 200 : 0) + item.failures.length;
+  const weight = (item: Struggle) => (item.pass ? 100 : 0) + (item.fix ? (TEST_FILE.test(item.fix.path) ? 10 : 50) : 0) + (CHECKS.has(item.class) ? 200 : 0) + item.failures.length;
   const main = struggles
     .filter((item) => item.pass || CHECKS.has(item.class))
     .reduce<Struggle | undefined>((top, item) => (!top || weight(item) > weight(top) ? item : top), undefined);
@@ -171,6 +171,8 @@ export function gather(session: Session): Material {
         }
         const isCheck = CHECKS.has(event.class);
         const turning = main?.pass?.id === id || main?.failures.at(-1)?.id === id;
+        // A script fed through a pipe has no name to show.
+        if (/^\S+( -\w+)* -$/.test(keyCommand(event.command))) break;
         const rank = turning ? 92 : isCheck ? (event.ok ? (passes.has(id) ? 56 : 38) : 60) : (RUNS[event.class] ?? 0) + (event.ok ? 0 : 8);
         moments.push({ action: "run", data: runData(event, event.ok), agent, at, from: [id], rank, seconds: isCheck ? 0.85 : 0.5 });
         break;

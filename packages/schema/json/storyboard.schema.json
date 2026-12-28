@@ -85,6 +85,28 @@
       "description": "Overrides the pack's own theme",
       "type": "string"
     },
+    "repo": {
+      "description": "Files that are there from the start, whether or not a step touches them",
+      "maxItems": 80,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "path",
+          "lines"
+        ],
+        "additionalProperties": false
+      }
+    },
     "steps": {
       "minItems": 2,
       "maxItems": 160,

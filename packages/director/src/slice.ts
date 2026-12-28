@@ -1,4 +1,23 @@
 import type { Session, SessionEvent } from "@ekonte/schema";
+import { isNoise } from "./noise.js";
+
+/** The part of a session behind one commit. */
+export interface Slice extends Session {
+  /** Files the session had written before that part, and their length by then. */
+  repo: { path: string; lines: number }[];
+}
+
+/** What a run of events left behind, longest file first. */
+function written(events: SessionEvent[]): Slice["repo"] {
+  const files = new Map<string, number>();
+  for (const event of events) {
+    if (event.kind !== "edit" || event.ok === false || isNoise(event.path)) continue;
+    if (event.op === "delete") files.delete(event.path);
+    // A file written whole again replaces what was there.
+    else files.set(event.path, event.op === "create" ? event.added : Math.max(1, (files.get(event.path) ?? 0) + event.added - event.removed));
+  }
+  return [...files].map(([path, lines]) => ({ path, lines })).sort((a, b) => b.lines - a.lines);
+}
 
 /** Subjects of the commits made in a shell command, in order. */
 export function commitSubjects(command: string): string[] {
@@ -52,10 +71,15 @@ function sliceByTime(session: Session, commit: CommitTime): SessionEvent[] | nul
  * clock, the commit is looked up by its subject among the session's commands.
  * @throws when the session did not make that commit.
  */
-export function sliceCommit(session: Session, subject: string, time?: CommitTime): Session {
+export function sliceCommit(session: Session, subject: string, time?: CommitTime): Slice {
   const timed = time && sliceByTime(session, time);
-  if (timed) return { header: { ...session.header, title: subject }, events: timed };
   const { events } = session;
+  const cut = (part: SessionEvent[]): Slice => ({
+    header: { ...session.header, title: subject },
+    events: part,
+    repo: written(events.slice(0, events.indexOf(part[0] as SessionEvent))),
+  });
+  if (timed) return cut(timed);
   const commits = events.flatMap((event, at) =>
     event.kind === "shell" && event.ok !== false ? commitSubjects(event.command).map((name) => ({ name, at })) : [],
   );
@@ -64,5 +88,5 @@ export function sliceCommit(session: Session, subject: string, time?: CommitTime
   if (!commit) throw new Error(`no commit "${subject}" in this session`);
   const from = commits.slice(0, index).findLast((other) => other.at < commit.at)?.at ?? -1;
   const part = events.slice(from + 1, commit.at + 1);
-  return { header: { ...session.header, title: subject }, events: part };
+  return cut(part);
 }

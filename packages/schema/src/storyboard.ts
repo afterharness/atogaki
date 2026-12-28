@@ -122,6 +122,11 @@ export const Storyboard = z.object({
     .optional()
     .describe('Which animations may play: ids such as "core/scan" or "core/*", or "!core/scan" to leave one out'),
   theme: z.string().optional().describe("Overrides the pack's own theme"),
+  repo: z
+    .array(z.object({ path: z.string(), lines: z.number().min(0) }))
+    .max(80)
+    .optional()
+    .describe("Files that are there from the start, whether or not a step touches them"),
   steps: z.array(Step).min(2).max(160),
 });
 export type Storyboard = z.infer<typeof Storyboard>;
@@ -159,5 +164,6 @@ export function onScreenText(board: Storyboard): { step: string; text: string }[
     visit(`${step.id} ${step.action}`, step.data);
     visit(`${step.id} ${step.action}`, step.also);
   }
+  for (const file of board.repo ?? []) visit("repo", file.path);
   return found;
 }

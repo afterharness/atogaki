@@ -1,4 +1,5 @@
 import type { Cut, FileChange, Session, SessionEvent, Step, Storyboard, Tier } from "@ekonte/schema";
+import type { Slice } from "./slice.js";
 import { fileChanges, gather, type Material, type Moment } from "./moments.js";
 import { measure, score, tierOf } from "./score.js";
 import { clip, hash, shortenPrompt } from "./text.js";
@@ -21,6 +22,9 @@ const ENDING = 2.6;
 
 /** Most files in one film. Beyond this they are too small to tell apart. */
 const FILES = 72;
+
+/** Most files of the repo that only stand by in a film about one commit. */
+const SCENERY = 44;
 
 /** Most files that change in the background of one step. */
 const ALSO = 8;
@@ -153,7 +157,7 @@ function ending({ files, ok }: Material, commit: boolean): Extract<Step, { actio
  *
  * @throws when the session has nothing to show.
  */
-export function direct(session: Session, options: DirectOptions = {}): Storyboard {
+export function direct(session: Session & Partial<Pick<Slice, "repo">>, options: DirectOptions = {}): Storyboard {
   const material = gather(session);
   const work = material.moments.filter((moment) => moment.action !== "prompt");
   if (work.length === 0) throw new Error("this session has nothing to show: no reads, edits, or commands");
@@ -177,6 +181,9 @@ export function direct(session: Session, options: DirectOptions = {}): Storyboar
     }),
     { action: "end", agent: "main", seconds: ENDING, data: ending(material, commit !== undefined), ...(also.at(-1)?.length ? { also: also.at(-1) } : {}) } as Omit<Step, "id">,
   ];
+  const shown = new Set(drafts.flatMap((step) => [...(step.action === "edit" ? [(step.data as FileChange).path] : []), ...(step.also ?? []).map((file) => file.path)]));
+  // Files that the steps change always come along, so that they start at their real size.
+  const repo = (session.repo ?? []).filter((file, index) => shown.has(file.path) || index < SCENERY);
   const title = clip(plainTitle(options.title ?? commit?.subject ?? session.header.title ?? text) || "Session", 60);
   return {
     v: 2,
@@ -194,6 +201,7 @@ export function direct(session: Session, options: DirectOptions = {}): Storyboar
     pack: options.pack ?? "core",
     ...(options.with?.length ? { with: options.with } : {}),
     ...(options.animations?.length ? { animations: options.animations } : {}),
+    ...(repo.length ? { repo } : {}),
     steps: drafts.map((draft, index) => ({ id: `s${index + 1}`, ...draft }) as Step),
   };
 }

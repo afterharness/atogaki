@@ -91,5 +91,6 @@ export function toAbstract(board: Storyboard): Storyboard {
       ...(also ? { also: also.map((file) => ({ ...file, path: path(file.path) })) } : {}),
     } as Step;
   });
-  return { ...board, mode: "abstract", title: "A coding session", source: { harness: board.source.harness }, steps };
+  const repo = board.repo?.map((file) => ({ ...file, path: path(file.path) }));
+  return { ...board, ...(repo ? { repo } : {}), mode: "abstract", title: "A coding session", source: { harness: board.source.harness }, steps };
 }

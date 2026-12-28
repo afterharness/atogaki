@@ -109,7 +109,11 @@ test("a commit slice holds only that commit's work, under its own subject", () =
   const board = direct(sliceCommit(session, subject), { commit: { sha: "abc1234", subject } });
   const text = JSON.stringify(board);
   expect(text).toContain("b.ts");
-  expect(text).not.toMatch(/[ac]\.ts/);
+  expect(JSON.stringify(board.steps)).not.toMatch(/[ac]\.ts/);
+  expect(text).not.toContain("c.ts");
+  // What was already there is part of the scene, but no step is about it.
+  expect(board.repo).toEqual([{ path: "a.ts", lines: 1 }]);
+  expect(JSON.stringify(toAbstract(board))).not.toContain("a.ts");
   expect(board.title).toBe("Add b");
   expect(board.steps[0]).toMatchObject({ action: "prompt", data: { text: subject, commit: "abc1234" } });
   expect(() => sliceCommit(session, "feat: nope")).toThrow(/no commit/);

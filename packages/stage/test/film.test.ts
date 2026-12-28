@@ -14,8 +14,8 @@ const row: World = {
 
 const run = (ok: boolean) => ({ action: "run", data: { command: "npm test", class: "test", ok, exit: null, output: [] } });
 const edit = (path: string, over: object = {}) => ({ action: "edit", data: { path, added: 50, removed: 0, lines: [], ...over } });
-const film = (steps: object[]) =>
-  new Film({ size: "16:9", theme: dawn, board: { seed: 1, steps: steps.map((step, index) => ({ id: `s${index}`, agent: "main", seconds: 1, ...step })) as Step[] } as Storyboard }, row);
+const film = (steps: object[], over: object = {}) =>
+  new Film({ size: "16:9", theme: dawn, board: { seed: 1, ...over, steps: steps.map((step, index) => ({ id: `s${index}`, agent: "main", seconds: 1, ...step })) as Step[] } as Storyboard }, row);
 
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
 
@@ -57,4 +57,16 @@ test("the agent is at the file it works on, and the file is in the frame", () =>
     expect(view.x).toBeGreaterThan(0);
     expect(view.x + view.w).toBeLessThan(1920);
   }
+});
+
+test("files of the repo stand there from the start, at their own size", () => {
+  const story = film([edit("a.ts", { created: true })], { repo: [{ path: "a.ts", lines: 20 }, { path: "b.ts", lines: 70 }] });
+  expect(story.at(0).files.map(({ path, lines, born }) => [path, lines, born])).toEqual([["a.ts", 20, 1], ["b.ts", 70, 1]]);
+  expect(story.at(1.1).file("a.ts")?.lines).toBe(70);
+});
+
+test("work that ended well leaves nothing broken in the last picture", () => {
+  const end = (ok: boolean) => film([edit("a.ts"), run(false), { action: "end", seconds: 2, data: { ok, files: 1, added: 50, removed: 0 } }]).at(4).file("a.ts")?.bad;
+  expect(end(true)).toBe(0);
+  expect(end(false)).toBeCloseTo(1);
 });
