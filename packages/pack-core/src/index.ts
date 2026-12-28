@@ -1,5 +1,6 @@
 import { definePack } from "@ekonte/stage";
 import * as edit from "./edit.js";
+import * as net from "./net.js";
 import * as open from "./open.js";
 import * as prompt from "./prompt.js";
 import * as read from "./read.js";
@@ -25,6 +26,7 @@ export default definePack({
     search.SEARCH_CSS,
     edit.EDIT_CSS,
     shell.SHELL_CSS,
+    net.NET_CSS,
   ].join(""),
   scenes: [
     open.stamp, open.tally,
@@ -33,5 +35,6 @@ export default definePack({
     search.counter, search.highlighter, search.radar,
     edit.weight, edit.slide, edit.burn, edit.assemble, edit.rewrite,
     shell.plain, shell.verdict, shell.crack, shell.flood,
+    net.ping, net.packet, net.handshake,
   ],
 });
