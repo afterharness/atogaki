@@ -126,8 +126,39 @@ Use `scene.theme.colors` and `scene.scenery` instead of fixed colors, and your p
 
 A pack can bring its own theme as JSON, named in `package.json` as `"theme": "theme.json"` next to `entry`. Font files are npm paths, such as `@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2`, or paths inside the pack. See [`pack-arcade/theme.json`](../packages/pack-arcade/theme.json).
 
+## Sounds
+
+A pack can bring sounds as JSON, named in `package.json` as `"sounds": "sounds.json"` next to `entry`. It has no recordings and no code: the renderer synthesizes the soundtrack from the description. A film uses the sounds of its main pack, not of those that join in.
+
+```json
+{
+  "voices": {
+    "key": {
+      "vary": { "pitch": 0.08, "gain": 0.4 },
+      "layers": [
+        { "wave": "noise", "decay": 0.03, "filter": { "kind": "band", "hz": 2400 } },
+        { "wave": "sine", "hz": 200, "to": 120, "decay": 0.06, "gain": 0.3 }
+      ]
+    },
+    "buzz": { "room": 0.3, "layers": [{ "wave": "saw", "hz": 140, "to": 90, "decay": 0.4 }] }
+  },
+  "cues": {
+    "edit": [{ "voice": "key", "follow": "text", "from": 0.1, "to": 0.84 }],
+    "run": [{ "voice": "buzz", "when": { "ok": false }, "from": 0.45 }]
+  }
+}
+```
+
+- A **voice** is up to eight layers of waves or noise. `vary` makes every hit a little different, and `room` adds echo.
+- A **cue** plays a voice during an action. `from` and `to` are shares of the step, like `p`, so use the numbers your animations draw by. Cues belong to the action and not to one animation, so keep the timing of animations for the same action alike.
+- `follow` plays along with something: `text` as it is typed, `paths` as they are visited, `output`, `agents`, `files`, or `also`. With `stretch`, the voice lasts as long as each of them.
+- Give a cue several voices and they take turns. `climb` moves the pitch from hit to hit, and `every` keeps hits apart. Use all three: a sound that repeats exactly gets tiring fast.
+- `bed` is one quiet voice under the whole film.
+
+The full format is in [`sounds.schema.json`](../packages/schema/json/sounds.schema.json), and [`pack-terminal/sounds.json`](../packages/pack-terminal/sounds.json) is a complete example.
+
 ## Testing
 
 `ekonte pack test` plays invented sessions through your pack: one with every action and several agents, one with almost no data, and a tiny one that fails, in each frame shape. It reports script errors, blocked requests, and text that is too small or too pale, and it draws one film twice to check that both are the same.
 
-It cannot tell whether an animation looks good. Watch a render too.
+It cannot tell whether an animation looks good. Watch and listen to a render too.

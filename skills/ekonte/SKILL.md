@@ -47,7 +47,7 @@ Run `ekonte --help` for all options. If the command is missing, tell the user to
 | `--pack core` | A city that grows as files change (default) |
 | `--pack arcade` | A platform game |
 | `--pack blueprint` | A floor plan |
-| `--pack terminal` | An editor with a file tree, tabs, and a shell |
+| `--pack terminal` | An editor with a file tree, tabs, and a shell. The only pack with sound |
 | `--with <pack,...>` | Animations of other packs join in |
 | `--animations <id,...>` | Choose animations, such as `core/scan`, `core/*`, or `'!core/quake'`; `ekonte animations` lists them |
 | `--theme dawn` / `night` | Other colors |
@@ -55,6 +55,7 @@ Run `ekonte --help` for all options. If the command is missing, tell the user to
 | `--seed <number>` | A different mix of animations (`plan` only) |
 | `--size 16:9` / `1:1` | Frame shape (`render`) |
 | `--out <file>` | `.mp4`, or `.gif` for pull requests (`render`) |
+| `--mute` | No sound (`render`). GIFs never have any |
 | `--abstract` | Hides all names, code, and text |
 
 The look can be changed at render time, so try packs without planning again: `ekonte render <storyboard> --pack terminal`.

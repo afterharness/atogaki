@@ -38,6 +38,7 @@ ekonte render                 # writes the video
 | `--commit <sha>` | Only the work behind one commit |
 | `--size 16:9` / `1:1` | Frame shape |
 | `--out reel.gif` | A small GIF, for pull requests |
+| `--mute` | No sound |
 
 ## Choose how it looks
 
@@ -48,7 +49,7 @@ A pack brings a world and a set of animations for each kind of action.
 | `core` | A city. Folders are blocks, files are buildings, and the sun rises as the work gets done |
 | `arcade` | A platform game. Files are towers of bricks, and failing tests let bugs loose |
 | `blueprint` | A floor plan. Files are rooms, filled in line by line |
-| `terminal` | An editor with a file tree, tabs, and a shell. Subagents get their own windows |
+| `terminal` | An editor with a file tree, tabs, and a shell. Subagents get their own windows. Has sound: keystrokes, scans, and passing and failing checks |
 
 Animations are chosen separately, and work in any world:
 
@@ -124,4 +125,4 @@ just test                     # unit tests
 just test-packs               # renders every pack in every size and checks it
 ```
 
-Videos are silent for now. The timeline is driven by [GSAP](https://gsap.com/standard-license), which is free to use but not open source: read its terms before you redistribute this project.
+Sound is synthesized from a description in the pack, so there are no recordings in this repo. Only `terminal` has any so far; the other packs are silent. The timeline is driven by [GSAP](https://gsap.com/standard-license), which is free to use but not open source: read its terms before you redistribute this project.
