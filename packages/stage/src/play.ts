@@ -1,9 +1,10 @@
 /// <reference types="gsap" preserve="true" />
 import type { Step } from "@ekonte/schema/browser";
+import { credit } from "./credit.js";
 import { crewStrip } from "./crew.js";
 import { inspect } from "./draw.js";
 import { Film, type FilmData } from "./film.js";
-import { clamp } from "./math.js";
+import { clamp, part } from "./math.js";
 import { createRng } from "./rng.js";
 import type { AgentState, Animation, Brush, FileState, Pack, Scene, Shot, World } from "./scene.js";
 import { selectAnimations } from "./select.js";
@@ -86,6 +87,20 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
       return [{ animation, shot }];
     });
 
+  /**
+   * The credit goes with the opening prompt, which includes the first frame
+   * and so the cover, and comes back over the numbers at the end.
+   */
+  const credits = (scene: Scene): void => {
+    const { steps } = data.board;
+    const [opening, ending] = [film.slots[0], film.slots.at(-1)];
+    const bottom = scene.frame.height - 60;
+    if (opening && steps[0]?.action === "prompt" && scene.t < opening.end + TAIL) credit(g, scene, data.board.source, bottom, 1 - part(scene.t, opening.end, opening.end + TAIL));
+    else if (ending && steps.at(-1)?.action === "end" && scene.t > ending.start) {
+      credit(g, scene, data.board.source, bottom - 80, part((scene.t - ending.start) / (ending.end - ending.start), 0.3, 0.42));
+    }
+  };
+
   return (t) => {
     const calm = film.at(t);
     const { width, height } = calm.frame;
@@ -139,6 +154,7 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
       g.restore();
     }
     play(false);
+    credits(scene);
   };
 }
 

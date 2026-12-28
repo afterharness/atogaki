@@ -1,4 +1,5 @@
 export * from "./color.js";
+export { creditText } from "./credit.js";
 export { crewCells, crewEntry, crewLines, crewNames, crewSign, crewStrip, crewTrack, deedColor, deedText, stripRoom } from "./crew.js";
 export * from "./draw.js";
 export * from "./film.js";

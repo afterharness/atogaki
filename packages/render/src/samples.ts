@@ -67,7 +67,7 @@ export function sampleBoards(pack: string): { full: Storyboard; bare: Storyboard
   const board = (name: string, seed: number, drafts: Draft[]): Storyboard => ({
     v: 2,
     title: "Add rate limiting to the public API",
-    source: { harness: "sample" },
+    source: { harness: "sample", models: ["sample-model-large-5", "sample-model-small-5"] },
     mode: "public",
     score: 60,
     tier: "saga",
