@@ -4,7 +4,7 @@ import { basename, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { isFile, saveFrame } from "./media.js";
-import { Reel, ReelPatch, type ReelView } from "./reel.js";
+import { Reel, ReelPatch, type Publication, type ReelView } from "./reel.js";
 
 /** Contents of `library.json`. */
 const Library = z.object({ v: z.literal(1), reels: z.array(Reel) });
@@ -114,6 +114,20 @@ export class Catalog {
       if (!old) return { result: null };
       const updated = { ...old, ...clean };
       return { reels: reels.map((reel) => (reel === old ? updated : reel)), result: updated };
+    });
+  }
+
+  /**
+   * Notes that a reel was uploaded somewhere.
+   * @param reel the reel as it was when the upload began.
+   * @returns the reel as it is now, or null when it is gone or was rendered anew since.
+   */
+  async addPublication(reel: Reel, publication: Publication): Promise<Reel | null> {
+    return this.#change(async (reels) => {
+      const old = reels.find((other) => other.id === reel.id);
+      if (!old || !isSameVideo(old, reel)) return { result: null };
+      const updated = Reel.parse({ ...old, published: [...(old.published ?? []), publication] });
+      return { reels: reels.map((other) => (other === old ? updated : other)), result: updated };
     });
   }
 

@@ -54,6 +54,18 @@ function reel(file: string, changes: Partial<Reel> = {}): Omit<Reel, "id" | "fav
 const libraryFile = () => join(home, "library.json");
 
 describe("catalog", () => {
+  it("remembers uploads of a video until it is rendered anew", async () => {
+    const old = await catalog.add(reel("/v/a.mp4"));
+    const upload = { platform: "youtube-shorts", url: "https://www.youtube.com/watch?v=a", privacy: "private" as const, at: "2026-01-02T00:00:00.000Z" };
+    await catalog.addPublication(old, upload);
+    expect((await catalog.update(old.id, { title: "New" }))?.published).toEqual([upload]);
+
+    const anew = await catalog.add(reel("/v/a.mp4", { created: "2026-02-01T00:00:00.000Z" }));
+    expect(anew.published).toBeUndefined();
+    expect(await catalog.addPublication(old, upload)).toBeNull();
+    expect((await catalog.get(old.id))?.published).toBeUndefined();
+  });
+
   it("is empty without a file and lists newest first", async () => {
     expect(await catalog.list()).toEqual([]);
     await catalog.add(reel("/v/new.mp4", { created: "2026-03-01T00:00:00Z" }));

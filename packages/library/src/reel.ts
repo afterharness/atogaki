@@ -12,6 +12,15 @@ export const Beat = z.object({
 });
 export type Beat = z.infer<typeof Beat>;
 
+/** A copy of a reel that was uploaded to a platform. */
+export const Publication = z.object({
+  platform: z.string(),
+  url: z.url(),
+  privacy: z.enum(["private", "unlisted", "public"]).describe("As it was right after the upload"),
+  at: z.iso.datetime(),
+});
+export type Publication = z.infer<typeof Publication>;
+
 /**
  * A rendered video in the library.
  *
@@ -42,6 +51,7 @@ export const Reel = z.object({
   beats: z.array(Beat),
   favorite: z.boolean(),
   tags: z.array(z.string().min(1).max(40)).max(20),
+  published: z.array(Publication).optional().describe("Uploads of exactly this video. A new render starts without any"),
 });
 export type Reel = z.infer<typeof Reel>;
 
