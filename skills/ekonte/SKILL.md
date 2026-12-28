@@ -5,7 +5,7 @@ description: Turn a coding agent session into a short video or GIF with the `eko
 
 # Ekonte
 
-`ekonte` reads a saved session (Claude Code, Codex, OpenCode, Pi), picks the steps that matter, and renders them as one animated scene. There are no captions: everything on screen comes from the transcript.
+`ekonte` reads a saved session (Claude Code, Codex, OpenCode, Pi), picks the steps that matter, and renders them as one animated scene. There are no captions: everything on screen comes from the transcript. The opening and the ending also name the harness and the models that did the work.
 
 Run `ekonte --help` for all options. If the command is missing, tell the user to run `just install` in the Ekonte repo.
 

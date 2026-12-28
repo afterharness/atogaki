@@ -55,6 +55,8 @@ The folder can be anywhere: Ekonte supplies `@ekonte/stage` when it bundles a pa
 
 The stage reads the storyboard and keeps track of everything that has a state: which files are there and how long they are, what the agents are doing, where the camera is, and how light it is. All of that goes on whether or not an animation plays. An animation only adds the moment on top: the beam, the sparks, the code.
 
+The stage also draws the credit, which names the harness and its models. It is at the bottom of the frame during the opening prompt, and above the numbers at the end, 140 pixels from the bottom. Leave room for it there.
+
 That is why animations work in every world. They ask where a file is instead of deciding it.
 
 ## How an animation is chosen

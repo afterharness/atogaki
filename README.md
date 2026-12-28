@@ -4,7 +4,7 @@ Short-form content produced by your coding agents.
 
 An *ekonte* is the storyboard an animation director draws before anything is animated. This tool draws one from a finished coding agent session, then renders it as a 10 to 60 second video.
 
-The video is one scene that changes as the transcript plays. It opens with the prompt. Then the repo itself is the set: files are buildings that light up when they are read and grow when they are edited, the agent flies between them, and a failing test takes the power out. There are no captions. Every word on screen is from the session: the prompt, commands, code, and file names.
+The video is one scene that changes as the transcript plays. It opens with the prompt. Then the repo itself is the set: files are buildings that light up when they are read and grow when they are edited, the agent flies between them, and a failing test takes the power out. There are no captions. Every word on screen is from the session: the prompt, commands, code, and file names, and a credit for the harness and the models that did the work.
 
 No model is needed, nothing is uploaded, and nothing is rendered until you have approved every word on screen.
 
@@ -107,7 +107,7 @@ Sessions are only ever read. Ekonte's own files live in `~/.ekonte`.
 ```
 
 - `public` shows code, file names, and prompts.
-- `abstract` replaces all of them with bars and shapes, and keeps only counts and outcomes.
+- `abstract` replaces all of them with bars and shapes, and keeps only counts, outcomes, and the name of the harness.
 - `deny` allows no video.
 
 Without a file, a repo is `public` only if every git remote belongs to one of your own accounts, which are read from `~/.ekonte/config.json` (`{"accounts": ["you"]}`) and the GitHub CLI's config. Everything else is `abstract`. Your own config can also set a `policy`, which can only make things stricter.
