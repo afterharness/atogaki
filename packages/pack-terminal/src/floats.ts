@@ -5,10 +5,10 @@ import { ROW } from "./tree.js";
 import { change, count, crop, dim, fill, float, panes, shades, sign } from "./ui.js";
 
 /** Whether the film plays in this pack's own world, which shows files and commands by itself. */
-const atHome = (scene: Scene) => scene.world === "terminal";
+export const atHome = (scene: Scene) => scene.world === "terminal";
 
 /** Draws something that pops open from its middle and closes the same way. */
-function pop(g: Brush, box: Box, p: number, out: number, draw: () => void): void {
+export function pop(g: Brush, box: Box, p: number, out: number, draw: () => void): void {
   const k = easeBack(part(p, 0, 0.14));
   if (k <= 0 || out >= 1) return;
   const at = middle(box);
@@ -22,7 +22,7 @@ function pop(g: Brush, box: Box, p: number, out: number, draw: () => void): void
 }
 
 /** A box in the middle of the frame, or in the middle of the editor at home. */
-function centered(scene: Scene, w: number, h: number): Box {
+export function centered(scene: Scene, w: number, h: number): Box {
   const { width, height } = scene.frame;
   const room = atHome(scene) && width > height ? panes(scene.frame).editor : { x: 0, y: 0, w: width, h: height };
   const wide = Math.min(w, room.w - 60);
@@ -188,7 +188,7 @@ export const zen = defineAnimation<"edit">({
 });
 
 /** The command and its result, for worlds that have no shell of their own. */
-function command(g: Brush, { data, p, out, scene, theme }: Shot<"run">): void {
+export function command(g: Brush, { data, p, out, scene, theme }: Shot<"run">): void {
   if (atHome(scene)) return;
   const color = data.ok ? theme.colors.good : theme.colors.bad;
   terminal(g, scene, data.command, part(p, 0, 0.3), { alpha: 1 - out, ...(p > 0.42 ? { mark: color, lines: data.output.map((text) => ({ text, color })) } : {}) });

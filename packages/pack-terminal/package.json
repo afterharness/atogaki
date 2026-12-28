@@ -26,11 +26,11 @@
     "animations": {
       "prompt": ["ask"],
       "read": ["skim", "finder"],
-      "search": ["grep"],
-      "edit": ["insert", "zen"],
-      "run": ["ticks", "alarm"],
+      "search": ["grep", "radar"],
+      "edit": ["insert", "keys", "zen"],
+      "run": ["ticks", "progress", "alarm"],
       "web": ["notify"],
-      "commit": ["log"],
+      "commit": ["log", "push"],
       "spawn": ["split"],
       "end": ["stat"]
     }
