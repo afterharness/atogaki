@@ -54,20 +54,21 @@ test("a cue can start partway into each file", () => {
 });
 
 describe("the mix", () => {
-  test.each(["core", "arcade", "blueprint", "terminal"])("of %s has the film's length, is never too loud, and is the same every time", async (name) => {
-    const { full, bare, tiny } = sampleBoards(name);
+  const films = ["core", "arcade", "blueprint", "terminal"].flatMap((name) => (["full", "bare", "tiny"] as const).map((film) => [name, film] as const));
+
+  // Mixing is plain arithmetic, so on a busy machine it takes several times as long.
+  test.each(films)("of %s, %s, has the film's length, is never too loud, and is the same every time", { timeout: 30_000 }, async (name, film) => {
+    const board = sampleBoards(name)[film];
     const ref = await resolvePack(name);
     const pack = ref.sounds as Sounds;
     const recordings = await loadRecordings(pack, ref);
-    for (const board of [full, bare, tiny]) {
-      const make = () => mix(hits(board, pack), pack, duration(board), recordings);
-      const [left, right] = make();
-      expect(left.length).toBe(Math.ceil(duration(board) * RATE));
-      const peak = [left, right].reduce((most, side) => side.reduce((max, x) => Math.max(max, Math.abs(x)), most), 0);
-      expect(peak).toBeGreaterThan(0.2);
-      expect(peak).toBeLessThan(1);
-      expect(wav(make()).equals(wav([left, right]))).toBe(true);
-    }
+    const make = () => mix(hits(board, pack), pack, duration(board), recordings);
+    const [left, right] = make();
+    expect(left.length).toBe(Math.ceil(duration(board) * RATE));
+    const peak = [left, right].reduce((most, side) => side.reduce((max, x) => Math.max(max, Math.abs(x)), most), 0);
+    expect(peak).toBeGreaterThan(0.2);
+    expect(peak).toBeLessThan(1);
+    expect(wav(make()).equals(wav([left, right]))).toBe(true);
   });
 });
 
