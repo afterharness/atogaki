@@ -1,0 +1,25 @@
+{
+  "name": "@ekonte/render",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@ekonte/schema": "*",
+    "@ekonte/stage": "*",
+    "@fontsource/archivo": "^6.0.1",
+    "@fontsource/archivo-black": "^6.0.0",
+    "@fontsource/jetbrains-mono": "^6.0.1",
+    "esbuild": "^0.28.2",
+    "gsap": "^3.15.1",
+    "hyperframes": "0.10.80"
+  }
+}
