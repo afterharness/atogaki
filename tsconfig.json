@@ -6,6 +6,7 @@
     { "path": "packages/director" },
     { "path": "packages/stage" },
     { "path": "packages/pack-core" },
+    { "path": "packages/pack-arcade" },
     { "path": "packages/render" },
     { "path": "packages/cli" }
   ]

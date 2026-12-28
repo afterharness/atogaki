@@ -1,0 +1,45 @@
+{
+  "id": "arcade",
+  "colors": {
+    "paper": "#1b1036",
+    "ink": "#fff4d6",
+    "light": "#2c1c57",
+    "dark": "#0c0720",
+    "onDark": "#fff4d6",
+    "muted": "#b9a8e6",
+    "mutedOnDark": "#a897d8",
+    "accent": "#ffcf3f",
+    "accentOnDark": "#ffcf3f",
+    "bad": "#ff7a8a",
+    "badOnDark": "#ff5d73",
+    "good": "#5cf2a5",
+    "goodOnDark": "#5cf2a5"
+  },
+  "fonts": {
+    "display": "Silkscreen",
+    "body": "Silkscreen",
+    "code": "JetBrains Mono"
+  },
+  "files": [
+    {
+      "family": "Silkscreen",
+      "weight": 400,
+      "file": "@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2"
+    },
+    {
+      "family": "Silkscreen",
+      "weight": 700,
+      "file": "@fontsource/silkscreen/files/silkscreen-latin-700-normal.woff2"
+    },
+    {
+      "family": "JetBrains Mono",
+      "weight": 500,
+      "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2"
+    },
+    {
+      "family": "JetBrains Mono",
+      "weight": 800,
+      "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2"
+    }
+  ]
+}
