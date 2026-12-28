@@ -21,6 +21,17 @@
   },
   "ekonte": {
     "entry": "dist/index.js",
-    "theme": "theme.json"
+    "theme": "theme.json",
+    "animations": {
+      "prompt": ["quest"],
+      "read": ["coin", "chest"],
+      "search": ["scout"],
+      "edit": ["bricks", "screen", "power-up"],
+      "run": ["boss", "clear"],
+      "web": ["pipe"],
+      "commit": ["flag"],
+      "spawn": ["party"],
+      "end": ["finish"]
+    }
   }
 }
