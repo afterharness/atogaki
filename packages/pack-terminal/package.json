@@ -11,6 +11,7 @@
   },
   "files": [
     "dist",
+    "sounds.json",
     "theme.json"
   ],
   "dependencies": {
@@ -21,6 +22,7 @@
   "ekonte": {
     "entry": "dist/index.js",
     "theme": "theme.json",
+    "sounds": "sounds.json",
     "animations": {
       "prompt": ["ask"],
       "read": ["skim", "finder"],
