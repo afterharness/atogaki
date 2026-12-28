@@ -93,7 +93,7 @@ function shellBeat(event: EventOf<"shell">, ok: boolean, tries: number): Of<"she
     ok,
     exit: event.exit === 0 && !ok ? null : (event.exit ?? null),
     tries,
-    output: outputLines(event.tail ?? [], ok ? 4 : 6),
+    output: outputLines(event.tail ?? [], ok, ok ? 4 : 6),
   };
 }
 

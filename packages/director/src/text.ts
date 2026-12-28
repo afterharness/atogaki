@@ -118,12 +118,24 @@ export function excerpt(hunks: DiffLine[][], max = 9): DiffLine[] {
   });
 }
 
-/** Trims command output to a few lines that fit. */
-export function outputLines(tail: string[], max: number): string[] {
+const GOOD = /\bpass(ed|es|ing)?\b|\btests?\b.*\d|\bsuccess|\bsucceeded\b|\bcompiled\b|\bbuilt\b|\bfinished\b|\b(0|no) (errors|problems|issues)\b|\bok\b|^\s*[✓✔]/i;
+const BAD = /\berror\b|\w(Error|Exception)\b|\bfail(ed|ure|ures|s|ing)?\b|\bpanic|\bassert|\bexpected\b|\bcannot\b|\bcan't\b|\bnot found\b|\bdenied\b|\bundefined\b|^\s*[×✗✘✕❯]/i;
+const DATA = /[{[]"|"[:,]|\\"/;
+
+/**
+ * Trims command output to a few lines that fit and that show the result.
+ *
+ * Agents chain commands, so the output of a test run often has other text
+ * around it. Only lines that speak of passing or failing are evidence. For a
+ * failed command that says nothing recognizable, its plain lines are kept.
+ */
+export function outputLines(tail: string[], ok: boolean, max: number): string[] {
   const lines = tail
     .map((line) => line.replace(/\t/g, " ").replace(/[─-╿⎯═]{2,}/g, "").replace(/ {3,}/g, "  ").trim())
     .filter((line) => (line.match(/[\p{L}\p{N}]/gu) ?? []).length >= Math.max(2, line.length * 0.4));
-  return [...new Set(lines)].slice(0, max).map((line) => cropLine(line));
+  const plain = [...new Set(lines)].filter((line) => !DATA.test(line));
+  const evidence = plain.filter((line) => (ok ? GOOD.test(line) && !BAD.test(line) : BAD.test(line)));
+  return (evidence.length > 0 || ok ? evidence : plain).slice(0, max).map((line) => cropLine(line));
 }
 
 /** FNV-1a, for a seed that depends only on the session. */

@@ -1,7 +1,7 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { duration, onScreenText, Storyboard, type Beat, type Cut } from "@ekonte/schema";
 import { BLOCK, direct, sliceCommit, TEMPO, TIERS, toAbstract } from "../src/index.js";
-import { excerpt, keywords, shortenPrompt } from "../src/text.js";
+import { excerpt, keywords, outputLines, shortenPrompt } from "../src/text.js";
 import { codemod, edit, prompt, read, run, search, sessionOf, stubborn } from "./helpers.js";
 
 const actions = (beats: Beat[]) => beats.map((beat) => beat.action);
@@ -115,4 +115,18 @@ test("long code lines are cropped around the change", () => {
   expect(lines[0]?.text).toContain("false");
   expect(lines[1]?.text).toContain("true");
   for (const line of lines) expect(line.text.length).toBeLessThanOrEqual(34);
+});
+
+describe("command output", () => {
+  const mixed = ["board 0 3", '61000 main edit {"ok":true}', "Tests  25 passed (25)", "AssertionError: expected 1 to be 2", "202M node_modules"];
+
+  test("shows only lines that are evidence of the result", () => {
+    expect(outputLines(mixed, true, 4)).toEqual(["Tests  25 passed (25)"]);
+    expect(outputLines(mixed, false, 4)).toEqual(["AssertionError: expected 1 to be 2"]);
+  });
+
+  test("shows nothing for a pass without evidence, but keeps an unfamiliar failure", () => {
+    expect(outputLines(["board 0 3"], true, 4)).toEqual([]);
+    expect(outputLines(["board 0 3"], false, 4)).toEqual(["board 0 3"]);
+  });
 });
