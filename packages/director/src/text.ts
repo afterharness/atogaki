@@ -82,6 +82,8 @@ function divergence(a: string, b: string): number {
 
 const DULL = /^\s*(import\b|from\b|use\b|#include|package\b|\/\/|\/\*|\*|#(?!\[)|"""|'''|<!--|[{}()[\];,]*\s*$)/;
 
+const COMMENT = /^\s*(\/\/|\/\*|\*(?=[\s/]|$)|#(?![!\[])\s|<!--|$)/;
+
 const FUNCTION = /^\s*(export |default |pub(\(\w+\))? |public |private |static |async )*(function\b|fn |func |def |class |impl )|^\s*(export )?const \w+ = (async )?(\(|\w+ =>)/;
 
 /** Where a block of new code gets interesting: its first function, or failing that its first line of substance. */
@@ -102,8 +104,11 @@ export function excerpt(hunks: DiffLine[][], max = 9): DiffLine[] {
   const best = hunks.reduce<DiffLine[]>((top, hunk) => (changed(hunk) > changed(top) ? hunk : top), hunks[0] ?? []);
   const first = hook(best);
   const from = Math.max(0, first - (best[first - 1]?.op === " " && best[first - 1]?.text.trim() ? 1 : 0));
+  const isNew = best.every((line) => line.op === "+");
   const lines = best
     .slice(from)
+    // In new code, comments and gaps would crowd out the code itself.
+    .filter((line) => !isNew || !COMMENT.test(line.text))
     .map((line) => ({ op: line.op, text: line.text.replace(/\t/g, "  ").trimEnd() }))
     .filter((line, index, all) => line.text !== "" || (index > 0 && all[index - 1]?.text !== ""))
     .slice(0, max);

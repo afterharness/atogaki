@@ -1,7 +1,7 @@
 import { keyCommand } from "@ekonte/adapters";
 import type { Beat, EventOf, FileChange, Session, SessionEvent } from "@ekonte/schema";
 import { dropNoise } from "./noise.js";
-import { findStruggles, type Struggle } from "./struggle.js";
+import { findStruggles, TEST_FILE, type Struggle } from "./struggle.js";
 import { cropLine, excerpt, outputLines } from "./text.js";
 
 /** A possible beat: what it would show, when it happened, and how much it matters. */
@@ -73,7 +73,7 @@ function builds(events: SessionEvent[], fixes: Set<string>): Candidate[] {
     const path = (edits[0] as EventOf<"edit">).path;
     const lines = excerpt(edits.flatMap((event) => event.hunks ?? []));
     const code = /\.(md|mdx|txt|json|ya?ml|toml|cfg|ini|env|gitignore|svg|csv|jsonl)$/i.test(path) ? -14 : 0;
-    const tests = /(^|\/)(tests?|spec|__tests__|fixtures)\/|\.(test|spec)\.|_test\./.test(path) ? -7 : 0;
+    const tests = TEST_FILE.test(path) ? -7 : 0;
     const data: Of<"edit"> = { path, added, removed, lines, others: [], fix };
     return {
       action: "edit",
@@ -218,12 +218,14 @@ export function gather(session: Session): Material {
   const fixes = new Set(main?.fix ? [main.fix.id] : []);
   const edits = builds(events, fixes);
   for (const edit of edits) if (edit.role === "fix") edit.rank = 92;
-  const open = struggles.filter((item) => !item.pass && ["test", "build"].includes(item.class) && item.failures[0]?.agent === "main");
+  const lastCheck = events.findLast(
+    (event) => event.kind === "shell" && event.agent === "main" && event.ok !== undefined && ["test", "build"].includes(event.class),
+  );
   return {
     events,
     candidates: [...explores(events), ...edits, ...checks(events, struggles, main), ...requests(events), ...agents(events)],
     struggle: main,
     files: fileChanges(events),
-    ok: open.length === 0,
+    ok: lastCheck?.ok !== false,
   };
 }

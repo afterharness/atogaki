@@ -166,3 +166,21 @@ test("files that share a name are told apart by folder", () => {
   const data = { path: "packages/two/src/scenes.ts", added: 9, removed: 0, lines: [], others: [], fix: false };
   expect(captionFor({ action: "edit", data }, { named: true, nth: 1, labels }).text).toBe("Building two/scenes.ts");
 });
+
+test("a test file is not credited with the fix while real code changed too", () => {
+  const session = sessionOf([
+    prompt("Fix the login redirect loop"),
+    run("npm test", false, ["1 failed"]),
+    edit("src/login.ts"),
+    edit("test/login.test.ts"),
+    run("npm test", true, ["2 passed"]),
+  ]);
+  const fix = direct(session).beats.find((beat) => beat.action === "edit" && beat.data.fix);
+  expect(fix?.data).toMatchObject({ path: "src/login.ts" });
+});
+
+test("new code is shown without its comments", () => {
+  const add = (text: string) => ({ op: "+" as const, text });
+  const lines = excerpt([["/** Adds. */", "function add(a, b) {", "", "  // Sum.", "  return a + b;", "}"].map(add)]);
+  expect(lines.map((line) => line.text)).toEqual(["function add(a, b) {", "  return a + b;", "}"]);
+});
