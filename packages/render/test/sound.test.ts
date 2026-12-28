@@ -54,7 +54,7 @@ test("a cue can start partway into each file", () => {
 });
 
 describe("the mix", () => {
-  test.each(["core", "terminal"])("of %s has the film's length, is never too loud, and is the same every time", async (name) => {
+  test.each(["core", "arcade", "terminal"])("of %s has the film's length, is never too loud, and is the same every time", async (name) => {
     const { full, bare, tiny } = sampleBoards(name);
     const ref = await resolvePack(name);
     const pack = ref.sounds as Sounds;

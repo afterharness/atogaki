@@ -354,7 +354,7 @@ export const quest = defineAnimation<"prompt">({
     g.fillRect(x, y, wide, high);
     if (data.commit) sign(g, scene, data.commit, x + size * 1.3, y + size * 1.2, size * 0.9, colors.agent, "left");
     const total = lines.reduce((sum, line) => sum + line.length, 0);
-    let typed = Math.round(total * clamp(0.12 + part(p, 0, first ? 0.72 : 0.5)));
+    let typed = Math.round(total * clamp(0.12 + part(p, 0, 0.72)));
     for (const [index, line] of lines.entries()) {
       write(g, scene, line.slice(0, Math.max(0, typed)), x + size * 1.3, y + size * 0.9 + head + (index + 0.5) * row, { size, color: colors.onPanel });
       typed -= line.length;
