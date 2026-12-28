@@ -61,7 +61,7 @@ export function opening(facts: Facts): Extract<Beat, { action: "open" }>["data"]
   if (facts.files > 9) return { stamp: `${facts.files} FILES`, line: "One request.", tone: "plain" };
   if (facts.files === 0) return { stamp: "0 EDITS", line: "Just answers.", tone: "plain" };
   return {
-    stamp: `+${facts.added} −${facts.removed}`,
+    stamp: facts.removed > 0 ? `+${facts.added} −${facts.removed}` : `+${facts.added}`,
     line: facts.files === 1 ? "One file. One request." : `${facts.files} files. One request.`,
     tone: "good",
   };
@@ -143,10 +143,10 @@ export function factsOf(board: Storyboard): Facts {
       facts.ok = beat.data.ok;
       facts.files = beat.data.files.length;
       for (const stat of beat.data.stats) {
-        if (stat.label === "files changed") facts.files = stat.value;
-        if (stat.label === "failures fixed") facts.tries = stat.value;
-        if (stat.label === "lines added") facts.added = stat.value;
-        if (stat.label === "lines removed") facts.removed = stat.value;
+        if (/^files? changed$/.test(stat.label)) facts.files = stat.value;
+        if (/^failures? fixed$/.test(stat.label)) facts.tries = stat.value;
+        if (/^lines? added$/.test(stat.label)) facts.added = stat.value;
+        if (/^lines? removed$/.test(stat.label)) facts.removed = stat.value;
       }
     }
   }

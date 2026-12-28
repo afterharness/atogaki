@@ -135,7 +135,8 @@ function payoffStats(signals: Signals, material: Material) {
     { label: "tool calls", value: signals.toolCalls },
   ]
     .filter((stat) => stat.value > 0)
-    .slice(0, 4);
+    .slice(0, 4)
+    .map((stat) => (stat.value === 1 ? { ...stat, label: stat.label.replace(/s\b/, "") } : stat));
 }
 
 /** Groups beats whose captions would repeat: passes and failures count apart. */

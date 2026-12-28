@@ -60,6 +60,7 @@ export const WORLD_CSS = `
 .sheet-rules i{position:absolute;background:var(--accent);opacity:.28}
 .sheet-rules span{position:absolute;font:500 28px/36px var(--font-code);color:var(--accent)}
 .rough{background:var(--light)}
+.rough svg{position:absolute;overflow:visible}
 .rough svg path{fill:none;stroke:var(--accent);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100}
 .spotlight .caption{font-size:92px}
 `;
