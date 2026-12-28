@@ -1,5 +1,18 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`OpenCode's database > reads actions, results, and the subagent's own session 1`] = `
+[
+  "0 - main prompt {"text":"Add a cache"}",
+  "1000 800 main think {}",
+  "2000 500 main edit {"ok":true,"path":"a.ts","op":"modify","added":1,"removed":0,"hunks":[[{"op":" ","text":"const a = 1;"},{"op":"+","text":"const b = 2;"}]]}",
+  "3000 500 main shell {"ok":false,"exit":1,"command":"npm test","class":"test","tail":["1 failed"]}",
+  "4000 500 main read {"ok":false,"path":"gone.ts"}",
+  "5000 - main agent {"role":"Check the docs","child":"ses_2","op":"spawned"}",
+  "6000 500 ses_2 net {"ok":true,"method":"GET","host":"docs.example.com"}",
+  "8000 - main agent {"role":"Check the docs","child":"ses_2","op":"finished"}",
+]
+`;
+
 exports[`claude-code > translates the recorded session > events 1`] = `
 [
   "0 - main prompt {"text":"Add rate limiting to the public API.\\nKeep the current tests green."}",
@@ -96,6 +109,40 @@ exports[`codex 2026 > translates the recorded session > header 1`] = `
   "model": "gpt-6-codex",
   "session": "fixture-codex-2026",
   "title": "Speed up the CSV export",
+  "v": 1,
+}
+`;
+
+exports[`opencode export > translates the recorded session > events 1`] = `
+[
+  "0 - main prompt {"text":"Add a /health route"}",
+  "1000 2000 main think {}",
+  "3000 1000 main read {"ok":true,"path":"src/app.ts"}",
+  "4000 1000 main search {"ok":true,"query":"app.get","hits":3}",
+  "5000 0 main plan {"tasks":["Route","Test"],"done":1,"total":2}",
+  "6000 1000 main edit {"ok":true,"path":"src/app.ts","op":"modify","added":1,"removed":0,"hunks":[[{"op":"+","text":"app.get('/health', ok);"},{"op":" ","text":"start();"}]]}",
+  "7000 1000 main edit {"ok":true,"path":"test/health.test.ts","op":"create","added":1,"removed":0,"hunks":[[{"op":"+","text":"test('health');"}]]}",
+  "9000 5000 main shell {"ok":false,"exit":1,"command":"npm test","class":"test","tail":["1 failed"]}",
+  "14000 1000 main net {"ok":true,"method":"GET","host":"docs.example.com"}",
+  "15000 - main agent {"role":"Review the route","child":"ses_child","op":"spawned"}",
+  "20000 - main agent {"role":"Review the route","child":"ses_child","ok":true,"op":"finished"}",
+  "20000 5000 main shell {"ok":true,"exit":0,"command":"npm test","class":"test","tail":["5 passed"]}",
+  "26000 - main say {"text":"Added."}",
+]
+`;
+
+exports[`opencode export > translates the recorded session > header 1`] = `
+{
+  "fidelity": {
+    "agents": true,
+    "hunks": true,
+    "output": true,
+    "time": true,
+  },
+  "harness": "opencode",
+  "model": "test-model-1",
+  "session": "ses_fixture",
+  "title": "Add a health route",
   "v": 1,
 }
 `;

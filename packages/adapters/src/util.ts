@@ -23,6 +23,24 @@ export async function* readJsonl(path: string): AsyncGenerator<Json> {
   }
 }
 
+/** One replacement as a hunk: lines shared at both ends become context. */
+export function replaceHunk(before: string, after: string): DiffLine[] {
+  const old = toLines("-", before);
+  const next = toLines("+", after);
+  const same = (a: DiffLine | undefined, b: DiffLine | undefined) => a !== undefined && a.text === b?.text;
+  let head = 0;
+  while (same(old[head], next[head])) head++;
+  let tail = 0;
+  while (tail < Math.min(old.length, next.length) - head && same(old.at(-1 - tail), next.at(-1 - tail))) tail++;
+  const context = (lines: DiffLine[]) => lines.map((line): DiffLine => ({ op: " ", text: line.text }));
+  return [
+    ...context(old.slice(0, head)),
+    ...old.slice(head, old.length - tail),
+    ...next.slice(head, next.length - tail),
+    ...context(old.slice(old.length - tail)),
+  ];
+}
+
 /** Whether any row of a JSONL file has this type. Stops at the first one. */
 export async function hasRow(path: string, type: string): Promise<boolean> {
   for await (const row of readJsonl(path)) if (row.type === type) return true;

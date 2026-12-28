@@ -1,0 +1,253 @@
+{
+ "info": {
+  "id": "ses_fixture",
+  "directory": "/Users/sam/code/app",
+  "title": "Add a health route",
+  "time": {
+   "created": 1767607200000,
+   "updated": 1767607230000
+  }
+ },
+ "messages": [
+  {
+   "info": {
+    "id": "m1",
+    "role": "user",
+    "time": {
+     "created": 1767607200000
+    }
+   },
+   "parts": [
+    {
+     "type": "text",
+     "text": "Add a /health route"
+    },
+    {
+     "type": "text",
+     "synthetic": true,
+     "text": "injected file"
+    }
+   ]
+  },
+  {
+   "info": {
+    "id": "m2",
+    "role": "assistant",
+    "modelID": "test-model-1",
+    "time": {
+     "created": 1767607201000
+    }
+   },
+   "parts": [
+    {
+     "type": "reasoning",
+     "text": "PRIVATE REASONING",
+     "time": {
+      "start": 1767607201000,
+      "end": 1767607203000
+     }
+    },
+    {
+     "type": "tool",
+     "callID": "read3",
+     "tool": "read",
+     "state": {
+      "status": "completed",
+      "input": {
+       "filePath": "/Users/sam/code/app/src/app.ts"
+      },
+      "output": "",
+      "metadata": {},
+      "time": {
+       "start": 1767607203000,
+       "end": 1767607204000
+      }
+     }
+    },
+    {
+     "type": "tool",
+     "callID": "grep4",
+     "tool": "grep",
+     "state": {
+      "status": "completed",
+      "input": {
+       "pattern": "app.get"
+      },
+      "output": "",
+      "metadata": {
+       "matches": 3
+      },
+      "time": {
+       "start": 1767607204000,
+       "end": 1767607205000
+      }
+     }
+    },
+    {
+     "type": "tool",
+     "callID": "todowrite5",
+     "tool": "todowrite",
+     "state": {
+      "status": "completed",
+      "input": {
+       "todos": [
+        {
+         "content": "Route",
+         "status": "completed"
+        },
+        {
+         "content": "Test",
+         "status": "pending"
+        }
+       ]
+      },
+      "output": "",
+      "metadata": {},
+      "time": {
+       "start": 1767607205000,
+       "end": 1767607205000
+      }
+     }
+    },
+    {
+     "type": "tool",
+     "callID": "edit6",
+     "tool": "edit",
+     "state": {
+      "status": "completed",
+      "input": {
+       "filePath": "/Users/sam/code/app/src/app.ts",
+       "oldString": "start();",
+       "newString": "app.get('/health', ok);\nstart();"
+      },
+      "output": "",
+      "metadata": {},
+      "time": {
+       "start": 1767607206000,
+       "end": 1767607207000
+      }
+     }
+    },
+    {
+     "type": "tool",
+     "callID": "write7",
+     "tool": "write",
+     "state": {
+      "status": "completed",
+      "input": {
+       "filePath": "/Users/sam/code/app/test/health.test.ts",
+       "content": "test('health');\n"
+      },
+      "output": "",
+      "metadata": {},
+      "time": {
+       "start": 1767607207000,
+       "end": 1767607208000
+      }
+     }
+    },
+    {
+     "type": "tool",
+     "callID": "edit8",
+     "tool": "edit",
+     "state": {
+      "status": "error",
+      "input": {
+       "filePath": "src/x.ts",
+       "oldString": "a",
+       "newString": "b"
+      },
+      "error": "not found",
+      "metadata": {},
+      "time": {
+       "start": 1767607208000,
+       "end": 1767607209000
+      }
+     }
+    },
+    {
+     "type": "tool",
+     "callID": "bash9",
+     "tool": "bash",
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "npm test"
+      },
+      "output": "1 failed",
+      "metadata": {
+       "exit": 1
+      },
+      "time": {
+       "start": 1767607209000,
+       "end": 1767607214000
+      }
+     }
+    },
+    {
+     "type": "tool",
+     "callID": "webfetch14",
+     "tool": "webfetch",
+     "state": {
+      "status": "completed",
+      "input": {
+       "url": "https://docs.example.com/health"
+      },
+      "output": "",
+      "metadata": {},
+      "time": {
+       "start": 1767607214000,
+       "end": 1767607215000
+      }
+     }
+    },
+    {
+     "type": "tool",
+     "callID": "task15",
+     "tool": "task",
+     "state": {
+      "status": "completed",
+      "input": {
+       "description": "Review the route"
+      },
+      "output": "",
+      "metadata": {
+       "sessionId": "ses_child"
+      },
+      "time": {
+       "start": 1767607215000,
+       "end": 1767607220000
+      }
+     }
+    },
+    {
+     "type": "tool",
+     "callID": "bash20",
+     "tool": "bash",
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "npm test"
+      },
+      "output": "5 passed",
+      "metadata": {
+       "exit": 0
+      },
+      "time": {
+       "start": 1767607220000,
+       "end": 1767607225000
+      }
+     }
+    },
+    {
+     "type": "text",
+     "text": "Added.",
+     "time": {
+      "start": 1767607226000,
+      "end": 1767607227000
+     }
+    }
+   ]
+  }
+ ]
+}

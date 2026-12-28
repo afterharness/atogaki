@@ -1,13 +1,13 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { stat } from "node:fs/promises";
-import { capture, claudeCode, codex, type Adapter, type SessionRef } from "@ekonte/adapters";
+import { capture, claudeCode, codex, opencode, type Adapter, type SessionRef } from "@ekonte/adapters";
 import { direct, plainTitle, sliceCommit, toAbstract, type DirectOptions } from "@ekonte/director";
 import { git, policyFor, type Policy } from "./policy.js";
 import { saveProject, type Project } from "./store.js";
 
 /** Every harness Ekonte can read, in the order they are listed. */
-export const ADAPTERS: Adapter[] = [claudeCode, codex];
+export const ADAPTERS: Adapter[] = [claudeCode, codex, opencode];
 
 /** Sessions from all harnesses, newest first. One broken harness hides nothing else. */
 export async function allSessions(): Promise<SessionRef[]> {
