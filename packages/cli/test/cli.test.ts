@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { sampleBoards } from "@ekonte/render";
 import { parseRemote, policyFor } from "../src/policy.js";
+import { installReel } from "../src/reel.js";
 import { approve, isApproved, openProject, textHash } from "../src/store.js";
 
 let root: string;
@@ -111,5 +112,23 @@ describe("approval", () => {
     expect((await openProject(file)).cwd).toBe(repo);
     writeFileSync(file, JSON.stringify({ ...board, beats: [] }));
     await expect(openProject(file)).rejects.toThrow();
+  });
+});
+
+describe("reel command", () => {
+  it("installs for every harness, updates itself, and never replaces another file", async () => {
+    for (const name of ["CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME", "PI_CODING_AGENT_DIR"]) delete process.env[name];
+    for (const id of ["claude-code", "codex", "opencode", "pi"]) {
+      const { file } = await installReel(id, root);
+      expect(file.startsWith(root)).toBe(true);
+      const text = readFileSync(file, "utf8");
+      expect(text).toMatch(/^---\n(name: reel\n)?description: .+\n---\n/);
+      expect(text).toContain("Never approve it yourself");
+      await installReel(id, root);
+      writeFileSync(file, "my own command");
+      await expect(installReel(id, root)).rejects.toThrow("not from Ekonte");
+      expect(readFileSync(file, "utf8")).toBe("my own command");
+    }
+    await expect(installReel("vim", root)).rejects.toThrow("which harness");
   });
 });

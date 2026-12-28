@@ -1,0 +1,72 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+
+/** Marks files written by Ekonte, so an update never replaces anything else. */
+const MARK = "<!-- written by ekonte reel install -->";
+
+const config = (home: string) => process.env.XDG_CONFIG_HOME ?? join(home, ".config");
+
+/** Where each harness looks for the user's own commands, and how to call one. */
+const HARNESSES: Record<string, { name: string; file: (home: string) => string; call: string; skill?: boolean }> = {
+  "claude-code": {
+    name: "Claude Code",
+    file: (home) => join(process.env.CLAUDE_CONFIG_DIR ?? join(home, ".claude"), "commands", "reel.md"),
+    call: "/reel",
+  },
+  // Codex has retired custom prompts; skills are what it reads now.
+  codex: { name: "Codex", file: (home) => join(home, ".agents", "skills", "reel", "SKILL.md"), call: "$reel", skill: true },
+  opencode: { name: "OpenCode", file: (home) => join(config(home), "opencode", "commands", "reel.md"), call: "/reel" },
+  pi: {
+    name: "Pi",
+    file: (home) => join(process.env.PI_CODING_AGENT_DIR ?? join(home, ".pi", "agent"), "prompts", "reel.md"),
+    call: "/reel",
+  },
+};
+
+const DESCRIPTION = "Turn this coding session into a short vertical video with Ekonte";
+
+/**
+ * The instructions an agent follows for `/reel`.
+ *
+ * The agent improves the words, since it knows what the session was about.
+ * Structure and timing stay with the director, and approval stays with the
+ * person.
+ */
+const STEPS = `Make a short video of the work done in this session with the \`ekonte\` command line tool.
+
+1. Run \`ekonte plan latest\`, and add any options the user gave you, such as \`--cut teaser\`, \`--commit <sha>\`, or \`--pack arcade\`. It prints a shot list and the path of a \`storyboard.json\`. Check that the shot list is about this session. If it is not, run \`ekonte plan <session id>\` with the right one.
+2. Read \`storyboard.json\` and edit only that file. Improve the words a viewer will read:
+   - \`title\`: what was achieved, in up to 60 characters.
+   - \`caption.text\` of each beat: up to 32 characters, plain words, concrete. Tell one story across the beats: what was wanted, what went wrong, what fixed it.
+   - \`data.text\` of the \`prompt\` beat: the request in one sentence, in the user's own words where possible.
+   - You may delete a beat that adds nothing. Keep the first and the last.
+3. Leave everything else alone. Do not change commands, output, code, numbers, or outcomes: the video must show what really happened. Do not add names, paths, or details that were not in the file.
+4. Run \`ekonte validate\` and fix what it reports.
+5. Run \`ekonte review\`. It lists every string that will appear on screen. Show the user the full list and ask whether it is fine to publish. Never approve it yourself.
+6. When the user has said yes, run the \`ekonte review --approve <code>\` line that the tool printed, then \`ekonte render\`, and tell the user where the video is. If the text changes after that, start again at step 4.
+
+If \`ekonte\` says that videos are not allowed for this repo, stop and pass on the reason.`;
+
+function commandFile(id: string): string {
+  const { skill } = HARNESSES[id] as (typeof HARNESSES)[string];
+  const head = skill ? `name: reel\ndescription: ${DESCRIPTION}. Use when the user asks for a reel or video of the session.` : `description: ${DESCRIPTION}`;
+  const options = skill ? "" : "\n\nOptions from the user: $ARGUMENTS";
+  return `---\n${head}\n---\n${MARK}\n\n${STEPS}${options}\n`;
+}
+
+/**
+ * Writes the reel command into a harness's own command folder.
+ * @returns where it went and how to call it.
+ * @throws when the harness is unknown, or someone else's file is in the way.
+ */
+export async function installReel(id: string | undefined, home = homedir()): Promise<{ file: string; call: string; name: string }> {
+  const harness = HARNESSES[id ?? ""];
+  if (!harness) throw new Error(`install for which harness? One of ${Object.keys(HARNESSES).join(", ")}`);
+  const file = harness.file(home);
+  const existing = await readFile(file, "utf8").catch(() => null);
+  if (existing !== null && !existing.includes(MARK)) throw new Error(`${file} already exists and is not from Ekonte; move it away first`);
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, commandFile(id as string));
+  return { file, call: harness.call, name: harness.name };
+}

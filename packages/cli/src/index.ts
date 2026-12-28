@@ -7,6 +7,7 @@ import { toAbstract } from "@ekonte/director";
 import { checkPack, compose, preview, render } from "@ekonte/render";
 import { Cut, duration, onScreenText, Size, type Storyboard } from "@ekonte/schema";
 import { policyFor } from "./policy.js";
+import { installReel } from "./reel.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
 import { approve, isApproved, openProject, textHash, type Project } from "./store.js";
 
@@ -18,6 +19,8 @@ const HELP = `ekonte: turn a coding agent session into a short vertical video
   ekonte review [storyboard]   list every string that will appear on screen
   ekonte render [storyboard]   write the video
   ekonte validate [storyboard] check a storyboard edited by hand or by a model
+  ekonte reel install <harness>
+                               add a /reel command to claude-code, codex, opencode, or pi
   ekonte pack test [pack]      test a scene pack; pack is a name or a folder
 
 Planning
@@ -301,6 +304,12 @@ async function run(args: string[]): Promise<number> {
     case "validate":
       describe((await openProject(target)).board);
       return 0;
+    case "reel": {
+      if (target !== "install") throw new Error("the only reel command is `ekonte reel install <harness>`");
+      const { name, file, call } = await installReel(positionals[2]);
+      say(`Wrote ${file}. Call it with ${call} in ${name}.`);
+      return 0;
+    }
     case "pack":
       if (target !== "test") throw new Error("the only pack command is `ekonte pack test`");
       return testPack(positionals[2] ?? ".", values);
