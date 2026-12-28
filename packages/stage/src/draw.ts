@@ -116,7 +116,8 @@ export function tag(g: Brush, scene: Scene, text: string, at: Point, style: TagS
 }
 
 /**
- * A command as it would look in a terminal, at the bottom of the frame.
+ * A command as it would look in a terminal, at the bottom of the frame. It
+ * fades three times as fast as `alpha`, since the next one takes its place.
  * `typed` is the share already typed, and `lines` appear below it.
  */
 export function terminal(g: Brush, scene: Scene, command: string, typed: number, options: { lines?: { text: string; color: string }[]; alpha?: number; mark?: string; from?: string } = {}): Box {
@@ -130,7 +131,7 @@ export function terminal(g: Brush, scene: Scene, command: string, typed: number,
   const high = 68 + lines.length * 40 + (lines.length ? 10 : 0);
   const box = { x: (width - wide) / 2, y: height - 56 - high, w: wide, h: high };
   g.save();
-  g.globalAlpha *= clamp(options.alpha ?? 1);
+  g.globalAlpha *= clamp(1 - 3 * (1 - (options.alpha ?? 1)));
   g.fillStyle = colors.panel;
   rounded(g, box, 10);
   g.fill();
