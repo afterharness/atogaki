@@ -5,7 +5,8 @@ import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { toAbstract } from "@ekonte/director";
 import { checkPack, compose, listAnimations, preview, render } from "@ekonte/render";
-import { Cut, duration, onScreenText, schedule, Size, type Step, type Storyboard } from "@ekonte/schema";
+import { Cut, duration, onScreenText, schedule, Size, type Storyboard } from "@ekonte/schema";
+import { addToLibrary, detail, recordReel } from "./library.js";
 import { policyFor, savedStyle } from "./policy.js";
 import { installReel } from "./reel.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
@@ -18,6 +19,7 @@ const HELP = `ekonte: turn a coding agent session into a short video
   ekonte preview [storyboard]  open the cut in a browser, reloading on edits
   ekonte review [storyboard]   list every string that will appear on screen
   ekonte render [storyboard]   write the video
+  ekonte library add <path...> add videos made earlier; a path is a file or a folder
   ekonte validate [storyboard] check a storyboard edited by hand or by a model
   ekonte reel install <harness>
                                add a /reel command to claude-code, codex, opencode, or pi
@@ -127,29 +129,6 @@ function planOptions(values: Values): PlanOptions {
   };
 }
 
-/** What a step does, in the words of the transcript. */
-function detail(step: Step): string {
-  switch (step.action) {
-    case "prompt":
-    case "commit":
-      return "text" in step.data ? step.data.text : step.data.subject;
-    case "read":
-      return step.data.paths.join("  ");
-    case "search":
-      return step.data.query;
-    case "edit":
-      return `${step.data.path}  +${step.data.added} −${step.data.removed}`;
-    case "run":
-      return `${step.data.ok ? "✓" : "✗"} ${step.data.command}`;
-    case "web":
-      return step.data.host;
-    case "spawn":
-      return step.data.agents.map((agent) => agent.name).join(", ");
-    case "end":
-      return `${step.data.files} files  +${step.data.added} −${step.data.removed}`;
-  }
-}
-
 /** Prints a storyboard as a list of its steps. */
 function describe(board: Storyboard): void {
   say(`${board.title}  ·  ${board.tier}, score ${board.score}  ·  ${duration(board)} s  ·  ${board.mode}`);
@@ -205,7 +184,7 @@ async function review(board: Storyboard, code?: string): Promise<boolean> {
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "reel";
 
 async function renderProject(project: Project, values: Values): Promise<number> {
-  const board = await applyPolicy(project, values.abstract);
+  const board = restyle(await applyPolicy(project, values.abstract), values);
   if (!(await isApproved(board)) && !(await review(board))) {
     say("Nothing rendered: the text on screen has to be approved first.");
     return 2;
@@ -216,7 +195,7 @@ async function renderProject(project: Project, values: Values): Promise<number> 
   const format = output.endsWith(".gif") ? "gif" : "mp4";
   const fps = numberOf("fps", values.fps);
   const dir = join(project.dir, `composition-${process.pid}`);
-  await compose(restyle(board, values), {
+  await compose(board, {
     size,
     dir,
     ...(fps ? { fps } : {}),
@@ -242,7 +221,18 @@ async function renderProject(project: Project, values: Values): Promise<number> 
   }
   if (shown >= 0) process.stdout.write("\r");
   say(`${output}  ·  ${duration(board)} s of video in ${((performance.now() - started) / 1000).toFixed(1)} s`);
+  await recordReel(board, output).catch((error: Error) => say(`The video is fine, but it could not be added to the library: ${error.message}`));
   return 0;
+}
+
+/** Adds videos made earlier to the library. */
+async function library(command: string | undefined, paths: string[], values: Values): Promise<number> {
+  if (command !== "add") throw new Error("the only library command is `ekonte library add <path...>`");
+  if (paths.length === 0) throw new Error("name the videos or folders to add");
+  const { added, skipped } = await addToLibrary(paths, values.pack);
+  for (const reel of added) say(`added    ${reel.title}  ·  ${reel.pack ?? "unknown pack"}`);
+  for (const { file, reason } of skipped) say(`skipped  ${file}: ${reason}`);
+  return added.length === 0 && skipped.length > 0 ? 1 : 0;
 }
 
 async function previewProject(project: Project, target: string | undefined, values: Values): Promise<number> {
@@ -339,6 +329,8 @@ async function run(args: string[]): Promise<number> {
       return (await review(await applyPolicy(await openProject(target), values.abstract), values.approve)) ? 0 : 2;
     case "render":
       return renderProject(await openProject(target), values);
+    case "library":
+      return library(target, positionals.slice(2), values);
     case "validate":
       describe((await openProject(target)).board);
       return 0;

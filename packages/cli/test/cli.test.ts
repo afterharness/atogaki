@@ -3,8 +3,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Catalog } from "@ekonte/library";
 import { checkPatterns, resolvePack, sampleBoards } from "@ekonte/render";
 import { main } from "../src/index.js";
+import { recordReel } from "../src/library.js";
 import { parseRemote, policyFor, savedStyle } from "../src/policy.js";
 import { installReel } from "../src/reel.js";
 import { approve, isApproved, openProject, textHash } from "../src/store.js";
@@ -146,6 +148,37 @@ describe("render", () => {
     expect(hidden.code).toBe(2);
     expect(hidden.text).toContain("Not approved");
     expect(hidden.text).not.toContain("Heron");
+  });
+});
+
+describe("library", () => {
+  const video = (name: string) => {
+    const file = join(root, name);
+    execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=160x90:rate=10:duration=1", "-pix_fmt", "yuv420p", file]);
+    return file;
+  };
+
+  it("records a render with its look and steps, and ties looks of the same work together", async () => {
+    const board = sampleBoards("core").full;
+    const city = await recordReel(board, video("city.mp4"));
+    const editor = await recordReel({ ...board, pack: "terminal", theme: "night" }, video("editor.mp4"));
+    expect(city).toMatchObject({ pack: "core", theme: null, format: "mp4", size: "16:9", title: board.title });
+    expect(editor).toMatchObject({ pack: "terminal", theme: "night", work: city.work });
+    expect(city.beats).toHaveLength(board.steps.length);
+    const other = await recordReel({ ...board, source: { ...board.source, session: "another" } }, video("other.mp4"));
+    expect(other.work).not.toBe(city.work);
+    expect(await new Catalog(join(root, "home")).list()).toHaveLength(3);
+  });
+
+  it("adds videos made earlier", async () => {
+    video("side-scroller-arcade.mp4");
+    const write = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    try {
+      expect(await main(["library", "add", root])).toBe(0);
+    } finally {
+      write.mockRestore();
+    }
+    expect(await new Catalog(join(root, "home")).list()).toMatchObject([{ title: "Side scroller", pack: "arcade", beats: [] }]);
   });
 });
 
