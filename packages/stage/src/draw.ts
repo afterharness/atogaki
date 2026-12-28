@@ -261,11 +261,22 @@ export function scrolled(rows: DiffLine[], visible: number, k: number): number {
   return clamp(sum / (steps + 1) - visible * 0.6, 0, rows.length - visible) * (k >= 1 ? 1 : easeOut(k / 0.1));
 }
 
+/** How solid a code panel is beside its file, where it hides little. */
+const SOLID = 0.94;
+
+/**
+ * How solid it is in a square or upright frame, where it lies over the scene.
+ * The panel is as large as the finished code from the start, so what has no
+ * text yet lets the scene through, and only written rows get a firm backing.
+ */
+const SHEER = { panel: 0.45, text: 0.6 };
+
 /**
  * Changed lines on a panel. `typed` runs from 0 to 1 over all of them:
  * removed lines are struck out as it passes, and added lines stream in behind
  * a cursor. Nothing is left out: long lines wrap, and the panel scrolls when
  * there are more than fit. Use `panel` with the same options to know its size.
+ * In a frame that is not wide, the scene shows through where there is no text.
  */
 export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed: number, options: PanelStyle & { alpha?: number } = {}): Box {
   const { colors } = scene.theme;
@@ -275,9 +286,18 @@ export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed
   const box = keepInside(scene, { ...at, w, h });
   g.save();
   g.globalAlpha *= clamp(options.alpha ?? 1);
-  g.fillStyle = fade(colors.panel, 0.94);
+  const isSheer = scene.frame.width <= scene.frame.height;
+  g.fillStyle = fade(colors.panel, isSheer ? SHEER.panel : SOLID);
   rounded(g, box, 10);
   g.fill();
+  const backing = fade(colors.panel, SHEER.text);
+  if (isSheer && options.title) {
+    g.save();
+    g.clip();
+    g.fillStyle = backing;
+    g.fillRect(box.x, box.y, box.w, Math.round(box.y + size * 0.45 + head) - box.y);
+    g.restore();
+  }
   if (options.title) write(g, scene, options.title, box.x + size * 0.7, box.y + size * 0.45 + row / 2, { size: Math.max(SMALLEST, size * 0.85), color: colors.mutedOnPanel });
   const progress = streamLines(rows, typed);
   const above = scrolled(rows, visible, clamp(typed));
@@ -290,6 +310,11 @@ export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed
     const color = line.op === "+" ? colors.good : line.op === "-" ? colors.bad : colors.mutedOnPanel;
     const done = progress[index] as number;
     const x = box.x + size * 1.7;
+    if (isSheer) {
+      const [from, to] = [Math.round(y - row / 2), Math.round(y + row / 2)];
+      g.fillStyle = backing;
+      g.fillRect(box.x, from, box.w * (line.op === "+" ? done : 1), to - from);
+    }
     if (line.op !== " " && (line.op === "-" || done > 0)) {
       g.fillStyle = fade(color, 0.13);
       g.fillRect(box.x, y - row / 2, box.w * (line.op === "-" ? 1 : done), row);
