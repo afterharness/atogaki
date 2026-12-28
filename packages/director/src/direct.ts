@@ -1,7 +1,8 @@
 import type { Cut, FileChange, Session, SessionEvent, Step, Storyboard, Tier } from "@ekonte/schema";
 import type { Slice } from "./slice.js";
-import { fileChanges, gather, type Material, type Moment } from "./moments.js";
+import { CHECKS, fileChanges, gather, type Material, type Moment } from "./moments.js";
 import { measure, score, tierOf } from "./score.js";
+import { TEST_FILE } from "./struggle.js";
 import { clip, hash, shortenPrompt } from "./text.js";
 
 /** Seconds of video each tier earns, from its easiest session to its hardest. */
@@ -102,6 +103,51 @@ export function choose(moments: Moment[], seconds: number): Moment[] {
   return chosen.sort((a, b) => a.at - b.at);
 }
 
+/** Checks of one kind that follow each other with no edit on screen between them. */
+function repeats(chosen: Moment[]): [Moment & { action: "run" }, Moment & { action: "run" }][] {
+  const last = new Map<string, Moment & { action: "run" }>();
+  return chosen.flatMap((moment) => {
+    if (moment.action === "edit") last.clear();
+    if (moment.action !== "run" || !CHECKS.has(moment.data.class)) return [];
+    const before = last.get(moment.data.class);
+    last.set(moment.data.class, moment);
+    return before ? [[before, moment] as [Moment & { action: "run" }, Moment & { action: "run" }]] : [];
+  });
+}
+
+/**
+ * Makes sure that something happens between two runs of the same check.
+ *
+ * When a failure turns into a pass, the edit that did it comes along, and
+ * less important steps make room for it. If the session has no such edit, or
+ * the result stays the same, only the later run is shown: running a command
+ * again and getting another answer by luck is not what happened. A failure
+ * whose later pass is not in the film goes too, as it would seem to last.
+ */
+export function explain(moments: Moment[], chosen: Moment[], seconds: number): Moment[] {
+  // A failure that the session got past, but the film would not, is left out.
+  const ends = (item: Moment) => item.action !== "run" || item.data.ok || !CHECKS.has(item.data.class) || chosen.some((other) => other.action === "run" && other.at > item.at && other.data.class === item.data.class) || !moments.some((other) => other.action === "run" && other.at > item.at && other.data.class === item.data.class && other.data.ok);
+  let list = chosen.filter(ends);
+  const length = (items: Moment[]) => items.reduce((sum, item) => sum + (item.agent === "main" ? item.seconds : item.seconds / 3), 0);
+  const most = Math.max(seconds, length(chosen));
+  for (let pair = repeats(list)[0]; pair; pair = repeats(list)[0]) {
+    const [before, after] = pair;
+    const worth = (moment: Moment & { action: "edit" }) => (moment.fix ? 200 : 0) + (TEST_FILE.test(moment.data.path) ? 0 : 50) + (moment.data.removed > 0 ? 25 : 0) + moment.rank;
+    const between = before.data.ok || !after.data.ok ? [] : moments.filter((item): item is Moment & { action: "edit" } => item.action === "edit" && item.agent === after.agent && item.data.lines.length > 0 && item.at > before.at && item.at < after.at);
+    const cause = between.length > 0 ? between.reduce((top, item) => (worth(item) > worth(top) ? item : top)) : undefined;
+    list = cause ? [...list, cause].sort((a, b) => a.at - b.at) : list.filter((item) => item !== before);
+  }
+  while (length(list) > most + 0.4) {
+    // Every kind of action keeps a place, so that the film does not end up as edits only.
+    const many = (item: Moment) => list.filter((other) => other.action === item.action).length > 2;
+    const spare = list.filter((item) => !item.fix && item.action !== "spawn" && item.action !== "run" && many(item) && repeats(list.filter((other) => other !== item)).length === 0);
+    if (spare.length === 0) break;
+    const least = spare.reduce((low, item) => (item.rank < low.rank ? item : low));
+    list = list.filter((item) => item !== least);
+  }
+  return list;
+}
+
 /**
  * Hands the edits that were not chosen to the chosen steps after them, so
  * the scene still ends up with everything the session built.
@@ -175,7 +221,8 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
   const words = text.split(/\s+/).length;
   const opening = text ? tidy(commit ? 2 : Math.min(5, 1.6 + words * 0.11)) : 0;
   const rest = material.moments.filter((moment) => moment.action !== "prompt" || (!commit && moment.data.text !== text));
-  const chosen = choose(rest, target(value, tier, cut) * (options.abstract ? HIDDEN : 1) - opening - ENDING);
+  const room = target(value, tier, cut) * (options.abstract ? HIDDEN : 1) - opening - ENDING;
+  const chosen = explain(rest, choose(rest, room), room);
   const also = background(material.moments, chosen, material.files);
 
   const drafts: Omit<Step, "id">[] = [

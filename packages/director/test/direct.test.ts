@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { duration, onScreenText, schedule, Storyboard, type Cut, type Step } from "@ekonte/schema";
 import { BLOCK, direct, LONGEST, sliceCommit, toAbstract } from "../src/index.js";
+import { explain } from "../src/direct.js";
+import { gather } from "../src/moments.js";
 import { excerpt, outputLines, shortenPrompt } from "../src/text.js";
 import { codemod, edit, prompt, read, run, search, sessionOf, stubborn } from "./helpers.js";
 
@@ -53,6 +55,44 @@ test.each(["teaser", "standard", "deep"] as Cut[])("%s cuts stay inside the limi
     expect(() => Storyboard.parse(board)).not.toThrow();
     expect(duration(board)).toBeLessThanOrEqual(LONGEST);
   }
+});
+
+test("the same check never runs twice without an edit on screen in between", () => {
+  const noisy = sessionOf([
+    prompt("Make the limiter pass its tests"),
+    ...Array.from({ length: 30 }, (_, index) => edit(`src/part${index}.ts`, 40)),
+    run("npm test", false, ["1 failed"]),
+    run("npm test", false, ["1 failed"]),
+    read("src/limiter.ts"),
+    edit("src/limiter.ts"),
+    run("npm test", true, ["9 passed"]),
+    ...Array.from({ length: 30 }, (_, index) => edit(`src/more${index}.ts`, 40)),
+  ]);
+  for (const session of [noisy, stubborn(1), stubborn(6)]) {
+    for (const cut of ["teaser", "standard", "deep"] as Cut[]) {
+      let ran = false;
+      for (const step of direct(session, { cut }).steps) {
+        if (step.action === "edit") ran = false;
+        if (step.action !== "run") continue;
+        expect(ran).toBe(false);
+        ran = true;
+      }
+    }
+  }
+  const { steps } = direct(noisy);
+  const passed = steps.findIndex((step) => step.action === "run" && step.data.ok);
+  expect(steps.slice(0, passed).findLast((step) => step.action === "edit")?.data).toMatchObject({ path: "src/limiter.ts" });
+});
+
+test("a failure is not shown when nothing recorded what fixed it", () => {
+  const { steps } = direct(sessionOf([prompt("Get the tests to pass again"), edit("a.ts"), run("npm test", false, ["1 failed"]), run("npm test", true, ["2 passed"])]));
+  expect(steps.filter((step) => step.action === "run").map((step) => step.data)).toMatchObject([{ ok: true }]);
+});
+
+test("a failure does not stay open when the session got past it", () => {
+  const { moments } = gather(sessionOf([edit("a.ts"), run("npm test", false, ["1 failed"]), edit("b.ts"), run("npm test", true, ["2 passed"])]));
+  expect(explain(moments, moments.slice(0, 3), 20).map((moment) => moment.action)).toEqual(["edit", "edit"]);
+  expect(explain(moments.slice(0, 3), moments.slice(0, 3), 20).map((moment) => moment.action)).toEqual(["edit", "run", "edit"]);
 });
 
 test("a teaser is shorter than a deep cut", () => {

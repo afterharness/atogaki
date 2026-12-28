@@ -33,7 +33,8 @@ const AGENTS = 6;
 
 const DOCS = /\.(md|mdx|txt|json|ya?ml|toml|cfg|ini|env|gitignore|svg|csv|jsonl)$/i;
 
-const CHECKS = new Set<ShellClass>(["test", "build", "lint"]);
+/** Commands that tell whether the work is right. */
+export const CHECKS = new Set<ShellClass>(["test", "build", "lint"]);
 
 /** Worth of a command that is not a check, by what it is for. */
 const RUNS: Partial<Record<ShellClass, number>> = { install: 26, run: 18, other: 3, git: -4 };
