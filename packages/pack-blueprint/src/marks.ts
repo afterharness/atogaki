@@ -453,7 +453,7 @@ export const brief = defineAnimation<"prompt">({
     g.stroke();
     if (data.commit) write(g, scene, data.commit, x + size * 1.2, y + size * 0.7 + row / 2, { size: size * 0.8, color: colors.agent, weight: 800 });
     const total = lines.reduce((sum, line) => sum + line.length, 0);
-    let typed = Math.round(total * clamp(0.12 + part(p, 0, first ? 0.72 : 0.5)));
+    let typed = Math.round(total * clamp(0.12 + part(p, 0, 0.72)));
     for (const [index, line] of lines.entries()) {
       const base = y + size * 0.7 + head + (index + 0.5) * row;
       g.fillStyle = fade(colors.mutedOnPanel, 0.35);
