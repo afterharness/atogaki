@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { formatSession, parseSession, type SessionEvent } from "@ekonte/schema";
-import { capture, claudeCode, codex, opencode, type Adapter } from "../src/index.js";
+import { capture, claudeCode, codex, opencode, pi, type Adapter } from "../src/index.js";
 
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 
@@ -27,6 +27,7 @@ const cases: [string, Adapter, string][] = [
   ["codex 2025", codex, "codex/rollout-2025.jsonl"],
   ["codex 2026", codex, "codex/rollout-2026.jsonl"],
   ["opencode export", opencode, "opencode/export-v1.json"],
+  ["pi", pi, "pi/session.jsonl"],
 ];
 
 describe.each(cases)("%s", (_name, adapter, file) => {

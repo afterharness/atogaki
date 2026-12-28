@@ -146,3 +146,33 @@ exports[`opencode export > translates the recorded session > header 1`] = `
   "v": 1,
 }
 `;
+
+exports[`pi > translates the recorded session > events 1`] = `
+[
+  "0 - main prompt {"text":"Make the parser accept empty input"}",
+  "9000 - main think {}",
+  "9000 1000 main read {"ok":true,"path":"src/parser.ts"}",
+  "9000 2000 main search {"ok":true,"query":"parse\\\\("}",
+  "12000 3000 main shell {"ok":false,"exit":1,"command":"npm test","class":"test","tail":["1 failed","Error: empty input"]}",
+  "17000 1000 main edit {"ok":true,"path":"src/parser.ts","op":"modify","added":1,"removed":0,"hunks":[[{"op":" ","text":"function parse(text) {"},{"op":"+","text":"  if (!text) return [];"},{"op":" ","text":"  return read(text);"}]]}",
+  "20000 3000 main shell {"ok":true,"exit":0,"command":"npm test","class":"test","tail":["4 passed"]}",
+  "20000 4000 main tool {"ok":true,"name":"my_extension","summary":"status"}",
+  "26000 - main say {"text":"Empty input now parses."}",
+]
+`;
+
+exports[`pi > translates the recorded session > header 1`] = `
+{
+  "fidelity": {
+    "agents": false,
+    "hunks": true,
+    "output": true,
+    "time": true,
+  },
+  "harness": "pi",
+  "model": "test-model-1",
+  "session": "pi-fixture",
+  "title": "Accept empty input",
+  "v": 1,
+}
+`;
