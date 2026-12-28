@@ -38,7 +38,7 @@ Run `ekonte --help` for all options. If the command is missing, tell the user to
    ekonte render <storyboard> --out reel.mp4
    ```
 
-   Tell the user where the file is. Changing any text voids the approval: go back to step 3. Changing the look or the timing does not.
+   Tell the user where the file is. It is also added to their library. Changing any text voids the approval: go back to step 3. Changing the look or the timing does not.
 
 ## Options
 

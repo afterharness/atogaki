@@ -75,6 +75,14 @@ To keep a look, put it in `~/.ekonte/config.json`:
 
 The storyboard is plain JSON. Edit it by hand and run `ekonte validate`, or let your agent do it: `ekonte reel install claude-code` adds a `/reel` command that picks the steps that matter and leaves the approval to you. It also works for `codex`, `opencode`, and `pi`.
 
+## The library
+
+Every video you render is added to a library in `~/.ekonte/library.json`, with its storyboard, its look, and a poster. Add videos made earlier from a folder, or one by one:
+
+```sh
+ekonte library add reels
+```
+
 ## Which agents it reads
 
 | Agent | Source | Tested on |
@@ -116,6 +124,7 @@ session file → capture + redact → session.jsonl → director → storyboard.
 | `stage` | Runs in the page: tracks files, agents, and camera, and picks animations. Public API for packs |
 | `pack-core`, `pack-arcade`, `pack-blueprint`, `pack-terminal` | Worlds and animations |
 | `render` | The only code that knows about HyperFrames |
+| `library` | The list of rendered videos, in `~/.ekonte/library.json`, and their posters |
 | `cli` | The `ekonte` command |
 
 To make your own look, read [Writing a pack](docs/packs.md). [`examples`](examples) holds storyboards made from the sessions that built this repo; try `ekonte render examples/redaction.json`.
