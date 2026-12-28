@@ -23,6 +23,12 @@ export async function* readJsonl(path: string): AsyncGenerator<Json> {
   }
 }
 
+/** Whether any row of a JSONL file has this type. Stops at the first one. */
+export async function hasRow(path: string, type: string): Promise<boolean> {
+  for await (const row of readJsonl(path)) if (row.type === type) return true;
+  return false;
+}
+
 /** Reads the start and end of a file, so listing never loads whole sessions. */
 export async function peek(path: string, bytes = 65536): Promise<{ head: Json[]; tail: Json[] }> {
   const file = await open(path);

@@ -142,10 +142,10 @@ function payoffStats(signals: Signals, material: Material) {
 export const beatKey = (beat: { action: string; data: object }) =>
   beat.action + ("ok" in beat.data ? String(beat.data.ok) : "");
 
-/** Strips a commit prefix like `feat(api):`, spaces out a slug, and capitalizes. */
+/** Strips a commit prefix like `feat(api):`, spaces out a slug (`fix-v0-2` is "Fix v0.2"), and capitalizes. */
 export function plainTitle(title: string): string {
   const text = title.replace(/^\w+(\([^)]*\))?!?:\s*/, "").trim();
-  const bare = text.includes(" ") ? text : text.replace(/[-_]+/g, " ");
+  const bare = text.includes(" ") ? text : text.replace(/\bv(\d+)-(\d+)\b/g, "v$1.$2").replace(/[-_]+/g, " ");
   return bare.charAt(0).toUpperCase() + bare.slice(1);
 }
 

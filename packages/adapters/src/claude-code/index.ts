@@ -7,6 +7,7 @@ import {
   countHunks,
   countLines,
   findJsonl,
+  hasRow,
   hostOf,
   isObject,
   millis,
@@ -240,7 +241,9 @@ export const claudeCode: Adapter = {
   async open(path) {
     const { head, tail } = await peek(path);
     const row = head.find((item) => typeof item.sessionId === "string" && typeof item.cwd === "string");
-    if (!row || ![...head, ...tail].some((item) => item.type === "assistant")) return null;
+    if (!row) return null;
+    // One long row can fill both ends of the file, so only a full read settles it.
+    if (![...head, ...tail].some((item) => item.type === "assistant") && !(await hasRow(path, "assistant"))) return null;
     const title = [...head, ...tail].findLast((item) => item.type === "ai-title")?.aiTitle;
     const prompt = head.filter((item) => item.type === "user").map(promptText).find((text) => text !== null);
     const ref: SessionRef = {

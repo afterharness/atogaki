@@ -1,3 +1,6 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { formatSession, parseSession, type SessionEvent } from "@ekonte/schema";
@@ -50,4 +53,19 @@ describe.each(cases)("%s", (_name, adapter, file) => {
 test("adapters reject each other's files", async () => {
   expect(await codex.open(fixture("claude-code/fixture-claude.jsonl"))).toBeNull();
   expect(await claudeCode.open(fixture("codex/rollout-2025.jsonl"))).toBeNull();
+});
+
+test("a Claude Code session is found even when long rows fill both ends of its file", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "ekonte-"));
+  const row = (type: string, text: string) =>
+    JSON.stringify({ type, sessionId: "s", cwd: "/work/app", message: { role: type, content: text } });
+  const long = "x".repeat(80_000);
+  const start = JSON.stringify({ type: "mode", sessionId: "s", cwd: "/work/app" });
+  const write = async (name: string, rows: string[]) => {
+    await writeFile(join(dir, name), rows.join("\n") + "\n");
+    return claudeCode.open(join(dir, name));
+  };
+  expect(await write("a.jsonl", [start, row("user", long), row("assistant", "ok"), row("user", long)])).not.toBeNull();
+  expect(await write("b.jsonl", [start, row("user", long), row("user", long)])).toBeNull();
+  await rm(dir, { recursive: true });
 });
