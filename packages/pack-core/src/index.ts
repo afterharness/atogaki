@@ -5,6 +5,7 @@ import * as prompt from "./prompt.js";
 import * as read from "./read.js";
 import * as search from "./search.js";
 import { SHARED_CSS } from "./shared.js";
+import * as shell from "./shell.js";
 import { sheetWorld, WORLD_CSS } from "./world.js";
 
 /**
@@ -23,6 +24,7 @@ export default definePack({
     read.READ_CSS,
     search.SEARCH_CSS,
     edit.EDIT_CSS,
+    shell.SHELL_CSS,
   ].join(""),
   scenes: [
     open.stamp, open.tally,
@@ -30,5 +32,6 @@ export default definePack({
     read.ticker, read.fan, read.flight, read.single,
     search.counter, search.highlighter, search.radar,
     edit.weight, edit.slide, edit.burn, edit.assemble, edit.rewrite,
+    shell.plain, shell.verdict, shell.crack, shell.flood,
   ],
 });
