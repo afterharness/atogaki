@@ -35,7 +35,7 @@ const DRAFTS: Draft[] = [
 ];
 
 /** Lengths as the director would give them; the rest get 3 seconds. */
-const SECONDS: Partial<Record<Beat["action"], number>> = { prompt: 6, shell: 4, payoff: 5 };
+const SECONDS: Partial<Record<Beat["action"], number>> = { prompt: 6, edit: 4.5, shell: 4, payoff: 5 };
 
 /**
  * Storyboards for testing packs: every action at every level, with and

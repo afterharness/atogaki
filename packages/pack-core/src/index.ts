@@ -19,9 +19,9 @@ export default definePack({
   id: "core",
   name: "Storyboard",
   world: sheetWorld,
-  css: [
+  css: WORLD_CSS,
+  sceneCss: [
     SHARED_CSS,
-    WORLD_CSS,
     open.OPEN_CSS,
     prompt.PROMPT_CSS,
     read.READ_CSS,

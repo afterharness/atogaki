@@ -92,8 +92,13 @@ export interface Pack {
   id: string;
   name: string;
   scenes: Scene[];
-  /** Styles for the pack's panels, captions, and scenes. */
+  /**
+   * Styles for the whole film: panels, captions, and the pack's world. They
+   * also apply around core scenes, so a borrowed scene still looks at home.
+   */
   css?: string;
+  /** Styles for the pack's own scenes. Class names cannot clash with other packs. */
+  sceneCss?: string;
   world?(context: FilmContext): World;
 }
 

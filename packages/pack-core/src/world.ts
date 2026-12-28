@@ -56,6 +56,7 @@ export function sheetWorld({ frame, beats }: FilmContext): World {
 }
 
 export const WORLD_CSS = `
+.panel{border:5px solid var(--ink)}
 .sheet-rules i{position:absolute;background:var(--accent);opacity:.28}
 .sheet-rules span{position:absolute;font:500 28px/36px var(--font-code);color:var(--accent)}
 .rough{background:var(--light)}

@@ -4,6 +4,8 @@ export interface Rng {
   (): number;
   between(min: number, max: number): number;
   pick<T>(items: readonly T[]): T;
+  /** A copy of the items in random order. */
+  shuffle<T>(items: readonly T[]): T[];
 }
 
 /** Creates a stream that depends only on its seeds (mulberry32). */
@@ -18,5 +20,10 @@ export function createRng(...seeds: number[]): Rng {
   return Object.assign(next, {
     between: (min: number, max: number) => min + next() * (max - min),
     pick: <T>(items: readonly T[]) => items[Math.floor(next() * items.length)] as T,
+    shuffle: <T>(items: readonly T[]) =>
+      items
+        .map((item) => ({ item, order: next() }))
+        .sort((a, b) => a.order - b.order)
+        .map(({ item }) => item),
   });
 }

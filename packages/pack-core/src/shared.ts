@@ -19,7 +19,6 @@ export const codeRows = (lines: DiffLine[], typed = false) =>
 
 /** Styles shared by the core scenes. */
 export const SHARED_CSS = `
-.panel{border:5px solid var(--ink)}
 .head{position:absolute;left:0;right:0;top:0;height:60px;display:flex;justify-content:space-between;align-items:center;font:500 32px/60px var(--font-code);color:var(--muted);white-space:nowrap}
 .dark .head{color:var(--muted-on-dark)}
 .head b{font-weight:800}
@@ -35,5 +34,5 @@ export const SHARED_CSS = `
 .dark .stamp.bad{color:var(--bad-on-dark)}.dark .stamp.good{color:var(--good-on-dark)}
 .big{font:400 220px/.86 var(--font-display);letter-spacing:-.05em}
 .label{font:600 36px/1.2 var(--font-body)}
-svg{position:absolute;overflow:visible}
+.art svg{position:absolute;overflow:visible}
 `;
