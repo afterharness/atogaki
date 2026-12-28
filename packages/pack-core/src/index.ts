@@ -1,4 +1,5 @@
 import { definePack } from "@ekonte/stage";
+import * as edit from "./edit.js";
 import * as open from "./open.js";
 import * as prompt from "./prompt.js";
 import * as read from "./read.js";
@@ -21,11 +22,13 @@ export default definePack({
     prompt.PROMPT_CSS,
     read.READ_CSS,
     search.SEARCH_CSS,
+    edit.EDIT_CSS,
   ].join(""),
   scenes: [
     open.stamp, open.tally,
     prompt.typed, prompt.swell, prompt.burst,
     read.ticker, read.fan, read.flight, read.single,
     search.counter, search.highlighter, search.radar,
+    edit.weight, edit.slide, edit.burn, edit.assemble, edit.rewrite,
   ],
 });
