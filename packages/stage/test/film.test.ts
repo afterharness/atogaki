@@ -14,8 +14,8 @@ const row: World = {
 
 const run = (ok: boolean) => ({ action: "run", data: { command: "npm test", class: "test", ok, exit: null, output: [] } });
 const edit = (path: string, over: object = {}) => ({ action: "edit", data: { path, added: 50, removed: 0, lines: [], ...over } });
-const film = (steps: object[], over: object = {}) =>
-  new Film({ size: "16:9", theme: dawn, board: { seed: 1, ...over, steps: steps.map((step, index) => ({ id: `s${index}`, agent: "main", seconds: 1, ...step })) as Step[] } as Storyboard }, row);
+const film = (steps: object[], over: object = {}, world = row) =>
+  new Film({ size: "16:9", theme: dawn, board: { seed: 1, ...over, steps: steps.map((step, index) => ({ id: `s${index}`, agent: "main", seconds: 1, ...step })) as Step[] } as Storyboard }, world);
 
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
 
@@ -69,4 +69,25 @@ test("work that ended well leaves nothing broken in the last picture", () => {
   const end = (ok: boolean) => film([edit("a.ts"), run(false), { action: "end", seconds: 2, data: { ok, files: 1, added: 50, removed: 0 } }]).at(4).file("a.ts")?.bad;
   expect(end(true)).toBe(0);
   expect(end(false)).toBeCloseTo(1);
+});
+
+test("a scrolling world keeps the file in use in view, and makes room for new files", () => {
+  const list: World = {
+    ...row,
+    layout: (files) => files.map((_, index) => ({ x: 0, y: index * 100, w: 80, h: 100 })),
+    arrange(_files, born, places) {
+      let y = 0;
+      return places.map((place, index) => ({ ...place, y: (y += 100 * (born[index] ?? 1)) - 100 * (born[index] ?? 1) }));
+    },
+    box: (place) => place,
+    scroll: { top: 50, bottom: 50 },
+  };
+  const repo = Array.from({ length: 30 }, (_, index) => ({ path: `f${index}.ts`, lines: 10 }));
+  const story = film([edit("new.ts", { created: true }), edit("f29.ts"), edit("new.ts")], { repo }, list);
+  const y = (path: string, t: number) => story.at(t).file(path)?.view.y ?? NaN;
+  expect(y("new.ts", 0)).toBeCloseTo(50);
+  expect(y("f29.ts", 1.95)).toBeGreaterThan(0);
+  expect(y("f29.ts", 1.95)).toBeLessThan(1080);
+  expect(story.at(0).file("f29.ts")?.place.y).toBe(story.at(0).file("new.ts")?.place.y);
+  expect(story.at(2).file("f29.ts")?.place.y).toBeGreaterThan(story.at(2).file("new.ts")?.place.y ?? NaN);
 });

@@ -8,6 +8,7 @@
     { "path": "packages/pack-core" },
     { "path": "packages/pack-arcade" },
     { "path": "packages/pack-blueprint" },
+    { "path": "packages/pack-terminal" },
     { "path": "packages/render" },
     { "path": "packages/cli" }
   ]

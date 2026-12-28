@@ -1,4 +1,4 @@
-import type { Action, Size, StepOf } from "@ekonte/schema/browser";
+import type { Action, Size, Slot, Step, StepOf } from "@ekonte/schema/browser";
 import type { Rng } from "./rng.js";
 import type { Theme } from "./theme.js";
 
@@ -80,6 +80,10 @@ export interface AgentState extends Point {
 export interface Scene {
   /** Whether names and code are hidden, so there is nothing to read. */
   abstract: boolean;
+  /** Id of the pack whose world this is. */
+  world: string;
+  /** Every step of the film with its time, for what stays on screen after it. */
+  steps: (Slot & { step: Step })[];
   t: number;
   duration: number;
   /** Share of the film that has passed. */
@@ -168,6 +172,17 @@ export interface World {
   layout(files: FileInfo[], plan: Plan): Box[];
   /** The space a file takes up at a given number of lines. */
   box(place: Box, lines: number, file: FileInfo): Box;
+  /**
+   * Moves the places as created files appear. `born` has a number from 0 to 1
+   * for each file. Without this, every file keeps its place from the start.
+   */
+  arrange?(files: FileInfo[], born: number[], places: Box[]): Box[];
+  /**
+   * For a world that is one fixed picture with a list of files in it. World
+   * units are screen pixels, the list begins at 0, and the camera only moves it
+   * up and down, between these margins at the top and bottom of the frame.
+   */
+  scroll?: { top: number; bottom: number };
   /** Closest and widest view, in screen pixels per world unit. */
   zoom: { near: number; far: number };
   /** Whether agents fly over the files, or walk on them. */

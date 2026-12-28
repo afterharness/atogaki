@@ -74,6 +74,7 @@ const union = (boxes: Box[]): Box => {
 export class Film {
   readonly slots: Slot[];
   readonly duration: number;
+  private readonly steps: Scene["steps"];
   readonly board: Storyboard;
   readonly theme: Theme;
   private readonly frame;
@@ -83,14 +84,17 @@ export class Film {
   private readonly verdicts: { at: number; ok: boolean }[];
   /** Bounds of all files at their largest, in world units. */
   private readonly all: Box;
+  /** The latest arrangement asked for, since a frame needs it many times. */
+  private arranged: { t: number; places: Box[] } = { t: NaN, places: [] };
   private readonly path: { x: number; y: number; zoom: number }[] = [];
 
-  constructor(data: FilmData, private readonly world: World) {
+  constructor(data: FilmData, private readonly world: World, private readonly worldId = "") {
     this.board = data.board;
     this.theme = data.theme;
     this.frame = FRAMES[data.size];
     this.slots = schedule(data.board);
     this.duration = duration(data.board);
+    this.steps = data.board.steps.map((step, index) => ({ step, ...(this.slots[index] as Slot) }));
     this.files = this.trackFiles();
     this.byPath = new Map(this.files.map((file) => [file.info.path, file]));
     this.verdicts = this.judge();
@@ -233,8 +237,22 @@ export class Film {
     return Math.max(track.info.before === 0 && lines < 0.5 ? 0 : 3, lines);
   }
 
+  /** 0 until a created file appears, then 1. */
+  private bornAt({ info, changes }: FileTrack, t: number): number {
+    return info.created ? easeOut((t - (changes[0]?.start ?? 0)) / 0.35) : 1;
+  }
+
+  private placeAt(track: FileTrack, t: number): Box {
+    if (!this.world.arrange) return track.place;
+    if (this.arranged.t !== t) {
+      const places = this.world.arrange(this.files.map((file) => file.info), this.files.map((file) => this.bornAt(file, t)), this.files.map((file) => file.place));
+      this.arranged = { t, places };
+    }
+    return this.arranged.places[track.info.index] as Box;
+  }
+
   private boxAt(track: FileTrack, t: number): Box {
-    return this.world.box(track.place, this.linesAt(track, t), track.info);
+    return this.world.box(this.placeAt(track, t), this.linesAt(track, t), track.info);
   }
 
   /** Where an agent stands at a waypoint, in world units. */
@@ -268,6 +286,7 @@ export class Film {
   /** What the camera should have in view at a moment, and how close it may be. */
   private aim(t: number): { x: number; y: number; zoom: number } {
     const { width, height } = this.frame;
+    if (this.world.scroll) return { x: width / 2, y: this.scrollTo(t, this.world.scroll), zoom: 1 };
     const { near, far } = this.world.zoom;
     const fit = (box: Box, room: number) => Math.min((width * room) / box.w, (height * room) / box.h);
     const wide = clamp(fit(this.all, 0.8), far, near);
@@ -280,6 +299,18 @@ export class Film {
     // Never so close that the rest of the scene is out of sight.
     const zoom = Math.max(wide, Math.min(close, fit({ ...box, w: box.w + 80, h: box.h + 80 }, 0.62)));
     return { x: box.x + box.w / 2, y: box.y + box.h * 0.45, zoom };
+  }
+
+  /** The middle of the view in a scrolling world: the file in use, as far as the list allows. */
+  private scrollTo(t: number, { top, bottom }: NonNullable<World["scroll"]>): number {
+    const middle = this.frame.height / 2;
+    if (this.files.length === 0) return middle - top;
+    const list = union(this.files.map((track) => this.boxAt(track, t)));
+    const index = this.board.steps.findLastIndex((step, at) => step.action !== "search" && pathsOf(step).length > 0 && (this.slots[at] as Slot).start <= t);
+    const visit = index < 0 ? undefined : this.visits(index).findLast((item) => item.start <= t);
+    const box = visit ? this.boxAt(visit.track, t) : list;
+    const first = middle - top;
+    return clamp(visit ? box.y + box.h / 2 : first, first, Math.max(first, list.y + list.h - middle + bottom));
   }
 
   /**
@@ -309,10 +340,10 @@ export class Film {
   }
 
   private fileAt(track: FileTrack, t: number, view: (box: Box) => Box): FileState {
-    const { info, place, changes, touches, bad } = track;
+    const { info, changes, touches, bad } = track;
+    const place = this.placeAt(track, t);
     const lines = this.linesAt(track, t);
     const box = this.world.box(place, lines, info);
-    const first = info.created ? changes[0]?.start ?? 0 : -1;
     const past = touches.filter((touch) => touch.start <= t);
     const last = past.at(-1);
     const change = changes.findLast((item) => item.start <= t);
@@ -323,7 +354,7 @@ export class Film {
       box,
       view: view(box),
       lines,
-      born: info.created ? easeOut((t - first) / 0.35) : 1,
+      born: this.bornAt(track, t),
       seen: past.length === 0 ? 0 : easeOut((t - (past[0]?.start ?? 0)) / 0.4),
       heat: !last ? 0 : t <= last.end ? easeOut((t - last.start) / 0.15) : Math.exp(-(t - last.end) / 0.9),
       touch: last?.kind ?? "none",
@@ -366,6 +397,8 @@ export class Film {
     const index = new Map(files.map((file) => [file.path, file]));
     return {
       abstract: this.board.mode === "abstract",
+      world: this.worldId,
+      steps: this.steps,
       t, duration: this.duration, progress, frame: this.frame, theme: this.theme, scenery, light, mood, camera, files, agents,
       file: (path) => index.get(path),
       agentAt: (id, time) => agentAt(this.agents.find((agent) => agent.id === id) ?? (this.agents[0] as AgentTrack), time),

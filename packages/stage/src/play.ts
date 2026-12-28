@@ -59,7 +59,7 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
   inspect(data.strict !== undefined);
   if (data.strict) compareLists(packs, data.strict);
   const { world, id } = worldOf(coreJoins ? [packs.at(-1) as Pack] : packs);
-  const film = pure(id, () => new Film(data, world));
+  const film = pure(id, () => new Film(data, world, id));
   const chosen = selectAnimations(data.board, packs, coreJoins);
 
   const shotsAt = (t: number, scene: Scene): { animation: Animation; shot: Shot }[] =>

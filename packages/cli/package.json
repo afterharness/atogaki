@@ -14,6 +14,7 @@
     "@ekonte/pack-arcade": "*",
     "@ekonte/pack-blueprint": "*",
     "@ekonte/pack-core": "*",
+    "@ekonte/pack-terminal": "*",
     "@ekonte/render": "*",
     "@ekonte/schema": "*",
     "zod": "^4.6.7"

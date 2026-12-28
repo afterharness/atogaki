@@ -18,7 +18,7 @@ export interface PackRef {
   animations: Record<string, string[]>;
 }
 
-const BUILT_IN = new Set(["core", "arcade", "blueprint"]);
+const BUILT_IN = new Set(["core", "arcade", "blueprint", "terminal"]);
 
 /** Finds a package's folder by walking up `node_modules`, without loading it. */
 function findPackage(name: string, from: string): string | null {
