@@ -1,4 +1,5 @@
-import type { Cut, FileChange, Session, SessionEvent, Step, Storyboard, Tier } from "@ekonte/schema";
+import type { Cut, Deed, FileChange, Session, SessionEvent, Step, Storyboard, Tier } from "@ekonte/schema";
+import { duration } from "@ekonte/schema/browser";
 import type { Slice } from "./slice.js";
 import { CHECKS, fileChanges, gather, type Material, type Moment } from "./moments.js";
 import { measure, score, tierOf } from "./score.js";
@@ -33,6 +34,9 @@ const SCENERY = 44;
 /** Most files that change in the background of one step. */
 const ALSO = 8;
 
+/** Seconds that a line in the overview of all subagents needs to be read. */
+const GLANCE = 0.6;
+
 /** Share of the steps each kind of action should get when a session has plenty of all. */
 const MIX: Record<Moment["action"], number> = { edit: 0.36, read: 0.2, run: 0.2, commit: 0.09, search: 0.07, web: 0.04, prompt: 0.05, spawn: 0.05 };
 
@@ -61,13 +65,20 @@ function findPrompt(events: SessionEvent[]): string | undefined {
   return (before.find(real) ?? prompts.find(real) ?? prompts[0])?.text;
 }
 
+/** Seconds that moments take to play, in which subagents work side by side. */
+function playing(moments: Moment[]): number {
+  if (moments.length === 0) return 0;
+  return duration({ steps: [...moments].sort((a, b) => a.at - b.at) } as unknown as Storyboard);
+}
+
 /**
  * Chooses moments by rank until the time is used up, and returns them in the
  * order they happened.
  *
  * A kind of action, a file, or a stretch of the session that already has a
  * large share is worth less, so the film shows the whole session and not
- * only its busiest hour. Work by a subagent needs the moment it was started.
+ * only its busiest hour. Work by a subagent needs the moment it was started,
+ * and is worth less the further that agent is ahead of the others in its team.
  */
 export function choose(moments: Moment[], seconds: number): Moment[] {
   const chosen: Moment[] = [];
@@ -86,9 +97,12 @@ export function choose(moments: Moment[], seconds: number): Moment[] {
       const near = chosen.filter((other) => stretch(other) === stretch(moment)).length;
       const again = path(moment) ? chosen.filter((other) => path(other) === path(moment)).length : 0;
       const before = chosen.reduce<Moment | undefined>((last, other) => (other.at < moment.at && other.at > (last?.at ?? -1) ? other : last), undefined);
+      const count = (agent: string) => chosen.filter((other) => other.agent === agent).length;
+      const waiting = moment.agent === "main" ? [] : [...started].filter((agent) => agent !== "main" && pool.some((other) => other.agent === agent));
+      const ahead = waiting.length > 0 ? count(moment.agent) - Math.min(...waiting.map(count)) : 0;
       // The same result twice in a row says nothing new; the opposite one is what the story is about.
       const streak = moment.action === "run" && before?.action === "run" ? (before.data.ok === moment.data.ok ? -25 : 12) : 0;
-      return moment.rank - Math.max(0, over) * 14 - Math.max(0, near - chosen.length / 10) * 4 - again * 6 + streak;
+      return moment.rank - Math.max(0, over) * 14 - Math.max(0, near - chosen.length / 10) * 4 - again * 6 - ahead * 8 + streak;
     };
     const eligible = pool.filter((moment) => started.has(moment.agent) && moment.seconds <= left + 0.4);
     if (eligible.length === 0) break;
@@ -97,8 +111,7 @@ export function choose(moments: Moment[], seconds: number): Moment[] {
     chosen.push(best);
     pool.splice(pool.indexOf(best), 1);
     if (best.action === "spawn") for (const agent of best.data.agents) started.add(agent.id);
-    // Subagents work side by side, so their time counts for less.
-    left -= best.agent === "main" ? best.seconds : best.seconds / 3;
+    left = seconds - playing(chosen);
   }
   return chosen.sort((a, b) => a.at - b.at);
 }
@@ -135,8 +148,7 @@ export function explain(moments: Moment[], chosen: Moment[], seconds: number, fi
     return chosen.some(passes) || (!finished && !moments.some(passes));
   };
   let list = chosen.filter(ends);
-  const length = (items: Moment[]) => items.reduce((sum, item) => sum + (item.agent === "main" ? item.seconds : item.seconds / 3), 0);
-  const most = Math.max(seconds, length(chosen));
+  const most = Math.max(seconds, playing(chosen));
   for (let pair = repeats(list)[0]; pair; pair = repeats(list)[0]) {
     const [before, after] = pair;
     const worth = (moment: Moment & { action: "edit" }) => (moment.fix ? 200 : 0) + (TEST_FILE.test(moment.data.path) ? 0 : 50) + (moment.data.removed > 0 ? 25 : 0) + moment.rank;
@@ -144,7 +156,7 @@ export function explain(moments: Moment[], chosen: Moment[], seconds: number, fi
     const cause = between.length > 0 ? between.reduce((top, item) => (worth(item) > worth(top) ? item : top)) : undefined;
     list = cause ? [...list, cause].sort((a, b) => a.at - b.at) : list.filter((item) => item !== before);
   }
-  while (length(list) > most + 0.4) {
+  while (playing(list) > most + 0.4) {
     // Every kind of action keeps a place, so that the film does not end up as edits only.
     const many = (item: Moment) => list.filter((other) => other.action === item.action).length > 2;
     const spare = list.filter((item) => !item.fix && item.action !== "spawn" && item.action !== "run" && many(item) && repeats(list.filter((other) => other !== item)).length === 0);
@@ -179,6 +191,69 @@ function background(moments: Moment[], chosen: Moment[], files: FileChange[]): F
   };
   // A prompt has the frame to itself.
   return [...chosen.map((item) => (item.action === "prompt" ? [] : take(item.at, ALSO))), take(Infinity, 24)];
+}
+
+/** What a moment looks like in the overview of all subagents. */
+function deedOf(moment: Moment): Omit<Deed, "agent"> | undefined {
+  const { action, data } = moment;
+  switch (action) {
+    case "read":
+      return { action, text: data.paths.at(-1) as string };
+    case "search":
+      return { action, text: data.query };
+    case "edit":
+      return { action, text: data.path, added: data.added, removed: data.removed };
+    case "run":
+      return { action, text: data.command, ok: data.ok };
+    case "web":
+      return { action, text: data.host };
+    case "commit":
+      return { action, text: data.subject };
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * What the subagents in the film did besides the chosen steps, handed to the
+ * chosen steps after it, so an overview can show all of them at work while
+ * the film follows one. The last step takes whatever is left, since the
+ * ending comes after all work.
+ *
+ * Each agent gets as many deeds in a step as can be read in its time. The
+ * ones that matter most stay, and the lines of the others are added to them.
+ */
+export function meanwhile(moments: Moment[], chosen: Moment[]): Deed[][] {
+  const picked = new Set(chosen);
+  const crew = new Set(chosen.flatMap((item) => (item.action === "spawn" ? item.data.agents.map(({ id }) => id) : [])));
+  const queue = moments.filter((moment) => crew.has(moment.agent) && !picked.has(moment) && deedOf(moment) !== undefined).sort((a, b) => a.at - b.at);
+  const last = chosen.findLastIndex((item) => item.action !== "prompt");
+  return chosen.map((item, index) => {
+    // A prompt has the frame to itself.
+    if (item.action === "prompt") return [];
+    const until = index === last ? Infinity : item.at;
+    const rest = queue.findIndex((moment) => moment.at >= until);
+    const taken = queue.splice(0, rest < 0 ? queue.length : rest);
+    const room = Math.min(8, Math.max(1, Math.floor(item.seconds / GLANCE)));
+    const kept = [...crew].flatMap((id) => {
+      const own = taken.filter((moment) => moment.agent === id);
+      const best = new Set([...own].sort((a, b) => b.rank - a.rank).slice(0, room));
+      let [added, removed] = [0, 0];
+      const deeds: { at: number; deed: Deed }[] = [];
+      for (const moment of own) {
+        const { added: more = 0, removed: less = 0, ...deed } = deedOf(moment) as Omit<Deed, "agent">;
+        [added, removed] = [added + more, removed + less];
+        if (best.has(moment)) {
+          deeds.push({ at: moment.at, deed: { agent: moment.agent, ...deed, added, removed } });
+          [added, removed] = [0, 0];
+        }
+      }
+      const closing = deeds.at(-1)?.deed;
+      if (closing) Object.assign(closing, { added: (closing.added ?? 0) + added, removed: (closing.removed ?? 0) + removed });
+      return deeds;
+    });
+    return kept.sort((a, b) => a.at - b.at).slice(0, 48).map(({ deed: { added, removed, ...deed } }) => ({ ...deed, ...(added ? { added } : {}), ...(removed ? { removed } : {}) }));
+  });
 }
 
 /** Strips a commit prefix like `feat(api):`, spaces out a slug (`fix-v0-2` is "Fix v0.2"), and capitalizes. */
@@ -231,12 +306,14 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
   const room = target(value, tier, cut) * (options.abstract ? HIDDEN : 1) - opening - ENDING;
   const chosen = explain(rest, choose(rest, room), room, commit !== undefined);
   const also = background(material.moments, chosen, material.files);
+  const crew = meanwhile(material.moments, chosen);
 
   const drafts: Omit<Step, "id">[] = [
     ...(text ? [{ action: "prompt", agent: "main", seconds: opening, data: { text, ...(commit ? { commit: commit.sha } : {}) } } as Omit<Step, "id">] : []),
     ...chosen.map(({ action, data, agent, seconds, from, fix }, index) => {
       const others = also[index] ?? [];
-      return { action, agent, seconds: tidy(seconds), data, ...(fix ? { spotlight: true } : {}), ...(others.length ? { also: others } : {}), from: from.slice(0, 20) } as Omit<Step, "id">;
+      const deeds = crew[index] ?? [];
+      return { action, agent, seconds: tidy(seconds), data, ...(fix ? { spotlight: true } : {}), ...(others.length ? { also: others } : {}), ...(deeds.length ? { meanwhile: deeds } : {}), from: from.slice(0, 20) } as Omit<Step, "id">;
     }),
     { action: "end", agent: "main", seconds: ENDING, data: ending(material, commit !== undefined), ...(also.at(-1)?.length ? { also: also.at(-1) } : {}) } as Omit<Step, "id">,
   ];

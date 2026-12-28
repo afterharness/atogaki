@@ -40,19 +40,24 @@ export interface Slot {
  *
  * Each agent does one thing after another, and agents work side by side:
  * a step starts as soon as its own agent is free, but never before the step
- * listed above it has started. Commits and the ending wait for everyone.
+ * listed above it has started. Commits and the ending wait for everyone, and
+ * an edit waits while two others show their code, since nobody can read three.
  *
  * This module is the part of the package that runs in the rendered page: it
  * has no validation, and so no dependencies.
  */
 export function schedule(board: Storyboard): Slot[] {
   const free = new Map<string, number>();
+  const reading: number[] = [];
   let previous = 0;
   let latest = 0;
   return board.steps.map((step) => {
     const waits = step.action === "commit" || step.action === "end" || step.action === "prompt";
-    const start = waits ? latest : Math.max(previous, free.get(step.agent) ?? latest);
+    const code = step.action === "edit" && step.data.lines.length > 0;
+    const turn = code ? (reading.sort((a, b) => b - a)[1] ?? 0) : 0;
+    const start = waits ? latest : Math.max(previous, free.get(step.agent) ?? latest, turn);
     const end = start + step.seconds;
+    if (code) reading.push(end);
     free.set(step.agent, end);
     if (step.action === "spawn") for (const agent of step.data.agents) free.set(agent.id, end);
     previous = start;

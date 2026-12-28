@@ -82,7 +82,7 @@ export function toAbstract(board: Storyboard): Storyboard {
   };
 
   const steps = board.steps.map((step, index) => {
-    const { spotlight, also } = step;
+    const { spotlight, also, meanwhile } = step;
     // There is no code to read, so an edit needs no time for it.
     const seconds = step.action === "edit" && board.mode === "public" ? Math.min(step.seconds, Math.round(quickEdit(step.data, spotlight === true) * 100) / 100) : step.seconds;
     return {
@@ -92,6 +92,7 @@ export function toAbstract(board: Storyboard): Storyboard {
       seconds,
       ...(spotlight ? { spotlight } : {}),
       ...(also ? { also: also.map((file) => ({ ...file, path: path(file.path) })) } : {}),
+      ...(meanwhile ? { meanwhile: meanwhile.map((deed) => ({ ...deed, agent: agent(deed.agent), text: deed.action === "read" || deed.action === "edit" ? path(deed.text) : words(3) })) } : {}),
     } as Step;
   });
   const repo = board.repo?.map((file) => ({ ...file, path: path(file.path) }));

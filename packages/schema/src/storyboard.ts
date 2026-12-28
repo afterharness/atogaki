@@ -22,12 +22,28 @@ export const FileChange = z.object({
 });
 export type FileChange = z.infer<typeof FileChange>;
 
+/**
+ * One thing a subagent did while the film was showing something else. Only an
+ * overview of all subagents shows it, as a single line. Lines of edits that
+ * were left out count towards the next deed that is kept.
+ */
+export const Deed = z.object({
+  agent: z.string().describe("Id from an earlier spawn step"),
+  action: z.enum(["read", "search", "edit", "run", "web", "commit"]),
+  text: z.string().describe("The path, query, command, host, or subject"),
+  ok: z.boolean().optional().describe("Whether a command succeeded"),
+  added: z.number().min(0).optional().describe("Lines gained since the agent's last deed"),
+  removed: z.number().min(0).optional(),
+});
+export type Deed = z.infer<typeof Deed>;
+
 const base = {
   id: z.string(),
   agent: z.string().describe('Who does it: "main", or an id from an earlier spawn step'),
   seconds: z.number().positive().max(10),
   spotlight: z.boolean().optional().describe("The turning point: the camera moves in closer"),
   also: z.array(FileChange).max(24).optional().describe("Other files that change meanwhile, without the agent visiting them"),
+  meanwhile: z.array(Deed).max(48).optional().describe("What subagents do in the meantime, in order"),
   from: z.array(z.string()).optional().describe("Ids of the events this step was built from"),
 };
 
@@ -156,13 +172,14 @@ export function onScreenText(board: Storyboard): { step: string; text: string }[
       seen.add(value);
     } else if (typeof value === "object" && value !== null) {
       for (const [key, item] of Object.entries(value)) {
-        if (!["op", "class", "id"].includes(key)) visit(step, item);
+        if (!["op", "class", "id", "agent", "action"].includes(key)) visit(step, item);
       }
     }
   };
   for (const step of board.steps) {
     visit(`${step.id} ${step.action}`, step.data);
     visit(`${step.id} ${step.action}`, step.also);
+    visit(`${step.id} meanwhile`, step.meanwhile);
   }
   for (const file of board.repo ?? []) visit("repo", file.path);
   return found;

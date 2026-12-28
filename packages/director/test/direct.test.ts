@@ -305,3 +305,46 @@ test("new code is shown without its comments", () => {
   const lines = excerpt([["/** Adds. */", "function add(a, b) {", "", "  // Sum.", "  return a + b;", "}"].map(add)]);
   expect(lines.map((line) => line.text)).toEqual(["function add(a, b) {", "  return a + b;", "}"]);
 });
+
+test("what other subagents do is kept next to the steps the film shows", () => {
+  const by = (agent: string, event: object) => ({ ...event, agent }) as never;
+  const names = ["x", "y", "z"];
+  const session = sessionOf([
+    prompt("Split the work between three reviewers please"),
+    ...names.map((child) => ({ kind: "agent", op: "spawned", role: `review ${child}`, child }) as never),
+    ...Array.from({ length: 25 }, (_, round) => names.map((name) => by(name, edit(`src/${name}${round}.ts`, 10, 0)))).flat(),
+    run("npm test", true, ["2 passed"]),
+  ]);
+  const { steps } = direct(session, { cut: "teaser" });
+  for (const name of names) {
+    const own = steps.filter((step) => step.agent === name).reduce((sum, step) => sum + (step.action === "edit" ? step.data.added : 0), 0);
+    const aside = steps.flatMap((step) => step.meanwhile ?? []).filter((deed) => deed.agent === name);
+    expect(aside.length).toBeGreaterThan(0);
+    expect(own + aside.reduce((sum, deed) => sum + (deed.added ?? 0), 0)).toBe(250);
+  }
+  const shown = new Set(onScreenText(direct(session, { cut: "teaser" })).map(({ text }) => text));
+  for (const step of steps) for (const deed of step.meanwhile ?? []) expect(shown).toContain(deed.text);
+});
+
+test("one busy subagent neither takes over the film nor makes it too long", () => {
+  const by = (agent: string, event: object) => ({ ...event, agent }) as never;
+  const busy = Array.from({ length: 60 }, (_, index) => by("busy", edit(`src/busy${index}.ts`, 30, 0)));
+  const others = ["calm", "quiet"].flatMap((agent) => Array.from({ length: 4 }, (_, index) => by(agent, edit(`src/${agent}${index}.ts`, 6, 0))));
+  const session = sessionOf([
+    prompt("Split the work between three subagents please"),
+    ...["busy", "calm", "quiet"].map((child) => ({ kind: "agent", op: "spawned", role: child, child }) as never),
+    ...others,
+    ...busy,
+  ]);
+  for (const cut of ["teaser", "standard", "deep"] as Cut[]) {
+    const board = direct(session, { cut });
+    expect(duration(board)).toBeLessThanOrEqual(LONGEST);
+    for (const agent of ["busy", "calm", "quiet"]) expect(board.steps.some((step) => step.agent === agent)).toBe(true);
+  }
+});
+
+test("no more than two edits show their code at once", () => {
+  const step = (agent: string) => ({ action: "edit", agent, seconds: 2, data: { path: `${agent}.ts`, added: 1, removed: 0, lines: [{ op: "+", text: "x" }] } });
+  const board = { steps: [{ action: "spawn", agent: "main", seconds: 1, data: { agents: ["a", "b", "c", "d"].map((id) => ({ id, name: id })) } }, ...["a", "b", "c", "d"].map(step)] };
+  expect(schedule(board as never).map(({ start }) => start)).toEqual([0, 1, 1, 3, 3]);
+});
