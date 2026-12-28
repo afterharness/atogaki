@@ -88,7 +88,7 @@
       "id": "s5",
       "action": "edit",
       "agent": "main",
-      "seconds": 1,
+      "seconds": 2.8,
       "data": {
         "path": "packages/adapters/src/claude-code/index.ts",
         "added": 270,
@@ -175,7 +175,7 @@
       "id": "s6",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.8,
+      "seconds": 2.38,
       "data": {
         "path": "packages/adapters/src/index.ts",
         "added": 3,
@@ -379,7 +379,7 @@
       "id": "s11",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.01,
+      "seconds": 2.6,
       "data": {
         "path": "packages/cli/src/index.ts",
         "added": 290,
@@ -532,7 +532,7 @@
       "id": "s13",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.01,
+      "seconds": 2.44,
       "data": {
         "path": "packages/adapters/src/opencode/index.ts",
         "added": 302,
@@ -635,7 +635,7 @@
       "id": "s16",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.03,
+      "seconds": 2.78,
       "data": {
         "path": "packages/pack-arcade/src/scenes.ts",
         "added": 369,
@@ -692,7 +692,7 @@
       "id": "s17",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.03,
+      "seconds": 2.58,
       "data": {
         "path": "packages/pack-blueprint/src/scenes.ts",
         "added": 358,
@@ -978,7 +978,7 @@
       "id": "s27",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.03,
+      "seconds": 2.54,
       "data": {
         "path": "packages/stage/src/film.ts",
         "added": 359,
@@ -1059,7 +1059,7 @@
       "id": "s28",
       "action": "edit",
       "agent": "main",
-      "seconds": 1,
+      "seconds": 2.8,
       "data": {
         "path": "packages/pack-core/src/city.ts",
         "added": 252,
@@ -1140,7 +1140,7 @@
       "id": "s29",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.03,
+      "seconds": 2.74,
       "data": {
         "path": "packages/pack-core/src/signal.ts",
         "added": 375,
@@ -1203,7 +1203,7 @@
       "id": "s30",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.03,
+      "seconds": 2.8,
       "data": {
         "path": "packages/pack-arcade/src/moves.ts",
         "added": 367,
@@ -1282,7 +1282,7 @@
       "id": "s31",
       "action": "edit",
       "agent": "main",
-      "seconds": 0.97,
+      "seconds": 2.8,
       "data": {
         "path": "packages/pack-blueprint/src/plan.ts",
         "added": 186,
@@ -1331,7 +1331,7 @@
       "id": "s32",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.05,
+      "seconds": 2.22,
       "data": {
         "path": "packages/pack-blueprint/src/marks.ts",
         "added": 463,

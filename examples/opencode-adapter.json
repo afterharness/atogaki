@@ -271,7 +271,7 @@
       "id": "s6",
       "action": "edit",
       "agent": "main",
-      "seconds": 0.6,
+      "seconds": 1.53,
       "data": {
         "path": "packages/adapters/src/index.ts",
         "added": 2,
@@ -295,7 +295,7 @@
       "id": "s7",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.01,
+      "seconds": 2.44,
       "data": {
         "path": "packages/adapters/src/opencode/index.ts",
         "added": 302,
@@ -344,7 +344,7 @@
       "id": "s8",
       "action": "edit",
       "agent": "main",
-      "seconds": 0.96,
+      "seconds": 2.44,
       "data": {
         "path": "packages/adapters/src/pi/index.ts",
         "added": 157,

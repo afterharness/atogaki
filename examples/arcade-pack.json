@@ -213,7 +213,7 @@
       "id": "s2",
       "action": "edit",
       "agent": "main",
-      "seconds": 0.97,
+      "seconds": 2.76,
       "data": {
         "path": "packages/pack-arcade/src/level.ts",
         "added": 179,
@@ -262,7 +262,7 @@
       "id": "s3",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.03,
+      "seconds": 2.8,
       "data": {
         "path": "packages/pack-arcade/src/moves.ts",
         "added": 367,
@@ -311,7 +311,7 @@
       "id": "s4",
       "action": "edit",
       "agent": "main",
-      "seconds": 0.76,
+      "seconds": 1.78,
       "data": {
         "path": "packages/pack-arcade/src/index.ts",
         "added": 18,
@@ -359,7 +359,7 @@
       "id": "s5",
       "action": "edit",
       "agent": "main",
-      "seconds": 0.97,
+      "seconds": 2.8,
       "data": {
         "path": "packages/pack-blueprint/src/plan.ts",
         "added": 186,
@@ -408,7 +408,7 @@
       "id": "s6",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.05,
+      "seconds": 2.22,
       "data": {
         "path": "packages/pack-blueprint/src/marks.ts",
         "added": 463,
@@ -457,7 +457,7 @@
       "id": "s7",
       "action": "edit",
       "agent": "main",
-      "seconds": 0.76,
+      "seconds": 1.82,
       "data": {
         "path": "packages/pack-blueprint/src/index.ts",
         "added": 18,

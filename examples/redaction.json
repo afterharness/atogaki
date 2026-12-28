@@ -85,7 +85,7 @@
       "id": "s2",
       "action": "edit",
       "agent": "main",
-      "seconds": 0.94,
+      "seconds": 2.8,
       "data": {
         "path": "packages/adapters/src/redact.ts",
         "added": 132,
@@ -134,7 +134,7 @@
       "id": "s3",
       "action": "edit",
       "agent": "main",
-      "seconds": 0.91,
+      "seconds": 2.48,
       "data": {
         "path": "packages/adapters/test/redact.test.ts",
         "added": 93,
