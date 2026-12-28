@@ -1,4 +1,4 @@
-import { clamp, createRng, easeBack, easeOut, fade, mix, part, write, type AgentState, type Box, type Brush, type FileState, type Frame, type Scene, type World } from "@ekonte/stage";
+import { clamp, createRng, crewCells, crewEntry, crewNames, easeBack, easeOut, fade, mix, part, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Frame, type Scene, type World } from "@ekonte/stage";
 import { at as rngAt, BLOCK, Level, planCourse, TILE, type Fight, type Hole, type Station, type Thing } from "./course.js";
 import { BAT, BOSS, burst, COIN, FIRE, GEM, HEART, HERO, HURT, JUMP, PAGE, PLANT, RUN, snap, sprite, STAR, WALKER, WING } from "./sprites.js";
 
@@ -526,6 +526,40 @@ function files(g: Brush, scene: Scene): void {
   onScreen(g, scene, () => hud(g, scene, level));
 }
 
+/** Height of one player's row, by how many there are and how wide the frame is. */
+const rowOf = ({ width, height }: Frame, count: number) => (width > height ? Math.min(82, Math.floor(268 / Math.ceil(count / (count > 3 ? 2 : 1)))) : 76);
+
+/** Where the panel with the players is: under the score, clear of the road and of the code. */
+function partyBox(frame: Frame, count: number): { box: Box; columns: number } {
+  const wide = frame.width > frame.height;
+  const columns = wide ? (count > 3 ? 2 : 1) : count === 4 ? 2 : Math.min(count, 3);
+  const rows = Math.ceil(count / columns);
+  const high = rows * rowOf(frame, count) + (rows - 1) * 10;
+  return { box: wide ? { x: 43, y: 156, w: 790, h: high } : { x: 31, y: 140, w: frame.width - 62, h: high }, columns };
+}
+
+/** Every subagent as a player of the party, with a portrait in its own color. */
+function party(g: Brush, scene: Scene, crew: Crew): void {
+  const { theme, frame, t } = scene;
+  const { colors } = theme;
+  const { box, columns } = partyBox(frame, crew.members.length);
+  const cells = crewCells({ ...box, x: box.x - (1 - crew.presence) * (box.w + 60) }, crew.members.length, columns, 10);
+  const face = 58;
+  const names = crewNames(crew.members.map(({ name }) => name), Math.floor(((cells[0] as Box).w - face - 22 * 2.6) / (22 * 0.6)));
+  for (const [index, member] of crew.members.entries()) {
+    const { x, y, w, h } = cells[index] as Box;
+    g.save();
+    g.globalAlpha *= clamp(member.presence);
+    block(g, member.color, x, y, w, h);
+    block(g, colors.panel, x + 4, y + 4, w - 8, h - 8);
+    block(g, mix(member.color, colors.panel, 0.55), x + 4, y + 4, face - 4, h - 8);
+    const hop = member.done < 1 && member.now ? Math.abs(Math.sin(t * 7 + index)) * 6 : 0;
+    sprite(g, theme, HERO.slice(0, 10), x + face / 2 + 2, y + h / 2 + 20 - hop, 3.6);
+    crewEntry(g, scene, crew, member, names[index] as string, { x: x + face - 4, y, w: w - face + 4, h });
+    g.restore();
+  }
+}
+
 /** A spring that throws the hero up. */
 function spring(g: Brush, scene: Scene, x: number, late: number): void {
   const { colors } = scene.theme;
@@ -576,8 +610,9 @@ function hero(g: Brush, agent: AgentState, scene: Scene): void {
       sprite(g, theme, pose, past.x, past.y, pixel, { tint: fade(rainbow[(back + Math.floor(t * 14)) % 4] as string, 0.5 - back * 0.055) });
     }
   } else if (agent.moving && !sunk) {
-    // A scarf that trails behind.
-    for (let part = 0; part < 6; part++) block(g, part % 2 ? mix(colors.bad, "#000000", 0.2) : colors.bad, agent.x - pixel * (5 + part * 1.7), agent.y - pixel * 6.4 + Math.sin(t * 16 - part * 0.9) * pixel * 0.35 * part + clamp(agent.vy / 900, -1, 1) * -part * 3, pixel * 1.9, pixel * 1.3);
+    // A scarf that trails behind, in the color that the party panel has for a helper.
+    const scarf = agent.color ?? colors.bad;
+    for (let part = 0; part < 6; part++) block(g, part % 2 ? mix(scarf, "#000000", 0.2) : scarf, agent.x - pixel * (5 + part * 1.7), agent.y - pixel * 6.4 + Math.sin(t * 16 - part * 0.9) * pixel * 0.35 * part + clamp(agent.vy / 900, -1, 1) * -part * 3, pixel * 1.9, pixel * 1.3);
   }
   const bounce = pose === HERO && !riding ? Math.abs(Math.sin(t * 6)) * 4 : 0;
   g.save();
@@ -611,7 +646,16 @@ export const level: World = {
   layout: (all) => all.map(() => ({ x: 0, y: 0, w: BLOCK, h: BLOCK })),
   box: (place) => place,
   course: planCourse,
-  board: ({ width, height }: Frame) => (width > height ? { x: 880, y: 44, w: width - 880 - 48, h: 580 } : { x: 36, y: 146, w: width - 72, h: 440 }),
+  board({ width, height }: Frame, inset: number) {
+    if (width > height) return { x: 880, y: 44, w: width - 880 - 48, h: 580 };
+    const y = Math.max(146, inset);
+    return { x: 36, y, w: width - 72, h: 586 - y };
+  },
+  // Beside the code there is room for it. A square frame has to share.
+  crew: {
+    room: (frame, count) => (frame.width > frame.height ? 0 : partyBox(frame, count).box.y + partyBox(frame, count).box.h + 12),
+    draw: party,
+  },
   zoom: { near: 1, far: 1 },
   backdrop,
   ground,
