@@ -1,8 +1,8 @@
-# Writing a scene pack
+# Writing a pack
 
-A pack is an npm package or a folder with scenes in it. A scene shows one kind of action, such as a failing test or an edit. Whatever a pack does not cover is played by the core pack, so one scene is a useful start.
+A pack is an npm package or a folder. It can bring animations, a world, or both. An animation shows one kind of action, such as a file being read. A world is the place the whole film happens in. Whatever a pack leaves out comes from the core pack, so one animation is a useful start.
 
-## A pack with one scene
+## A pack with one animation
 
 ```text
 my-pack/
@@ -14,95 +14,117 @@ my-pack/
 {
   "name": "my-pack",
   "type": "module",
-  "ekonte": { "entry": "index.js" }
+  "ekonte": {
+    "entry": "index.js",
+    "animations": { "run": ["shockwave"] }
+  }
 }
 ```
 
 ```js
-import { definePack, defineScene, letters, text, type } from "@ekonte/stage";
+import { defineAnimation, definePack, easeOut, fade, part, ring, terminal } from "@ekonte/stage";
 
-const verdict = defineScene({
-  id: "my-pack/verdict",
-  handles: "shell",
-  when: { ok: true },
-  level: "quiet",
-  seconds: { min: 1.5, ideal: 3, max: 8 },
-  build: (beat, { seconds }) => ({
-    panel: "dark",
-    html: `<div class="cmd">${letters(beat.data.command)}</div><div class="yes">Yes.</div>`,
-    timeline(tl, $) {
-      type(tl, $(".cmd .ch"), 0, seconds * 0.3);
-      tl.fromTo($(".yes"), { scale: 0 }, { scale: 1, duration: 0.3 }, seconds * 0.4);
-    },
-  }),
+const shockwave = defineAnimation({
+  id: "my-pack/shockwave",
+  handles: "run",
+  when: { ok: false },
+  draw(g, { p, out, data, agent, scene, theme }) {
+    const k = easeOut(part(p, 0.4, 1));
+    ring(g, agent, 700 * k, 20 * (1 - k), fade(theme.colors.bad, 1 - k));
+    terminal(g, scene, data.command, part(p, 0, 0.3), { alpha: 1 - out });
+  },
+  affect: ({ p }) => ({ shake: 20 * part(p, 0.4, 0.45) * (1 - part(p, 0.5, 1)) }),
 });
 
-export default definePack({
-  id: "my-pack",
-  name: "My pack",
-  scenes: [verdict],
-  sceneCss: `
-    .cmd { font: 500 38px/56px var(--font-code) }
-    .yes { font: 400 220px/1 var(--font-display); color: var(--good-on-dark) }
-  `,
-});
+export default definePack({ id: "my-pack", name: "My pack", animations: [shockwave] });
 ```
 
-Test it, then use it:
+Test it, then use it, on its own or next to others:
 
 ```sh
 ekonte pack test ./my-pack
 ekonte plan latest --pack ./my-pack
+ekonte plan latest --pack arcade --with ./my-pack
 ```
 
 The folder can be anywhere: Ekonte supplies `@ekonte/stage` when it bundles a pack. The package is not on npm yet, so for editor support, keep your pack in this repo's `packages` folder.
 
-## How a scene is chosen
+`ekonte.animations` in `package.json` lists your animations by action. Pack code never runs in Node, so this is how `ekonte animations` and `--animations` know them. The pack test reports a list that is out of date.
 
-A scene can play a beat when all of these hold:
+## What the stage does for you
 
-- `handles` is the beat's action: `open`, `prompt`, `read`, `search`, `edit`, `shell`, `net`, `agents`, or `payoff`.
-- `when` matches the beat's data, for example `{ ok: false }`.
-- `needs` is present in the data: `hunks`, `others`, `output`, `paths`, `keywords`, `hits`, or `status`.
-- The beat lasts at least `seconds.min`.
-- `level` is not above the beat's level. Hard sessions reach `rich`, easy ones stay `quiet`.
+The stage reads the storyboard and keeps track of everything that has a state: which files are there and how long they are, what the agents are doing, where the camera is, and how light it is. All of that goes on whether or not an animation plays. An animation only adds the moment on top: the beam, the sparks, the code.
 
-Level is a ceiling, so **give every action you care about a `quiet` scene**. Otherwise short sessions use the core pack for it. Among the scenes that fit, richer and more specific ones are likelier, and repeats are avoided. The choice depends only on the storyboard's seed.
+That is why animations work in every world. They ask where a file is instead of deciding it.
 
-The data of every action is described in [`storyboard.schema.json`](../packages/schema/json/storyboard.schema.json).
+## How an animation is chosen
+
+An animation can play a step when all of these hold:
+
+- `handles` is the step's action: `prompt`, `read`, `search`, `edit`, `run`, `web`, `commit`, `spawn`, or `end`.
+- `when` matches the step's data, for example `{ ok: false }`.
+- Every list named in `needs` has something in it, such as `lines` or `output`.
+- The step lasts at least `min` seconds.
+- `spotlight: true` is only for the film's turning point, and then goes first.
+
+Among those that fit, more specific ones are likelier and repeats are avoided. The choice depends only on the storyboard's seed. The data of every action is described in [`storyboard.schema.json`](../packages/schema/json/storyboard.schema.json).
 
 ## Drawing
 
-Every scene draws on the same 764 × 552 canvas. The stage scales it for each frame shape and keeps it clear of the buttons that apps put over a video.
+`draw(g, shot)` gets a canvas context and runs for every frame. All positions are screen pixels of a frame 1080 px high.
 
-- Escape everything that comes from a session with `text()`, or `letters()` if you want to type it out. Both also draw hidden text as bars, which is all abstract mode needs from you.
-- Keep code at 36 px or larger. `codeSize(lines)` returns the largest size that fits, as a CSS variable named `--code`.
-- Use `data-fit="40"` on an element with a fixed size to shrink its text to fit, down to 40 px.
-- Mark pure decoration with `data-layout-ignore`, so the tests do not report it.
-- Styles in `sceneCss` apply to your own scenes only. Styles in `css` apply to the whole film: use them for `.panel`, `.caption`, and your world.
+| In the shot | |
+| --- | --- |
+| `p` | Progress of the step, 0 to 1 |
+| `out` | 0 during the step, then up to 1 over the next third of a second. Fade out with it |
+| `data` | What happened: the command, the changed lines, the file names |
+| `visits` | The files of this step in order, each as `{ file, p }` with its own progress |
+| `file.view` | Where a file is on screen right now, as `x`, `y`, `w`, `h` |
+| `agent` | Position and speed of whoever does this |
+| `scene` | Everything else: all files, all agents, the camera, the light |
+| `theme`, `rng`, `frame` | Colors and fonts, seeded randomness, and the frame's size |
 
-## Motion
+A step lasts about a second, so get to the point: have it readable by `p` 0.4.
 
-`timeline(tl, $, around)` receives a GSAP timeline that starts when the beat starts, and `$` to find elements on the canvas. `around` gives you the canvas, its panel, and the whole cell. `type`, `roll`, and `shake` cover typing, counting, and impact.
+- Draw anything from the session with `tag`, `terminal`, `diff`, or `write`. They draw hidden text as bars, which is all abstract mode needs from you, and they stay inside the frame.
+- Add no words of your own. The transcript has enough.
+- Use `part(p, 0.2, 0.6)` for the progress of a part, with `easeOut`, `easeInOut`, `easeBack`, and `pulse`. `glow`, `ring`, and `arc` cover light, circles, and flight paths.
+- `affect` can shake the camera or darken the scene. `under: true` draws below the files.
 
-Animate in shares of `seconds`, because the director decides how long a beat lasts. Have everything a viewer must read in place by about 60% of it. If your timeline runs longer than the beat, it is sped up to fit.
+A frame must look the same no matter which frame was drawn before it, because frames are rendered in parallel and out of order. Compute everything from the shot and keep nothing between calls. Take randomness from `rng`, which restarts for every frame, so call it the same number of times whatever `p` is. `Math.random` and the clock throw an error, and the page blocks the network.
 
-A render has to come out the same every time:
+## Worlds
 
-- Take randomness from the `rng` you are given. `Math.random` and the clock throw an error.
-- Do not load anything from the network. The page blocks it.
-- Start from CSS or `fromTo`, not from `tl.set(…, 0)`, for anything that must be hidden before the beat starts.
+A world decides what a file looks like and where it stands.
 
-## Themes and worlds
+```js
+const world = {
+  layout: (files, { frame, rng }) => files.map((file) => ({ x, y, w, h })),
+  box: (place, lines, file) => ({ x, y, w, h }),
+  zoom: { near: 2, far: 0.3 },
+  backdrop(g, scene) {},
+  ground(g, scene) {},
+  files(g, scene) {},
+  agent(g, agent, scene) {},
+};
+```
 
-Use the theme's variables instead of fixed colors: `--paper`, `--ink`, `--light`, `--dark`, `--on-dark`, `--muted`, `--accent`, `--good`, `--bad`, their `-on-dark` versions, and `--font-display`, `--font-body`, `--font-code`. Your pack then works with every theme.
+- `layout` gives every file a place once, in units of your choosing. `file.group` tells which folder it is in.
+- `box` is the space a file takes at a number of lines. The camera and all animations go by it.
+- `ground` and `files` draw in your units, with the camera already applied. `backdrop` and `agent` draw in screen pixels.
+- Show the state each file has: `born`, `seen`, `heat`, `fresh`, and `bad`. Their meaning is documented in [`scene.ts`](../packages/stage/src/scene.ts).
+- `travel: "hop"` makes agents jump from file to file, and `hover` keeps them above.
 
-A pack can bring its own theme as JSON, named in `package.json` as `"ekonte": { "entry": "…", "theme": "theme.json" }`. Font files are npm paths, such as `@fontsource/archivo/files/archivo-latin-600-normal.woff2`, or paths inside the pack. See [`pack-arcade/theme.json`](../packages/pack-arcade/theme.json).
+[`pack-arcade/src/level.ts`](../packages/pack-arcade/src/level.ts) is a complete example.
 
-`world(film)` draws what surrounds the scenes: a `backdrop`, a camera `move` between beats, and a `timeline` for anything that spans the film. [`pack-blueprint/src/world.ts`](../packages/pack-blueprint/src/world.ts) uses all three.
+## Themes
+
+Use `scene.theme.colors` and `scene.scenery` instead of fixed colors, and your pack works with every theme. `scenery` moves from the theme's `start` to its `finish` over the film.
+
+A pack can bring its own theme as JSON, named in `package.json` as `"theme": "theme.json"` next to `entry`. Font files are npm paths, such as `@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2`, or paths inside the pack. See [`pack-arcade/theme.json`](../packages/pack-arcade/theme.json).
 
 ## Testing
 
-`ekonte pack test` plays invented sessions through your pack, with full data and with almost none, in all three frame shapes. It reports script errors, blocked requests, overflowing or unreadable text, and weak contrast, and it renders one film twice to check that both are the same. Errors fail the test; warnings are for you to judge.
+`ekonte pack test` plays invented sessions through your pack: one with every action and several agents, one with almost no data, and a tiny one that fails, in each frame shape. It reports script errors, blocked requests, and text that is too small or too pale, and it draws one film twice to check that both are the same.
 
-It cannot tell whether a scene looks good, and it skips everything marked `data-layout-ignore`. Watch a render too.
+It cannot tell whether an animation looks good. Watch a render too.

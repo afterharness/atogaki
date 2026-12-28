@@ -2,7 +2,9 @@
 
 Short-form content produced by your coding agents.
 
-An *ekonte* is the storyboard an animation director draws before anything is animated. This tool draws one from a finished coding agent session, then renders it as a 15 to 60 second vertical video, cut like a trailer. It keeps the failure, the fix, and the result, and drops everything in between.
+An *ekonte* is the storyboard an animation director draws before anything is animated. This tool draws one from a finished coding agent session, then renders it as a 10 to 60 second video.
+
+The video is one scene that changes as the transcript plays. It opens with the prompt. Then the repo itself is the set: files are buildings that light up when they are read and grow when they are edited, the agent flies between them, and a failing test takes the power out. There are no captions. Every word on screen is from the session: the prompt, commands, code, and file names.
 
 No model is needed, nothing is uploaded, and nothing is rendered until you have approved every word on screen.
 
@@ -21,7 +23,7 @@ ekonte                        # pick a recent session, review the text, get a vi
 Or step by step:
 
 ```sh
-ekonte plan latest            # writes a storyboard and prints the shot list
+ekonte plan latest            # writes a storyboard and prints its steps
 ekonte preview                # opens it in a browser and reloads on edits
 ekonte review                 # lists every string that will appear
 ekonte render                 # writes the video
@@ -31,14 +33,42 @@ ekonte render                 # writes the video
 
 | Option | Effect |
 | --- | --- |
-| `--cut teaser` / `standard` / `deep` | Length and pacing |
+| `--cut teaser` / `standard` / `deep` | Length |
 | `--commit <sha>` | Only the work behind one commit |
-| `--pack core` / `arcade` / `blueprint` | Scenes and look; also takes an npm package or a folder |
-| `--theme sheet` / `night` | Colors and type, with any pack |
-| `--size 9:16` / `1:1` / `16:9` | Frame shape |
+| `--size 16:9` / `1:1` | Frame shape |
 | `--out reel.gif` | A small GIF, for pull requests |
 
-The storyboard is plain JSON. Edit it by hand and run `ekonte validate`, or let your agent do it: `ekonte reel install claude-code` adds a `/reel` command that improves the wording and leaves the approval to you. It also works for `codex`, `opencode`, and `pi`.
+## Choose how it looks
+
+A pack brings a world and a set of animations for each kind of action.
+
+| `--pack` | World |
+| --- | --- |
+| `core` | A city. Folders are blocks, files are buildings, and the sun rises as the work gets done |
+| `arcade` | A platform game. Files are towers of bricks, and failing tests let bugs loose |
+| `blueprint` | A floor plan. Files are rooms, filled in line by line |
+
+Animations are chosen separately, and work in any world:
+
+```sh
+ekonte animations                                  # list them all, by action
+ekonte plan latest --with arcade                   # the city, with arcade animations joining in
+ekonte plan latest --animations core/scan,core/callout   # only this way to read, and this way to edit
+ekonte plan latest --animations '!core/quake'      # everything but this one
+ekonte plan latest --seed 7                        # a different mix
+```
+
+A list only limits the actions it mentions. A step with no animation left still changes the scene, just more quietly. `--theme dawn` or `night` changes the colors of any world.
+
+To keep a look, put it in `~/.ekonte/config.json`:
+
+```json
+{ "style": { "pack": "core", "with": ["arcade"], "animations": ["!core/quake"], "theme": "night" } }
+```
+
+## Edit the cut
+
+The storyboard is plain JSON. Edit it by hand and run `ekonte validate`, or let your agent do it: `ekonte reel install claude-code` adds a `/reel` command that picks the steps that matter and leaves the approval to you. It also works for `codex`, `opencode`, and `pi`.
 
 ## Which agents it reads
 
@@ -77,13 +107,13 @@ session file → capture + redact → session.jsonl → director → storyboard.
 | --- | --- |
 | `schema` | Session and storyboard formats, with JSON Schemas in `packages/schema/json` |
 | `adapters` | One reader per agent, plus redaction |
-| `director` | Scores a session, picks its beats, and sets the pace |
-| `stage` | Runs in the page: picks scenes and builds the timeline. Public API for packs |
-| `pack-core`, `pack-arcade`, `pack-blueprint` | Scenes |
+| `director` | Scores a session, picks its steps, and sets the pace |
+| `stage` | Runs in the page: tracks files, agents, and camera, and picks animations. Public API for packs |
+| `pack-core`, `pack-arcade`, `pack-blueprint` | Worlds and animations |
 | `render` | The only code that knows about HyperFrames |
 | `cli` | The `ekonte` command |
 
-To make your own look, read [Writing a scene pack](docs/packs.md). [`examples`](examples) holds storyboards made from the sessions that built this repo; try `ekonte render examples/redaction.json`.
+To make your own look, read [Writing a pack](docs/packs.md). [`examples`](examples) holds storyboards made from the sessions that built this repo; try `ekonte render examples/redaction.json`.
 
 ## Development
 
@@ -92,4 +122,4 @@ npm test                      # unit tests
 ekonte pack test core         # renders a pack in every size and checks it
 ```
 
-Videos are silent for now. They animate with [GSAP](https://gsap.com/standard-license), which is free to use but not open source: read its terms before you redistribute this project.
+Videos are silent for now. The timeline is driven by [GSAP](https://gsap.com/standard-license), which is free to use but not open source: read its terms before you redistribute this project.
