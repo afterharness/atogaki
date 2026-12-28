@@ -68,7 +68,8 @@ const WRAPPERS = /^(npx|bunx|sudo|time|exec|command|env|nice|nohup|(uv|poetry|pi
 
 /** Removes subshell parens, variable assignments, and runners like `npx`. */
 function unwrap(text: string): string {
-  let current = text.replace(/^[({\s]+/, "").replace(/[)}\s]+$/, "");
+  // A brace that closes a group stands alone; one at the end of a word belongs to it, as in `src/{a,b}`.
+  let current = text.replace(/^[({\s]+/, "").replace(/((^|\s)\}|[)\s])+$/, "");
   for (let previous = ""; previous !== current; ) {
     previous = current;
     current = current.replace(/^[A-Za-z_]\w*=("[^"]*"|'[^']*'|\S*)\s+/, "").replace(WRAPPERS, "");

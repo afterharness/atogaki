@@ -878,7 +878,7 @@
           "packages/pack-core/src/world.ts",
           "packages/pack-core/src/edit.ts",
           "packages/pack-core/package.json",
-          "packages/pack-arcade/{package.json,theme.json,src/index.ts,src/world.ts,src/sprites.ts",
+          "packages/pack-arcade/package.json",
           "packages/schema/src/event.ts"
         ],
         "total": 7

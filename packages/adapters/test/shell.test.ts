@@ -65,6 +65,8 @@ test("looking around becomes reads and searches", () => {
 test("braces are written out, and patterns are not taken for files", () => {
   const rows = refineShell(shell("cd app && cat src/{a,b}.ts src/*.md && cd lib && cat x.ts"), new Set());
   expect(rows.map((row) => row.kind === "read" && row.path)).toEqual(["app/src/a.ts", "app/src/b.ts", "app/lib/x.ts"]);
+  const last = refineShell(shell("cat lib/{c.ts,src/d.ts}"), new Set());
+  expect(last.map((row) => row.kind === "read" && row.path)).toEqual(["lib/c.ts", "lib/src/d.ts"]);
 });
 
 test.each(["sed -i '' 's/a/b/' x.ts", "cat a.ts > b.ts", "cat a.ts && npm test", "find . -delete"])(
