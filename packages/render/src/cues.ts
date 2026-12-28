@@ -1,5 +1,5 @@
 import { schedule, type Cue, type Sounds, type Step, type Storyboard } from "@ekonte/schema";
-import { clamp, createRng, lineWeight, pieces, type Rng } from "@ekonte/stage";
+import { brief, clamp, createRng, lineWeight, pieces, type Rng } from "@ekonte/stage";
 
 /** One sound at one moment. */
 export interface Hit {
@@ -31,10 +31,10 @@ function typing(text: string, from: number, size: number): Beat[] {
   });
 }
 
-/** The typing in a step: the same text that is on screen, at the same pace. */
-function textBeats(step: Step): Beat[] {
+/** The typing in a step: the same text that is on screen, at the same pace, and no more of an edit than `most` lines. */
+function textBeats(step: Step, most: number): Beat[] {
   if (step.action === "edit") {
-    const { lines } = step.data;
+    const lines = most > 8 ? step.data.lines : brief(step.data.lines).slice(0, most);
     const total = lines.reduce((sum, line) => sum + lineWeight(line), 0);
     let done = 0;
     return lines.flatMap((line): Beat[] => {
@@ -57,7 +57,7 @@ function beats(cue: Cue, step: Step, known: number): Beat[] {
     case undefined:
       return [{ k: 0, kind: "key", span: 1 }];
     case "text": {
-      const found = textBeats(step);
+      const found = textBeats(step, cue.lines);
       // The transcript has no text for this edit, but on screen there is still writing.
       return found.length === 0 && step.action === "edit" ? evenly(60) : found;
     }
@@ -112,7 +112,7 @@ export function hits(board: Storyboard, sounds: Sounds): Hit[] {
       let free = -1;
       let last: string | undefined;
       for (const { k, kind, span } of beats(cue, step, known.size)) {
-        const at = from + length * clamp(k);
+        const at = from + length * clamp(k + span * cue.into);
         const special = kind === "key" ? undefined : cue[kind];
         // The end of a line is always heard; the keys around it make room.
         if (at < free && kind !== "enter") continue;
@@ -120,7 +120,7 @@ export function hits(board: Storyboard, sounds: Sounds): Hit[] {
         if (kind === "enter" && special === undefined) continue;
         if (special === undefined) last = voice;
         const shift = cue.climb ? (cue.climb[found.length % cue.climb.length] as number) : 0;
-        found.push({ at, voice, gain: cue.gain, pan: cue.pan, shift, ...(cue.stretch ? { hold: length * span } : {}) });
+        found.push({ at, voice, gain: cue.gain, pan: cue.pan, shift, ...(cue.stretch ? { hold: length * span * (1 - cue.into) } : {}) });
         free = at + cue.every * rng.between(0.75, 1.7);
       }
       return found;

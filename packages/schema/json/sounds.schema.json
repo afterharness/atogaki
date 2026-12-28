@@ -318,6 +318,20 @@
                 "files"
               ]
             },
+            "lines": {
+              "default": 8,
+              "description": "Most lines of an edit's code that are on screen. Above 8, nothing is cropped, as for animations with `whole`",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            },
+            "into": {
+              "default": 0,
+              "description": "How far into each path, agent, or whatever it follows the voice starts",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
             "stretch": {
               "default": false,
               "description": "Hold the voice from `from` to `to`, or for as long as each path takes",

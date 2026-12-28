@@ -54,6 +54,8 @@ export const Cue = z.strictObject({
     .enum(["text", "paths", "also", "output", "agents", "files"])
     .optional()
     .describe("text: the typing of the prompt, command, query, or code. paths: each file visited. also: other files that change. output: each line. agents: each one that starts. files: every file so far"),
+  lines: z.number().int().min(1).max(48).default(8).describe("Most lines of an edit's code that are on screen. Above 8, nothing is cropped, as for animations with `whole`"),
+  into: share.default(0).describe("How far into each path, agent, or whatever it follows the voice starts"),
   stretch: z.boolean().default(false).describe("Hold the voice from `from` to `to`, or for as long as each path takes"),
   every: z.number().min(0.02).max(2).default(0.06).describe("Least seconds between two hits of this cue"),
   space: z.string().optional().describe("Voice for spaces in followed text"),
