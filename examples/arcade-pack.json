@@ -7,7 +7,7 @@
     "commit": "0c6b3b8"
   },
   "mode": "public",
-  "score": 36,
+  "score": 41,
   "tier": "build",
   "cut": "standard",
   "seed": 87147,
@@ -15,7 +15,7 @@
   "repo": [
     {
       "path": "packages/pack-core/src/signal.ts",
-      "lines": 375
+      "lines": 371
     },
     {
       "path": "packages/pack-arcade/src/scenes.ts",
@@ -23,23 +23,27 @@
     },
     {
       "path": "packages/stage/src/film.ts",
-      "lines": 359
+      "lines": 362
     },
     {
       "path": "packages/pack-blueprint/src/scenes.ts",
       "lines": 358
     },
     {
+      "path": "packages/cli/src/index.ts",
+      "lines": 342
+    },
+    {
       "path": "packages/adapters/src/opencode/index.ts",
       "lines": 302
     },
     {
-      "path": "packages/cli/src/index.ts",
-      "lines": 290
+      "path": "packages/adapters/src/shell.ts",
+      "lines": 280
     },
     {
       "path": "packages/adapters/src/claude-code/index.ts",
-      "lines": 270
+      "lines": 273
     },
     {
       "path": "packages/adapters/src/codex/index.ts",
@@ -47,15 +51,11 @@
     },
     {
       "path": "packages/pack-core/src/city.ts",
-      "lines": 252
+      "lines": 254
     },
     {
       "path": "packages/stage/src/draw.ts",
-      "lines": 236
-    },
-    {
-      "path": "packages/adapters/src/shell.ts",
-      "lines": 229
+      "lines": 245
     },
     {
       "path": "packages/director/src/candidates.ts",
@@ -67,55 +67,67 @@
     },
     {
       "path": "packages/director/src/direct.ts",
-      "lines": 190
+      "lines": 195
     },
     {
       "path": "packages/stage/src/scene.ts",
-      "lines": 189
+      "lines": 193
     },
     {
       "path": "packages/pack-core/src/change.ts",
-      "lines": 185
+      "lines": 181
     },
     {
       "path": "packages/pack-core/src/look.ts",
       "lines": 178
     },
     {
+      "path": "packages/render/src/engine.ts",
+      "lines": 177
+    },
+    {
+      "path": "packages/adapters/src/util.ts",
+      "lines": 176
+    },
+    {
       "path": "packages/schema/src/event.ts",
-      "lines": 164
+      "lines": 165
     },
     {
       "path": "packages/schema/src/storyboard.ts",
       "lines": 163
     },
     {
+      "path": "packages/cli/test/cli.test.ts",
+      "lines": 159
+    },
+    {
+      "path": "packages/render/src/samples.ts",
+      "lines": 158
+    },
+    {
       "path": "packages/adapters/src/pi/index.ts",
       "lines": 157
     },
     {
-      "path": "packages/render/src/samples.ts",
-      "lines": 155
-    },
-    {
-      "path": "packages/adapters/src/util.ts",
-      "lines": 152
+      "path": "packages/stage/src/play.ts",
+      "lines": 151
     },
     {
       "path": "packages/director/test/direct.test.ts.new",
       "lines": 150
     },
     {
-      "path": "packages/render/src/engine.ts",
-      "lines": 147
+      "path": "packages/director/src/text.ts",
+      "lines": 144
     },
     {
       "path": "packages/pack-core/src/edit.ts",
-      "lines": 143
+      "lines": 144
     },
     {
-      "path": "packages/stage/src/play.ts",
-      "lines": 139
+      "path": "packages/director/src/captions.ts",
+      "lines": 142
     },
     {
       "path": "packages/cli/src/policy.ts",
@@ -127,27 +139,23 @@
     },
     {
       "path": "packages/adapters/src/redact.ts",
-      "lines": 132
-    },
-    {
-      "path": "packages/director/src/captions.ts",
-      "lines": 132
+      "lines": 133
     },
     {
       "path": "packages/director/test/direct.test.ts",
-      "lines": 132
+      "lines": 131
     },
     {
       "path": "packages/pack-core/src/read.ts",
       "lines": 124
     },
     {
-      "path": "packages/director/src/text.ts",
-      "lines": 122
+      "path": "packages/render/src/pack.ts",
+      "lines": 111
     },
     {
-      "path": "packages/cli/test/cli.test.ts",
-      "lines": 115
+      "path": "packages/adapters/src/capture.ts",
+      "lines": 109
     },
     {
       "path": "packages/pack-core/src/search.ts",
@@ -158,7 +166,7 @@
       "lines": 108
     },
     {
-      "path": "packages/adapters/src/capture.ts",
+      "path": "packages/render/src/compose.ts",
       "lines": 105
     },
     {
@@ -170,24 +178,16 @@
       "lines": 102
     },
     {
+      "path": "packages/cli/src/store.ts",
+      "lines": 100
+    },
+    {
       "path": "packages/director/src/abstract.ts",
       "lines": 95
     },
     {
       "path": "packages/render/src/check-pack.ts",
       "lines": 95
-    },
-    {
-      "path": "README.md",
-      "lines": 95
-    },
-    {
-      "path": "packages/adapters/test/redact.test.ts",
-      "lines": 93
-    },
-    {
-      "path": "packages/render/src/compose.ts",
-      "lines": 91
     },
     {
       "path": "packages/pack-blueprint/src/index.ts",
@@ -213,7 +213,7 @@
       "id": "s2",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.76,
+      "seconds": 4.49,
       "data": {
         "path": "packages/pack-arcade/src/level.ts",
         "added": 179,
@@ -222,15 +222,15 @@
         "lines": [
           {
             "op": "+",
-            "text": "const rows = (lines: number) => (lines <= 0 ? 0 : c…"
+            "text": "const rows = (lines: number) => (lines <= 0 ? 0 : clamp(Math.sqrt(lines) * 1.05, 1, 25));"
           },
           {
             "op": "+",
-            "text": "const height = (lines: number) => rows(lines) * BRI…"
+            "text": "const height = (lines: number) => rows(lines) * BRICK;"
           },
           {
             "op": "+",
-            "text": "const across = (count: number, wide: boolean) => (w…"
+            "text": "const across = (count: number, wide: boolean) => (wide ? Math.max(12, Math.ceil(Math.sqrt(count * 5.2))) : Math.max(7, Math.ceil(Math.sqrt(count * 1.9))));"
           },
           {
             "op": "+",
@@ -242,7 +242,7 @@
           },
           {
             "op": "+",
-            "text": "function layout(files: FileInfo[], wide: boolean): …"
+            "text": "function layout(files: FileInfo[], wide: boolean): Box[] {"
           },
           {
             "op": "+",
@@ -250,7 +250,71 @@
           },
           {
             "op": "+",
-            "text": "  const line = [...files].sort((a, b) => a.group - …"
+            "text": "  const line = [...files].sort((a, b) => a.group - b.group || a.index - b.index);"
+          },
+          {
+            "op": "+",
+            "text": "  const most = across(files.length, wide);"
+          },
+          {
+            "op": "+",
+            "text": "  const floors: FileInfo[][] = [];"
+          },
+          {
+            "op": "+",
+            "text": "  for (const file of line) {"
+          },
+          {
+            "op": "+",
+            "text": "    if (!floors.at(-1) || (floors.at(-1) as FileInfo[]).length >= most) floors.push([]);"
+          },
+          {
+            "op": "+",
+            "text": "    (floors.at(-1) as FileInfo[]).push(file);"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "  for (const [story, members] of floors.entries()) {"
+          },
+          {
+            "op": "+",
+            "text": "    let x = 0;"
+          },
+          {
+            "op": "+",
+            "text": "    for (const [index, file] of members.entries()) {"
+          },
+          {
+            "op": "+",
+            "text": "      if (index > 0) x += members[index - 1]?.group === file.group ? WIDE + GAP : WIDE + GAP * 5;"
+          },
+          {
+            "op": "+",
+            "text": "      places[file.index] = { x, y: story * STORY, w: WIDE, h: 0 };"
+          },
+          {
+            "op": "+",
+            "text": "    }"
+          },
+          {
+            "op": "+",
+            "text": "    for (const file of members) (places[file.index] as Box).x -= x / 2;"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "  return places;"
+          },
+          {
+            "op": "+",
+            "text": "}"
           }
         ]
       },
@@ -262,7 +326,7 @@
       "id": "s3",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.8,
+      "seconds": 4.26,
       "data": {
         "path": "packages/pack-arcade/src/moves.ts",
         "added": 367,
@@ -271,11 +335,11 @@
         "lines": [
           {
             "op": "+",
-            "text": "const snap = (value: number, grid = 6) => Math.roun…"
+            "text": "const snap = (value: number, grid = 6) => Math.round(value / grid) * grid;"
           },
           {
             "op": "+",
-            "text": "function sign(g: Brush, scene: Scene, text: string,…"
+            "text": "function sign(g: Brush, scene: Scene, text: string, x: number, y: number, size: number, color: string, align: \"left\" | \"center\" = \"center\"): void {"
           },
           {
             "op": "+",
@@ -283,11 +347,11 @@
           },
           {
             "op": "+",
-            "text": "  write(g, scene, text, x + size / 10, y + size / 1…"
+            "text": "  write(g, scene, text, x + size / 10, y + size / 10, { size, color: scene.theme.colors.panel, align, font, weight: 500 });"
           },
           {
             "op": "+",
-            "text": "  write(g, scene, text, x, y, { size, color, align,…"
+            "text": "  write(g, scene, text, x, y, { size, color, align, font, weight: 500 });"
           },
           {
             "op": "+",
@@ -295,11 +359,39 @@
           },
           {
             "op": "+",
-            "text": "function burst(g: Brush, rng: Shot[\"rng\"], x: numbe…"
+            "text": "function burst(g: Brush, rng: Shot[\"rng\"], x: number, y: number, k: number, colors: string[], count = 18, reach = 220): void {"
           },
           {
             "op": "+",
             "text": "  for (let index = 0; index < count; index++) {"
+          },
+          {
+            "op": "+",
+            "text": "    const [angle, far, size, color] = [rng.between(0, Math.PI * 2), rng.between(0.35, 1) * reach, rng.pick([8, 12, 16]), rng.pick(colors)];"
+          },
+          {
+            "op": "+",
+            "text": "    if (k <= 0 || k >= 1) continue;"
+          },
+          {
+            "op": "+",
+            "text": "    const away = easeOut(k) * far;"
+          },
+          {
+            "op": "+",
+            "text": "    g.fillStyle = fade(color, 1 - k * k);"
+          },
+          {
+            "op": "+",
+            "text": "    g.fillRect(snap(x + Math.cos(angle) * away), snap(y + Math.sin(angle) * away + 160 * k * k), size, size);"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "}"
           }
         ]
       },
@@ -311,55 +403,7 @@
       "id": "s4",
       "action": "edit",
       "agent": "main",
-      "seconds": 1.78,
-      "data": {
-        "path": "packages/pack-arcade/src/index.ts",
-        "added": 18,
-        "removed": 0,
-        "lines": [
-          {
-            "op": "+",
-            "text": "export default definePack({"
-          },
-          {
-            "op": "+",
-            "text": "  id: \"arcade\","
-          },
-          {
-            "op": "+",
-            "text": "  name: \"Arcade\","
-          },
-          {
-            "op": "+",
-            "text": "  world: level,"
-          },
-          {
-            "op": "+",
-            "text": "  animations: ["
-          },
-          {
-            "op": "+",
-            "text": "    moves.quest,"
-          },
-          {
-            "op": "+",
-            "text": "    moves.coin, moves.chest,"
-          },
-          {
-            "op": "+",
-            "text": "    moves.scout,"
-          }
-        ]
-      },
-      "from": [
-        "toolu_011U4mFvnPN3tv9VgEJL6PVU.w3"
-      ]
-    },
-    {
-      "id": "s5",
-      "action": "edit",
-      "agent": "main",
-      "seconds": 2.8,
+      "seconds": 5,
       "data": {
         "path": "packages/pack-blueprint/src/plan.ts",
         "added": 186,
@@ -368,19 +412,19 @@
         "lines": [
           {
             "op": "+",
-            "text": "const weight = (file: FileInfo) => 4 + Math.sqrt(Ma…"
+            "text": "const weight = (file: FileInfo) => 4 + Math.sqrt(Math.max(file.before, file.after));"
           },
           {
             "op": "+",
-            "text": "function divide<T>(items: { item: T; weight: number…"
+            "text": "function divide<T>(items: { item: T; weight: number }[], box: Box, gap: number): { item: T; box: Box }[] {"
           },
           {
             "op": "+",
-            "text": "  if (items.length <= 1) return items.map(({ item }…"
+            "text": "  if (items.length <= 1) return items.map(({ item }) => ({ item, box }));"
           },
           {
             "op": "+",
-            "text": "  const total = items.reduce((sum, item) => sum + i…"
+            "text": "  const total = items.reduce((sum, item) => sum + item.weight, 0);"
           },
           {
             "op": "+",
@@ -388,27 +432,116 @@
           },
           {
             "op": "+",
-            "text": "  do sum += (items[at++] as { weight: number }).wei…"
+            "text": "  do sum += (items[at++] as { weight: number }).weight;"
           },
           {
             "op": "+",
-            "text": "  while (at < items.length - 1 && sum + (items[at] …"
+            "text": "  while (at < items.length - 1 && sum + (items[at] as { weight: number }).weight / 2 < total / 2);"
           },
           {
             "op": "+",
             "text": "  const share = sum / total;"
+          },
+          {
+            "op": "+",
+            "text": "  const wide = box.w > box.h * 1.15;"
+          },
+          {
+            "op": "+",
+            "text": "  const first = wide ? { ...box, w: (box.w - gap) * share } : { ...box, h: (box.h - gap) * share };"
+          },
+          {
+            "op": "+",
+            "text": "  const second = wide ? { ...box, x: box.x + first.w + gap, w: box.w - gap - first.w } : { ...box, y: box.y + first.h + gap, h: box.h - gap - first.h };"
+          },
+          {
+            "op": "+",
+            "text": "  return [...divide(items.slice(0, at), first, gap), ...divide(items.slice(at), second, gap)];"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "function layout(files: FileInfo[], sheet: Box): Box[] {"
+          },
+          {
+            "op": "+",
+            "text": "  const wings = [...Map.groupBy(files, (file) => file.group).values()]"
+          },
+          {
+            "op": "+",
+            "text": "    .map((members) => ({ item: members, weight: members.reduce((sum, file) => sum + weight(file), 6) }))"
+          },
+          {
+            "op": "+",
+            "text": "    .sort((a, b) => b.weight - a.weight);"
+          },
+          {
+            "op": "+",
+            "text": "  const places: Box[] = [];"
+          },
+          {
+            "op": "+",
+            "text": "  for (const { item, box } of divide(wings, sheet, 22)) {"
+          },
+          {
+            "op": "+",
+            "text": "    const inside = { ...box, y: box.y + HEAD, h: box.h - HEAD };"
+          },
+          {
+            "op": "+",
+            "text": "    const rooms = item.map((file) => ({ item: file, weight: weight(file) })).sort((a, b) => b.weight - a.weight);"
+          },
+          {
+            "op": "+",
+            "text": "    for (const { item: file, box: room } of divide(rooms, inside, 7)) places[file.index] = room;"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "  return places;"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "const noise = (a: number, b: number) => ((Math.imul(a * 7919 + 13, b * 104729 + 7) >>> 0) % 1000) / 1000;"
           }
         ]
       },
+      "also": [
+        {
+          "path": "packages/pack-arcade/src/index.ts",
+          "added": 18,
+          "removed": 0
+        },
+        {
+          "path": "packages/pack-arcade/package.json",
+          "added": 12,
+          "removed": 1
+        },
+        {
+          "path": "packages/pack-arcade/src/old.ts",
+          "added": 2,
+          "removed": 2
+        }
+      ],
       "from": [
         "toolu_01S4j1RWY8H72DgVwuQ26Hxx.w1"
       ]
     },
     {
-      "id": "s6",
+      "id": "s5",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.22,
+      "seconds": 5,
       "data": {
         "path": "packages/pack-blueprint/src/marks.ts",
         "added": 463,
@@ -417,7 +550,7 @@
         "lines": [
           {
             "op": "+",
-            "text": "function pen(g: Brush, length: number, p: number, w…"
+            "text": "function pen(g: Brush, length: number, p: number, width: number, color: string): void {"
           },
           {
             "op": "+",
@@ -446,6 +579,118 @@
           {
             "op": "+",
             "text": "  g.stroke();"
+          },
+          {
+            "op": "+",
+            "text": "  g.setLineDash([]);"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "const summary = (path: string, { added, removed }: { added: number; removed: number }) => `${shortName(path)}  +${added}${removed ? ` −${removed}` : \"\"}`;"
+          },
+          {
+            "op": "+",
+            "text": "function label(g: Brush, scene: Shot[\"scene\"], text: string, view: Box, alpha: number): void {"
+          },
+          {
+            "op": "+",
+            "text": "  if (alpha > 0) tag(g, scene, text, { x: middle(view).x, y: view.y + view.h + 10 }, { size: 24, anchor: \"top\", alpha });"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "function dimension(g: Brush, a: Point, b: Point, k: number, color: string): void {"
+          },
+          {
+            "op": "+",
+            "text": "  if (k <= 0) return;"
+          },
+          {
+            "op": "+",
+            "text": "  const at = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };"
+          },
+          {
+            "op": "+",
+            "text": "  const [dx, dy] = [(b.x - a.x) / 2, (b.y - a.y) / 2];"
+          },
+          {
+            "op": "+",
+            "text": "  const length = Math.hypot(dx, dy) || 1;"
+          },
+          {
+            "op": "+",
+            "text": "  const [ux, uy] = [dx / length, dy / length];"
+          },
+          {
+            "op": "+",
+            "text": "  g.beginPath();"
+          },
+          {
+            "op": "+",
+            "text": "  for (const way of [-1, 1]) {"
+          },
+          {
+            "op": "+",
+            "text": "    const end = { x: at.x + dx * k * way, y: at.y + dy * k * way };"
+          },
+          {
+            "op": "+",
+            "text": "    g.moveTo(at.x, at.y);"
+          },
+          {
+            "op": "+",
+            "text": "    g.lineTo(end.x, end.y);"
+          },
+          {
+            "op": "+",
+            "text": "    for (const side of [-1, 1]) {"
+          },
+          {
+            "op": "+",
+            "text": "      g.moveTo(end.x, end.y);"
+          },
+          {
+            "op": "+",
+            "text": "      g.lineTo(end.x - ux * way * 14 + uy * side * 8, end.y - uy * way * 14 + ux * side * 8);"
+          },
+          {
+            "op": "+",
+            "text": "    }"
+          },
+          {
+            "op": "+",
+            "text": "    g.moveTo(end.x + uy * 14, end.y - ux * 14);"
+          },
+          {
+            "op": "+",
+            "text": "    g.lineTo(end.x - uy * 14, end.y + ux * 14);"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "  g.lineWidth = 3;"
+          },
+          {
+            "op": "+",
+            "text": "  g.strokeStyle = color;"
+          },
+          {
+            "op": "+",
+            "text": "  g.stroke();"
+          },
+          {
+            "op": "+",
+            "text": "}"
           }
         ]
       },
@@ -454,113 +699,49 @@
       ]
     },
     {
-      "id": "s7",
-      "action": "edit",
-      "agent": "main",
-      "seconds": 1.82,
-      "data": {
-        "path": "packages/pack-blueprint/src/index.ts",
-        "added": 18,
-        "removed": 0,
-        "created": true,
-        "lines": [
-          {
-            "op": "+",
-            "text": "export default definePack({"
-          },
-          {
-            "op": "+",
-            "text": "  id: \"blueprint\","
-          },
-          {
-            "op": "+",
-            "text": "  name: \"Blueprint\","
-          },
-          {
-            "op": "+",
-            "text": "  world: plan,"
-          },
-          {
-            "op": "+",
-            "text": "  animations: ["
-          },
-          {
-            "op": "+",
-            "text": "    marks.brief,"
-          },
-          {
-            "op": "+",
-            "text": "    marks.measure, marks.lens,"
-          },
-          {
-            "op": "+",
-            "text": "    marks.sweep,"
-          }
-        ]
-      },
-      "from": [
-        "toolu_01S4j1RWY8H72DgVwuQ26Hxx.w3"
-      ]
-    },
-    {
-      "id": "s8",
-      "action": "run",
-      "agent": "main",
-      "seconds": 0.85,
-      "data": {
-        "command": "tsc -b",
-        "class": "build",
-        "ok": true,
-        "exit": 0,
-        "output": []
-      },
-      "from": [
-        "toolu_01S4j1RWY8H72DgVwuQ26Hxx"
-      ]
-    },
-    {
-      "id": "s9",
-      "action": "run",
-      "agent": "main",
-      "seconds": 0.85,
-      "data": {
-        "command": "vitest run",
-        "class": "test",
-        "ok": false,
-        "exit": null,
-        "output": []
-      },
-      "from": [
-        "toolu_017iWok6uuq6xppUSqqvUC6h"
-      ]
-    },
-    {
-      "id": "s10",
-      "action": "run",
-      "agent": "main",
-      "seconds": 0.85,
-      "data": {
-        "command": "tsc -b",
-        "class": "build",
-        "ok": false,
-        "exit": null,
-        "output": []
-      },
-      "from": [
-        "toolu_01Y6vYyUDf6TpTwsL3E8xd2b"
-      ]
-    },
-    {
-      "id": "s11",
+      "id": "s6",
       "action": "end",
       "agent": "main",
       "seconds": 2.6,
       "data": {
         "ok": true,
-        "files": 6,
-        "added": 1231,
-        "removed": 0
-      }
+        "files": 11,
+        "added": 1268,
+        "removed": 7
+      },
+      "also": [
+        {
+          "path": "packages/pack-blueprint/src/index.ts",
+          "added": 18,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/pack-blueprint/package.json",
+          "added": 12,
+          "removed": 1
+        },
+        {
+          "path": "packages/stage/src/film.ts",
+          "added": 8,
+          "removed": 0
+        },
+        {
+          "path": "packages/pack-blueprint/src/plan.ts",
+          "added": 1,
+          "removed": 1
+        },
+        {
+          "path": "packages/cli/src/index.ts",
+          "added": 1,
+          "removed": 1
+        },
+        {
+          "path": "packages/pack-arcade/src/moves.ts",
+          "added": 1,
+          "removed": 1
+        }
+      ]
     }
   ]
 }

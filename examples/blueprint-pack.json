@@ -7,35 +7,35 @@
     "commit": "d423cab"
   },
   "mode": "public",
-  "score": 57,
+  "score": 62,
   "tier": "saga",
   "cut": "standard",
   "seed": 19173,
   "pack": "blueprint",
   "repo": [
     {
+      "path": "packages/cli/src/index.ts",
+      "lines": 319
+    },
+    {
       "path": "packages/adapters/src/opencode/index.ts",
       "lines": 302
     },
     {
-      "path": "packages/cli/src/index.ts",
-      "lines": 290
-    },
-    {
       "path": "packages/adapters/src/claude-code/index.ts",
-      "lines": 270
+      "lines": 273
     },
     {
       "path": "packages/director/src/direct.ts",
-      "lines": 264
+      "lines": 270
+    },
+    {
+      "path": "packages/adapters/src/shell.ts",
+      "lines": 265
     },
     {
       "path": "packages/adapters/src/codex/index.ts",
       "lines": 256
-    },
-    {
-      "path": "packages/adapters/src/shell.ts",
-      "lines": 229
     },
     {
       "path": "packages/director/src/candidates.ts",
@@ -43,31 +43,39 @@
     },
     {
       "path": "packages/stage/src/play.ts",
-      "lines": 187
+      "lines": 191
+    },
+    {
+      "path": "packages/render/src/engine.ts",
+      "lines": 180
+    },
+    {
+      "path": "packages/adapters/src/util.ts",
+      "lines": 176
+    },
+    {
+      "path": "packages/schema/src/storyboard.ts",
+      "lines": 166
     },
     {
       "path": "packages/schema/src/event.ts",
       "lines": 164
     },
     {
-      "path": "packages/schema/src/storyboard.ts",
-      "lines": 161
-    },
-    {
       "path": "packages/adapters/src/pi/index.ts",
       "lines": 157
     },
     {
-      "path": "packages/adapters/src/util.ts",
-      "lines": 152
-    },
-    {
-      "path": "packages/render/src/engine.ts",
-      "lines": 147
+      "path": "packages/director/src/text.ts",
+      "lines": 146
     },
     {
       "path": "packages/pack-core/src/edit.ts",
-      "lines": 143
+      "lines": 144
+    },
+    {
+      "path": "packages/director/src/captions.ts",
+      "lines": 142
     },
     {
       "path": "packages/cli/src/policy.ts",
@@ -79,23 +87,15 @@
     },
     {
       "path": "packages/adapters/src/redact.ts",
-      "lines": 132
-    },
-    {
-      "path": "packages/director/src/captions.ts",
-      "lines": 132
+      "lines": 133
     },
     {
       "path": "packages/director/test/direct.test.ts",
-      "lines": 132
+      "lines": 129
     },
     {
       "path": "packages/pack-core/src/read.ts",
       "lines": 124
-    },
-    {
-      "path": "packages/director/src/text.ts",
-      "lines": 122
     },
     {
       "path": "packages/cli/test/cli.test.ts",
@@ -107,7 +107,7 @@
     },
     {
       "path": "packages/adapters/src/capture.ts",
-      "lines": 105
+      "lines": 108
     },
     {
       "path": "packages/pack-core/src/prompt.ts",
@@ -122,6 +122,10 @@
       "lines": 100
     },
     {
+      "path": "packages/cli/src/store.ts",
+      "lines": 100
+    },
+    {
       "path": "packages/stage/src/scene.ts",
       "lines": 99
     },
@@ -130,16 +134,16 @@
       "lines": 95
     },
     {
+      "path": "packages/render/src/compose.ts",
+      "lines": 94
+    },
+    {
       "path": "packages/adapters/test/redact.test.ts",
       "lines": 93
     },
     {
-      "path": "packages/render/src/compose.ts",
-      "lines": 91
-    },
-    {
-      "path": "packages/cli/src/store.ts",
-      "lines": 91
+      "path": "packages/director/src/abstract.ts",
+      "lines": 88
     },
     {
       "path": "packages/pack-core/src/agents.ts",
@@ -150,24 +154,24 @@
       "lines": 87
     },
     {
-      "path": "packages/director/src/abstract.ts",
-      "lines": 86
-    },
-    {
-      "path": "packages/director/test/score.test.ts",
-      "lines": 85
-    },
-    {
       "path": "packages/director/src/score.ts",
       "lines": 84
     },
     {
+      "path": "packages/director/test/score.test.ts",
+      "lines": 84
+    },
+    {
       "path": "packages/adapters/test/shell.test.ts",
-      "lines": 81
+      "lines": 82
     },
     {
       "path": "packages/stage/test/select.test.ts",
       "lines": 81
+    },
+    {
+      "path": "packages/render/src/samples.ts",
+      "lines": 75
     },
     {
       "path": "packages/director/test/helpers.ts",
@@ -178,16 +182,32 @@
       "lines": 72
     },
     {
-      "path": "packages/render/src/samples.ts",
-      "lines": 72
-    },
-    {
       "path": "packages/cli/src/sessions.ts",
       "lines": 72
     },
     {
       "path": "proof/index.html",
       "lines": 70
+    },
+    {
+      "path": "packages/pack-core/src/shared.ts",
+      "lines": 64
+    },
+    {
+      "path": "packages/pack-core/src/world.ts",
+      "lines": 64
+    },
+    {
+      "path": "packages/pack-core/src/index.ts",
+      "lines": 46
+    },
+    {
+      "path": "packages/stage/src/rng.ts",
+      "lines": 22
+    },
+    {
+      "path": "tsconfig.json",
+      "lines": 12
     }
   ],
   "steps": [
@@ -205,7 +225,7 @@
       "id": "s2",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.48,
+      "seconds": 4.57,
       "data": {
         "path": "packages/pack-arcade/src/sprites.ts",
         "added": 64,
@@ -214,11 +234,11 @@
         "lines": [
           {
             "op": "+",
-            "text": "export function sprite(rows: string[], width: numbe…"
+            "text": "export function sprite(rows: string[], width: number, className = \"\"): string {"
           },
           {
             "op": "+",
-            "text": "  const columns = Math.max(...rows.map((row) => row…"
+            "text": "  const columns = Math.max(...rows.map((row) => row.length));"
           },
           {
             "op": "+",
@@ -226,7 +246,7 @@
           },
           {
             "op": "+",
-            "text": "    [...row].flatMap((ink, x) => (INKS[ink] ? [`<re…"
+            "text": "    [...row].flatMap((ink, x) => (INKS[ink] ? [`<rect x=\"${x}\" y=\"${y}\" width=\"1.02\" height=\"1.02\" fill=\"${INKS[ink]}\"/>`] : [])),"
           },
           {
             "op": "+",
@@ -234,7 +254,7 @@
           },
           {
             "op": "+",
-            "text": "  return `<svg class=\"sprite ${className}\" viewBox=…"
+            "text": "  return `<svg class=\"sprite ${className}\" viewBox=\"0 0 ${columns} ${rows.length}\" width=\"${width}\" height=\"${(width * rows.length) / columns}\" shape-rendering=\"crispEdges\" data-layout-ignore>${pixels.join(\"\")}</svg>`;"
           },
           {
             "op": "+",
@@ -243,6 +263,118 @@
           {
             "op": "+",
             "text": "export const HERO = ["
+          },
+          {
+            "op": "+",
+            "text": "  \"...yy....\","
+          },
+          {
+            "op": "+",
+            "text": "  \"...yy....\","
+          },
+          {
+            "op": "+",
+            "text": "  \".wwwwwww.\","
+          },
+          {
+            "op": "+",
+            "text": "  \".wkkkkkw.\","
+          },
+          {
+            "op": "+",
+            "text": "  \".wkgkgkw.\","
+          },
+          {
+            "op": "+",
+            "text": "  \".wkkkkkw.\","
+          },
+          {
+            "op": "+",
+            "text": "  \".wwwwwww.\","
+          },
+          {
+            "op": "+",
+            "text": "  \"..yyyyy..\","
+          },
+          {
+            "op": "+",
+            "text": "  \".yyyyyyy.\","
+          },
+          {
+            "op": "+",
+            "text": "  \".y.yyy.y.\","
+          },
+          {
+            "op": "+",
+            "text": "  \"...y.y...\","
+          },
+          {
+            "op": "+",
+            "text": "  \"..ww.ww..\","
+          },
+          {
+            "op": "+",
+            "text": "];"
+          },
+          {
+            "op": "+",
+            "text": "export const BOSS = ["
+          },
+          {
+            "op": "+",
+            "text": "  \"..r.......r..\","
+          },
+          {
+            "op": "+",
+            "text": "  \"...r.....r...\","
+          },
+          {
+            "op": "+",
+            "text": "  \"..rrrrrrrrr..\","
+          },
+          {
+            "op": "+",
+            "text": "  \".rrwwrrrwwrr.\","
+          },
+          {
+            "op": "+",
+            "text": "  \"rrrwkrrrkwrrr\","
+          },
+          {
+            "op": "+",
+            "text": "  \"rrrrrrrrrrrrr\","
+          },
+          {
+            "op": "+",
+            "text": "  \"r.rrkkkkkrr.r\","
+          },
+          {
+            "op": "+",
+            "text": "  \"r.rkwkwkwkr.r\","
+          },
+          {
+            "op": "+",
+            "text": "  \"..rrkkkkkrr..\","
+          },
+          {
+            "op": "+",
+            "text": "  \".rr..rrr..rr.\","
+          },
+          {
+            "op": "+",
+            "text": "  \"rr..rr.rr..rr\","
+          },
+          {
+            "op": "+",
+            "text": "];"
+          },
+          {
+            "op": "+",
+            "text": "export const COIN = [\"..yyyy..\", \".yywwyy.\", \"yywyyyyy\", \"yywyyyyy\", \"yywyyyyy\", \"yywyyyyy\", \".yyyyyy.\", \"..yyyy..\"];"
+          },
+          {
+            "op": "+",
+            "text": "export const HEART = [\".rr.rr.\", \"rrrrrrr\", \"rrrrrrr\", \".rrrrr.\", \"..rrr..\", \"...r...\"];"
           }
         ]
       },
@@ -254,7 +386,7 @@
       "id": "s3",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.61,
+      "seconds": 5,
       "data": {
         "path": "packages/pack-arcade/src/world.ts",
         "added": 53,
@@ -263,15 +395,15 @@
         "lines": [
           {
             "op": "+",
-            "text": "const worth = (seconds: number, spotlight: boolean)…"
+            "text": "const worth = (seconds: number, spotlight: boolean) => Math.round(seconds * 40) * 10 * (spotlight ? 5 : 1);"
           },
           {
             "op": "+",
-            "text": "export function cabinetWorld({ frame, rng, beats }:…"
+            "text": "export function cabinetWorld({ frame, rng, beats }: FilmContext): World {"
           },
           {
             "op": "+",
-            "text": "  const stars = Array.from({ length: 60 }, () => ({…"
+            "text": "  const stars = Array.from({ length: 60 }, () => ({ x: rng.between(0, frame.width), y: rng.between(0, frame.height), size: rng.pick([6, 6, 6, 10]) }));"
           },
           {
             "op": "+",
@@ -279,7 +411,7 @@
           },
           {
             "op": "+",
-            "text": "    backdrop: each(stars, (star) => `<i class=\"star…"
+            "text": "    backdrop: each(stars, (star) => `<i class=\"star\" style=\"left:${Math.round(star.x)}px;top:${Math.round(star.y)}px;width:${star.size}px;height:${star.size}px\"></i>`),"
           },
           {
             "op": "+",
@@ -287,11 +419,123 @@
           },
           {
             "op": "+",
-            "text": "      tl.to(camera, { x: -frame.step.x * index, y: …"
+            "text": "      tl.to(camera, { x: -frame.step.x * index, y: -frame.step.y * index, duration: 0.5, ease: \"steps(8)\" }, at - 0.25);"
           },
           {
             "op": "+",
             "text": "    },"
+          },
+          {
+            "op": "+",
+            "text": "    timeline(tl, $) {"
+          },
+          {
+            "op": "+",
+            "text": "      const lights = $(\".star\");"
+          },
+          {
+            "op": "+",
+            "text": "      for (const [index, light] of lights.entries()) {"
+          },
+          {
+            "op": "+",
+            "text": "        tl.fromTo(light, { opacity: 0.2 }, { opacity: 0.9, duration: 0.01, repeat: Math.ceil((beats.at(-1)?.start ?? 0) / 1.2), repeatDelay: 0.6, yoyo: true }, (index % 7) * 0.17);"
+          },
+          {
+            "op": "+",
+            "text": "      }"
+          },
+          {
+            "op": "+",
+            "text": "      let score = 0;"
+          },
+          {
+            "op": "+",
+            "text": "      let hearts = 3;"
+          },
+          {
+            "op": "+",
+            "text": "      for (const [index, { beat }] of beats.entries()) {"
+          },
+          {
+            "op": "+",
+            "text": "        const failed = beat.action === \"shell\" && !beat.data.ok;"
+          },
+          {
+            "op": "+",
+            "text": "        if (failed) hearts = Math.max(1, hearts - 1);"
+          },
+          {
+            "op": "+",
+            "text": "        const cell = $(`#beat-${index}`)[0];"
+          },
+          {
+            "op": "+",
+            "text": "        cell?.insertAdjacentHTML("
+          },
+          {
+            "op": "+",
+            "text": "          \"beforeend\","
+          },
+          {
+            "op": "+",
+            "text": "          `<div class=\"hud\" data-layout-ignore style=\"left:${frame.panel.x}px;width:${frame.panel.w}px;top:${frame.panel.y - 50}px\"><span>${String(score).padStart(6, \"0\")}</span><span>STAGE ${index + 1}</span><span class=\"hearts\">${each([0, 1, 2], (heart) => `<span class=\"${heart < hearts ? \"\" : \"spent\"}\">${sprite(HEART, 35)}</span>`)}</span></div>`,"
+          },
+          {
+            "op": "+",
+            "text": "        );"
+          },
+          {
+            "op": "+",
+            "text": "        score += worth(beat.seconds, beat.spotlight === true);"
+          },
+          {
+            "op": "+",
+            "text": "      }"
+          },
+          {
+            "op": "+",
+            "text": "    },"
+          },
+          {
+            "op": "+",
+            "text": "  };"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "export const WORLD_CSS = `"
+          },
+          {
+            "op": "+",
+            "text": ".panel{border:0;box-shadow:0 0 0 8px var(--ink),0 0 0 16px var(--paper),0 0 0 22px var(--accent)}"
+          },
+          {
+            "op": "+",
+            "text": ".panel::after{content:\"\";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 3px,transparent 3px 8px);pointer-events:none}"
+          },
+          {
+            "op": "+",
+            "text": ".caption{font-weight:700;font-size:58px;line-height:1.08;letter-spacing:-.05em}"
+          },
+          {
+            "op": "+",
+            "text": ".spotlight .caption{font-size:70px}"
+          },
+          {
+            "op": "+",
+            "text": ".star{position:absolute;background:var(--muted)}"
+          },
+          {
+            "op": "+",
+            "text": ".hud{position:absolute;display:flex;justify-content:space-between;font:400 30px/36px var(--font-display);color:var(--ink)}"
+          },
+          {
+            "op": "+",
+            "text": ".hud .hearts{display:flex;gap:8px}.hud .hearts .spent{opacity:.22}"
           }
         ]
       },
@@ -303,7 +547,7 @@
       "id": "s4",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.78,
+      "seconds": 5,
       "data": {
         "path": "packages/pack-arcade/src/scenes.ts",
         "added": 369,
@@ -312,15 +556,15 @@
         "lines": [
           {
             "op": "+",
-            "text": "const blink = (tl: Timeline, targets: HTMLElement[]…"
+            "text": "const blink = (tl: Timeline, targets: HTMLElement[], at: number, times = 3, every = 0.16) =>"
           },
           {
             "op": "+",
-            "text": "  tl.fromTo(targets, { opacity: 0 }, { opacity: 1, …"
+            "text": "  tl.fromTo(targets, { opacity: 0 }, { opacity: 1, duration: 0.01, repeat: (times - 1) * 2, repeatDelay: every / 2, yoyo: true }, at);"
           },
           {
             "op": "+",
-            "text": "function explode(tl: Timeline, bits: HTMLElement[],…"
+            "text": "function explode(tl: Timeline, bits: HTMLElement[], rng: Rng, at: number): void {"
           },
           {
             "op": "+",
@@ -341,6 +585,94 @@
           {
             "op": "+",
             "text": "    tl.set(bit, { opacity: 1 }, at);"
+          },
+          {
+            "op": "+",
+            "text": "    tl.fromTo(bit, { x: 0, y: 0 }, { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach, duration: 0.7, ease: \"steps(10)\" }, at);"
+          },
+          {
+            "op": "+",
+            "text": "    tl.to(bit, { opacity: 0, duration: 0.01 }, at + rng.between(0.4, 0.7));"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "export const title = defineScene<\"open\">({"
+          },
+          {
+            "op": "+",
+            "text": "  id: \"arcade/title\","
+          },
+          {
+            "op": "+",
+            "text": "  handles: \"open\","
+          },
+          {
+            "op": "+",
+            "text": "  level: \"quiet\","
+          },
+          {
+            "op": "+",
+            "text": "  seconds: { min: 1.5, ideal: 3, max: 5 },"
+          },
+          {
+            "op": "+",
+            "text": "  build: ({ data }, { seconds }) => ({"
+          },
+          {
+            "op": "+",
+            "text": "    panel: \"dark\","
+          },
+          {
+            "op": "+",
+            "text": "    html: `<div class=\"logo ${data.tone}\" data-fit=\"60\">${text(data.stamp)}</div>"
+          },
+          {
+            "op": "+",
+            "text": "      <div class=\"versus\" data-layout-ignore><div class=\"hero\">${sprite(HERO, 162)}</div><div class=\"foe\">${sprite(data.tone === \"bad\" ? BOSS : STAR, 208)}</div></div><div class=\"ground\" data-layout-ignore></div>`,"
+          },
+          {
+            "op": "+",
+            "text": "    timeline(tl, $, { panel }) {"
+          },
+          {
+            "op": "+",
+            "text": "      tl.fromTo($(\".logo\"), { y: -14 }, { y: 0, duration: 0.2, ease: \"steps(3)\" }, 0.05);"
+          },
+          {
+            "op": "+",
+            "text": "      const hops = Math.max(2, Math.floor(seconds / 0.7));"
+          },
+          {
+            "op": "+",
+            "text": "      tl.fromTo($(\".hero\"), { y: 0 }, { y: -46, duration: 0.18, ease: \"steps(4)\", repeat: hops * 2 - 1, yoyo: true, repeatDelay: 0.1 }, 0.2);"
+          },
+          {
+            "op": "+",
+            "text": "      tl.fromTo($(\".foe\"), { x: 0 }, { x: -60, duration: 0.3, ease: \"steps(4)\", repeat: hops - 1, yoyo: true, repeatDelay: 0.25 }, 0.3);"
+          },
+          {
+            "op": "+",
+            "text": "      if (data.tone === \"bad\") shake(tl, panel, 0.25, 16);"
+          },
+          {
+            "op": "+",
+            "text": "    },"
+          },
+          {
+            "op": "+",
+            "text": "  }),"
+          },
+          {
+            "op": "+",
+            "text": "});"
           }
         ]
       },
@@ -350,71 +682,6 @@
     },
     {
       "id": "s5",
-      "action": "edit",
-      "agent": "main",
-      "seconds": 2.2,
-      "data": {
-        "path": "packages/pack-arcade/src/index.ts",
-        "added": 16,
-        "removed": 0,
-        "created": true,
-        "lines": [
-          {
-            "op": "+",
-            "text": "export default definePack({"
-          },
-          {
-            "op": "+",
-            "text": "  id: \"arcade\","
-          },
-          {
-            "op": "+",
-            "text": "  name: \"Arcade\","
-          },
-          {
-            "op": "+",
-            "text": "  world: cabinetWorld,"
-          },
-          {
-            "op": "+",
-            "text": "  css: WORLD_CSS + scenes.SCENES_CSS,"
-          },
-          {
-            "op": "+",
-            "text": "  scenes: ["
-          },
-          {
-            "op": "+",
-            "text": "    scenes.title, scenes.quest, scenes.collect, sce…"
-          },
-          {
-            "op": "+",
-            "text": "    scenes.stack, scenes.wall, scenes.powerup,"
-          }
-        ]
-      },
-      "from": [
-        "toolu_012hLBcvemzGYmrFayfisBog.w4"
-      ]
-    },
-    {
-      "id": "s6",
-      "action": "run",
-      "agent": "main",
-      "seconds": 0.85,
-      "data": {
-        "command": "tsc -b",
-        "class": "build",
-        "ok": true,
-        "exit": 0,
-        "output": []
-      },
-      "from": [
-        "toolu_016rK9VZCbSR94EeTWa4shdY"
-      ]
-    },
-    {
-      "id": "s7",
       "action": "run",
       "agent": "main",
       "seconds": 0.85,
@@ -425,64 +692,58 @@
         "exit": null,
         "output": []
       },
+      "also": [
+        {
+          "path": "packages/pack-arcade/src/index.ts",
+          "added": 16,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/stage/src/play.ts",
+          "added": 10,
+          "removed": 5
+        },
+        {
+          "path": "packages/stage/src/scene.ts",
+          "added": 7,
+          "removed": 2
+        },
+        {
+          "path": "packages/stage/src/rng.ts",
+          "added": 7,
+          "removed": 0
+        },
+        {
+          "path": "packages/pack-core/src/index.ts",
+          "added": 3,
+          "removed": 3
+        },
+        {
+          "path": "packages/pack-core/src/shared.ts",
+          "added": 1,
+          "removed": 2
+        },
+        {
+          "path": "tsconfig.json",
+          "added": 1,
+          "removed": 1
+        },
+        {
+          "path": "packages/render/src/samples.ts",
+          "added": 1,
+          "removed": 1
+        }
+      ],
       "from": [
         "toolu_01KDcXnW8s6iCKvoLCsJRGoi"
       ]
     },
     {
-      "id": "s8",
+      "id": "s6",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.8,
-      "data": {
-        "path": "packages/pack-blueprint/src/draw.ts",
-        "added": 39,
-        "removed": 0,
-        "created": true,
-        "lines": [
-          {
-            "op": "+",
-            "text": "export const drawing = (content: string, className …"
-          },
-          {
-            "op": "+",
-            "text": "  `<svg class=\"ink ${className}\" viewBox=\"0 0 764 5…"
-          },
-          {
-            "op": "+",
-            "text": "export const stroke = (d: string, className = \"\") =…"
-          },
-          {
-            "op": "+",
-            "text": "export function dimension(x1: number, y1: number, x…"
-          },
-          {
-            "op": "+",
-            "text": "  const across = y1 === y2;"
-          },
-          {
-            "op": "+",
-            "text": "  const head = (x: number, y: number, way: number) …"
-          },
-          {
-            "op": "+",
-            "text": "    across ? `M${x + 14 * way} ${y - 8}L${x} ${y}L$…"
-          },
-          {
-            "op": "+",
-            "text": "  const tick = (x: number, y: number) => (across ? …"
-          }
-        ]
-      },
-      "from": [
-        "toolu_01KDcXnW8s6iCKvoLCsJRGoi.w1"
-      ]
-    },
-    {
-      "id": "s9",
-      "action": "edit",
-      "agent": "main",
-      "seconds": 2.49,
+      "seconds": 5,
       "data": {
         "path": "packages/pack-blueprint/src/world.ts",
         "added": 59,
@@ -491,7 +752,7 @@
         "lines": [
           {
             "op": "+",
-            "text": "export function draftingWorld({ frame, beats }: Fil…"
+            "text": "export function draftingWorld({ frame, beats }: FilmContext): World {"
           },
           {
             "op": "+",
@@ -515,23 +776,153 @@
           },
           {
             "op": "+",
-            "text": "      const go = (place: number, scale: number) => …"
+            "text": "      const go = (place: number, scale: number) => ({ x: -frame.step.x * place * scale, y: -frame.step.y * place * scale, scale });"
           },
           {
             "op": "+",
-            "text": "      tl.set(camera, { transformOrigin: `${frame.wi…"
+            "text": "      tl.set(camera, { transformOrigin: `${frame.width / 2}px ${frame.height / 2}px` }, 0);"
+          },
+          {
+            "op": "+",
+            "text": "      tl.to(camera, { ...go(index - 0.5, back), duration: 0.25, ease: \"sine.in\" }, at - 0.25);"
+          },
+          {
+            "op": "+",
+            "text": "      tl.to(camera, { ...go(index, 1), duration: 0.25, ease: \"power2.out\" }, at);"
+          },
+          {
+            "op": "+",
+            "text": "    },"
+          },
+          {
+            "op": "+",
+            "text": "    timeline(tl, $) {"
+          },
+          {
+            "op": "+",
+            "text": "      for (const [index, { beat, start }] of beats.entries()) {"
+          },
+          {
+            "op": "+",
+            "text": "        const cell = $(`#beat-${index}`)[0];"
+          },
+          {
+            "op": "+",
+            "text": "        if (!cell) continue;"
+          },
+          {
+            "op": "+",
+            "text": "        const [x, y, w, h] = [panel.x, panel.y, panel.w, panel.h];"
+          },
+          {
+            "op": "+",
+            "text": "        const corner = (cx: number, cy: number, sx: number, sy: number) => `M${cx - 26 * sx} ${cy}H${cx + 40 * sx}M${cx} ${cy - 26 * sy}V${cy + 40 * sy}`;"
+          },
+          {
+            "op": "+",
+            "text": "        cell.insertAdjacentHTML("
+          },
+          {
+            "op": "+",
+            "text": "          \"beforeend\","
+          },
+          {
+            "op": "+",
+            "text": "          `<div class=\"sheet\" data-layout-ignore><svg viewBox=\"0 0 ${frame.width} ${frame.height}\" width=\"${frame.width}\" height=\"${frame.height}\"><path d=\"${corner(x, y, 1, 1)}${corner(x + w, y, -1, 1)}${corner(x, y + h, 1, -1)}${corner(x + w, y + h, -1, -1)}\"/></svg>"
+          },
+          {
+            "op": "+",
+            "text": "          <span style=\"left:${x + 44}px;top:${y - 46}px\">DETAIL ${index + 1}/${beats.length}</span><span style=\"right:${frame.width - x - w + 44}px;top:${y - 46}px\">${beat.action.toUpperCase()}</span></div>`,"
+          },
+          {
+            "op": "+",
+            "text": "        );"
+          },
+          {
+            "op": "+",
+            "text": "        if (index === 0) continue;"
+          },
+          {
+            "op": "+",
+            "text": "        const art = cell.querySelector(\".panel\");"
+          },
+          {
+            "op": "+",
+            "text": "        art?.insertAdjacentHTML("
+          },
+          {
+            "op": "+",
+            "text": "          \"beforeend\","
+          },
+          {
+            "op": "+",
+            "text": "          `<div class=\"open fill\" data-layout-ignore><svg viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" width=\"100%\" height=\"100%\"><path pathLength=\"100\" d=\"M0 0L100 100\"/><path pathLength=\"100\" d=\"M100 0L0 100\"/></svg><b>${index + 1}</b></div>`,"
+          },
+          {
+            "op": "+",
+            "text": "        );"
+          },
+          {
+            "op": "+",
+            "text": "        const previous = beats[index - 1]?.start ?? 0;"
+          },
+          {
+            "op": "+",
+            "text": "        const lines = [...cell.querySelectorAll<HTMLElement>(\".open path\")];"
+          },
+          {
+            "op": "+",
+            "text": "        tl.fromTo(lines, { strokeDashoffset: 100.5 }, { strokeDashoffset: 0, duration: 0.7, stagger: 0.35, ease: \"power1.inOut\" }, previous + 0.4);"
+          },
+          {
+            "op": "+",
+            "text": "        tl.to(cell.querySelector(\".open\"), { autoAlpha: 0, duration: 0.15, ease: \"none\" }, start - 0.1);"
+          },
+          {
+            "op": "+",
+            "text": "      }"
+          },
+          {
+            "op": "+",
+            "text": "    },"
+          },
+          {
+            "op": "+",
+            "text": "  };"
+          },
+          {
+            "op": "+",
+            "text": "}"
           }
         ]
       },
+      "also": [
+        {
+          "path": "packages/pack-blueprint/src/draw.ts",
+          "added": 39,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/pack-arcade/src/scenes.ts",
+          "added": 1,
+          "removed": 1
+        },
+        {
+          "path": "packages/pack-core/src/world.ts",
+          "added": 1,
+          "removed": 0
+        }
+      ],
       "from": [
         "toolu_01KDcXnW8s6iCKvoLCsJRGoi.w2"
       ]
     },
     {
-      "id": "s10",
+      "id": "s7",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.58,
+      "seconds": 5,
       "data": {
         "path": "packages/pack-blueprint/src/scenes.ts",
         "added": 358,
@@ -540,7 +931,7 @@
         "lines": [
           {
             "op": "+",
-            "text": "const fileName = (path: string) => path.split(\"/\").…"
+            "text": "const fileName = (path: string) => path.split(\"/\").at(-1) ?? path;"
           },
           {
             "op": "+",
@@ -568,7 +959,115 @@
           },
           {
             "op": "+",
-            "text": "    html: `${drawing(stroke(\"M0 120H764\") + stroke(…"
+            "text": "    html: `${drawing(stroke(\"M0 120H764\") + stroke(\"M0 400H764\") + stroke(\"M40 60V470\") + stroke(\"M724 60V470\") + dimension(40, 500, 724, 500, \"warm\") + stroke(\"M40 260H724\", \"dash\"))}"
+          },
+          {
+            "op": "+",
+            "text": "      <div class=\"word ${data.tone}\" data-fit=\"80\">${text(data.stamp)}</div>`,"
+          },
+          {
+            "op": "+",
+            "text": "    timeline(tl, $) {"
+          },
+          {
+            "op": "+",
+            "text": "      draw(tl, $(\".pen\"), 0, seconds * 0.6, 0.6);"
+          },
+          {
+            "op": "+",
+            "text": "      tl.fromTo($(\".word\"), { scale: 1.05 }, { scale: 1, duration: seconds * 0.8, ease: \"power2.out\" }, 0);"
+          },
+          {
+            "op": "+",
+            "text": "    },"
+          },
+          {
+            "op": "+",
+            "text": "  }),"
+          },
+          {
+            "op": "+",
+            "text": "});"
+          },
+          {
+            "op": "+",
+            "text": "export const brief = defineScene<\"prompt\">({"
+          },
+          {
+            "op": "+",
+            "text": "  id: \"blueprint/brief\","
+          },
+          {
+            "op": "+",
+            "text": "  handles: \"prompt\","
+          },
+          {
+            "op": "+",
+            "text": "  level: \"quiet\","
+          },
+          {
+            "op": "+",
+            "text": "  seconds: { min: 2, ideal: 4, max: 8 },"
+          },
+          {
+            "op": "+",
+            "text": "  build({ data }, { seconds }) {"
+          },
+          {
+            "op": "+",
+            "text": "    const keys = new Set(data.keywords.map((word) => word.toLowerCase()));"
+          },
+          {
+            "op": "+",
+            "text": "    const words = data.text.split(/(\\s+)/);"
+          },
+          {
+            "op": "+",
+            "text": "    const plain = (word: string) => word.toLowerCase().replace(/^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$/gu, \"\");"
+          },
+          {
+            "op": "+",
+            "text": "    return {"
+          },
+          {
+            "op": "+",
+            "text": "      html: `${drawing(stroke(\"M0 10V542\") + stroke(\"M14 10V542\"))}<div class=\"brief\" data-fit=\"40\">${each(words, (word) => (/^\\s*$/.test(word) ? word : `<span class=\"w ${keys.has(plain(word)) ? \"key\" : \"\"}\">${text(word)}</span>`))}</div>`,"
+          },
+          {
+            "op": "+",
+            "text": "      timeline(tl, $) {"
+          },
+          {
+            "op": "+",
+            "text": "        const all = $(\".w\");"
+          },
+          {
+            "op": "+",
+            "text": "        draw(tl, $(\".pen\"), 0, 0.5);"
+          },
+          {
+            "op": "+",
+            "text": "        tl.fromTo(all, { opacity: 0 }, { opacity: 1, duration: 0.12, stagger: (seconds * 0.42) / Math.max(1, all.length) }, 0.15);"
+          },
+          {
+            "op": "+",
+            "text": "        tl.fromTo($(\".key\"), { backgroundSize: \"0% 100%\" }, { backgroundSize: \"100% 100%\", duration: 0.35, stagger: 0.18, ease: \"power2.inOut\" }, seconds * 0.55);"
+          },
+          {
+            "op": "+",
+            "text": "      },"
+          },
+          {
+            "op": "+",
+            "text": "    };"
+          },
+          {
+            "op": "+",
+            "text": "  },"
+          },
+          {
+            "op": "+",
+            "text": "});"
           }
         ]
       },
@@ -577,72 +1076,40 @@
       ]
     },
     {
-      "id": "s11",
+      "id": "s8",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.06,
+      "seconds": 1.98,
       "data": {
-        "path": "packages/pack-blueprint/src/index.ts",
-        "added": 17,
+        "path": "tsconfig.json",
+        "added": 1,
         "removed": 0,
-        "created": true,
         "lines": [
           {
-            "op": "+",
-            "text": "export default definePack({"
+            "op": " ",
+            "text": "{ \"path\": \"packages/pack-core\" },"
           },
           {
             "op": "+",
-            "text": "  id: \"blueprint\","
-          },
-          {
-            "op": "+",
-            "text": "  name: \"Blueprint\","
-          },
-          {
-            "op": "+",
-            "text": "  world: draftingWorld,"
-          },
-          {
-            "op": "+",
-            "text": "  css: WORLD_CSS,"
-          },
-          {
-            "op": "+",
-            "text": "  sceneCss: scenes.SCENES_CSS,"
-          },
-          {
-            "op": "+",
-            "text": "  scenes: ["
-          },
-          {
-            "op": "+",
-            "text": "    scenes.titleblock, scenes.brief, scenes.survey,…"
+            "text": "    { \"path\": \"packages/pack-arcade\" },"
           }
         ]
       },
+      "spotlight": true,
+      "also": [
+        {
+          "path": "packages/pack-blueprint/src/index.ts",
+          "added": 17,
+          "removed": 0,
+          "created": true
+        }
+      ],
       "from": [
-        "toolu_01KDcXnW8s6iCKvoLCsJRGoi.w4"
+        "toolu_01KDcXnW8s6iCKvoLCsJRGoi.p4"
       ]
     },
     {
-      "id": "s12",
-      "action": "run",
-      "agent": "main",
-      "seconds": 0.85,
-      "data": {
-        "command": "tsc -b",
-        "class": "build",
-        "ok": false,
-        "exit": null,
-        "output": []
-      },
-      "from": [
-        "toolu_01QiT6yHi9d9frpuekqB6SCM"
-      ]
-    },
-    {
-      "id": "s13",
+      "id": "s9",
       "action": "run",
       "agent": "main",
       "seconds": 0.85,
@@ -658,7 +1125,7 @@
       ]
     },
     {
-      "id": "s14",
+      "id": "s10",
       "action": "commit",
       "agent": "main",
       "seconds": 0.7,
@@ -670,15 +1137,15 @@
       ]
     },
     {
-      "id": "s15",
+      "id": "s11",
       "action": "end",
       "agent": "main",
       "seconds": 2.6,
       "data": {
         "ok": true,
-        "files": 8,
-        "added": 975,
-        "removed": 0
+        "files": 16,
+        "added": 1008,
+        "removed": 15
       }
     }
   ]

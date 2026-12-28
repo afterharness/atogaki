@@ -7,7 +7,7 @@
     "commit": "dc41e51"
   },
   "mode": "public",
-  "score": 21,
+  "score": 22,
   "tier": "spark",
   "cut": "standard",
   "seed": 68773,
@@ -15,7 +15,7 @@
   "repo": [
     {
       "path": "packages/adapters/src/shell.ts",
-      "lines": 229
+      "lines": 231
     },
     {
       "path": "packages/schema/src/event.ts",
@@ -27,7 +27,7 @@
     },
     {
       "path": "packages/adapters/test/shell.test.ts",
-      "lines": 81
+      "lines": 82
     },
     {
       "path": "proof/index.html",
@@ -85,7 +85,7 @@
       "id": "s2",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.8,
+      "seconds": 5,
       "data": {
         "path": "packages/adapters/src/redact.ts",
         "added": 132,
@@ -94,23 +94,23 @@
         "lines": [
           {
             "op": "+",
-            "text": "const perLine = (label: string) => (match: string) …"
+            "text": "const perLine = (label: string) => (match: string) => match.replace(/[^\\n]+/g, label);"
           },
           {
             "op": "+",
-            "text": "const PATTERNS: [RegExp, string | ((match: string, …"
+            "text": "const PATTERNS: [RegExp, string | ((match: string, ...groups: string[]) => string)][] = ["
           },
           {
             "op": "+",
-            "text": "  [/-----BEGIN [A-Z0-9 ]*(?:PRIVATE KEY|CERTIFICATE…"
+            "text": "  [/-----BEGIN [A-Z0-9 ]*(?:PRIVATE KEY|CERTIFICATE)[A-Z ]*-----[\\s\\S]*?(?:-----END [A-Z0-9 ]+-----|$)/g, perLine(\"[secret]\")],"
           },
           {
             "op": "+",
-            "text": "  [/\\b[a-z][a-z0-9+.-]*:\\/\\/[^\\s/:@\"'`]*:[^\\s@\"'`]+…"
+            "text": "  [/\\b[a-z][a-z0-9+.-]*:\\/\\/[^\\s/:@\"'`]*:[^\\s@\"'`]+@[^\\s\"'`)]*/gi, \"[connection string]\"],"
           },
           {
             "op": "+",
-            "text": "  [/\\b(?:postgres(?:ql)?|mysql|mongodb(?:\\+srv)?|re…"
+            "text": "  [/\\b(?:postgres(?:ql)?|mysql|mongodb(?:\\+srv)?|redis|rediss|amqps?|mssql):\\/\\/[^\\s\"'`)]+/gi, \"[connection string]\"],"
           },
           {
             "op": "+",
@@ -118,11 +118,107 @@
           },
           {
             "op": "+",
-            "text": "  [/\\b(?:AKIA|ASIA|AROA|AIDA)[A-Z0-9]{16}\\b/g, \"[ke…"
+            "text": "  [/\\b(?:AKIA|ASIA|AROA|AIDA)[A-Z0-9]{16}\\b/g, \"[key]\"],"
           },
           {
             "op": "+",
             "text": "  [/\\bAIza[\\w-]{30,}/g, \"[key]\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b(?:gh[pousr]_\\w{20,}|github_pat_\\w{20,}|glpat-[\\w-]{16,}|xox[abeprs]-[\\w-]{10,}|npm_\\w{30,}|hf_\\w{20,}|dop_v1_\\w{20,}|SG\\.[\\w-]{16,}\\.[\\w-]{16,})/g, \"[token]\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b(?:sk|pk|rk|whsec)[-_][\\w-]{16,}/g, \"[key]\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b((?:proxy-)?authorization[\"']?\\s*[:=]\\s*[\"']?(?:bearer|basic|token)\\s+)[^\\s\"']+/gi, (_match, head) => `${head}[token]`],"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b(bearer\\s+)[\\w.~+/=-]{12,}/gi, (_match, head) => `${head}[token]`],"
+          },
+          {
+            "op": "+",
+            "text": "  [/[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)*\\.[a-z]{2,}\\b/gi, \"[email]\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b(?:10(?:\\.\\d{1,3}){3}|192\\.168(?:\\.\\d{1,3}){2}|172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d{1,3}){2}|169\\.254(?:\\.\\d{1,3}){2})\\b/g, \"[private host]\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b(?:[\\w-]+\\.)+(?:internal|corp|intranet|lan|private)\\b(?!\\()/gi, \"[private host]\"],"
+          },
+          {
+            "op": "+",
+            "text": "  ["
+          },
+          {
+            "op": "+",
+            "text": "    /\\b((?:[\\w-]*[_-])?(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|credentials?|client[_-]?secret)[\"']?\\s*(?:=|:)\\s*)([\"'`])([^\"'`\\n]{4,})\\2/gi,"
+          },
+          {
+            "op": "+",
+            "text": "    (_match, head, quote) => `${head}${quote}[secret]${quote}`,"
+          },
+          {
+            "op": "+",
+            "text": "  ],"
+          },
+          {
+            "op": "+",
+            "text": "  ["
+          },
+          {
+            "op": "+",
+            "text": "    /\\b([A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|ACCESS_KEY|PRIVATE_KEY|CREDENTIALS?)[A-Z0-9_]*=)(?!\\[)([^\\s\"'`$]{4,})/g,"
+          },
+          {
+            "op": "+",
+            "text": "    (_match, head) => `${head}[secret]`,"
+          },
+          {
+            "op": "+",
+            "text": "  ],"
+          },
+          {
+            "op": "+",
+            "text": "  [/(--?(?:password|passwd|token|secret|api-key)[= ])(?!\\[)([^\\s-][^\\s]*)/gi, (_match, head) => `${head}[secret]`],"
+          },
+          {
+            "op": "+",
+            "text": "];"
+          },
+          {
+            "op": "+",
+            "text": "function entropy(text: string): number {"
+          },
+          {
+            "op": "+",
+            "text": "  const counts = new Map<string, number>();"
+          },
+          {
+            "op": "+",
+            "text": "  for (const char of text) counts.set(char, (counts.get(char) ?? 0) + 1);"
+          },
+          {
+            "op": "+",
+            "text": "  let bits = 0;"
+          },
+          {
+            "op": "+",
+            "text": "  for (const count of counts.values()) bits -= (count / text.length) * Math.log2(count / text.length);"
+          },
+          {
+            "op": "+",
+            "text": "  return bits;"
+          },
+          {
+            "op": "+",
+            "text": "}"
           }
         ]
       },
@@ -134,7 +230,7 @@
       "id": "s3",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.48,
+      "seconds": 4.25,
       "data": {
         "path": "packages/adapters/test/redact.test.ts",
         "added": 93,
@@ -143,7 +239,7 @@
         "lines": [
           {
             "op": "+",
-            "text": "const clean = redactor({ home: \"~\", blocklist: [\"Ac…"
+            "text": "const clean = redactor({ home: \"~\", blocklist: [\"Acme Corp\", \"zephyr\"] });"
           },
           {
             "op": "+",
@@ -167,11 +263,91 @@
           },
           {
             "op": "+",
-            "text": "  \"eyJhbGciOiJIUzI1NiJ9.\" + \"eyJzdWIiOiIxMjM0In0.do…"
+            "text": "  \"eyJhbGciOiJIUzI1NiJ9.\" + \"eyJzdWIiOiIxMjM0In0.dozjgNryP4J3jVmN\","
           },
           {
             "op": "+",
             "text": "  \"[connection string]\","
+          },
+          {
+            "op": "+",
+            "text": "  \"[connection string]\","
+          },
+          {
+            "op": "+",
+            "text": "  \"[secret]\","
+          },
+          {
+            "op": "+",
+            "text": "  \"[email]\","
+          },
+          {
+            "op": "+",
+            "text": "  \"[private host]\","
+          },
+          {
+            "op": "+",
+            "text": "  \"[private host]\","
+          },
+          {
+            "op": "+",
+            "text": "];"
+          },
+          {
+            "op": "+",
+            "text": "test.each(SECRETS)(\"removes %s\", (secret) => {"
+          },
+          {
+            "op": "+",
+            "text": "  expect(clean(`before ${secret} after`)).toMatch(/^before \\[[a-z ]+\\] after$/);"
+          },
+          {
+            "op": "+",
+            "text": "});"
+          },
+          {
+            "op": "+",
+            "text": "test.each(["
+          },
+          {
+            "op": "+",
+            "text": "  ['password: \"[secret]\"', 'password: \"[secret]\"'],"
+          },
+          {
+            "op": "+",
+            "text": "  [\"DB_PASSWORD=[secret] npm start\", \"DB_PASSWORD=[secret] npm start\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [\"curl -H 'Authorization: Bearer [token]'\", \"curl -H 'Authorization: Bearer [token]'\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [\"mysql --password [secret] \"mysql --password [secret]\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [\"~/code/a.ts\", \"~/code/a.ts\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [\"~/code\", \"~/code\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [\"for ACME CORP and Zephyr-api\", \"for [name] and [name]-api\"],"
+          },
+          {
+            "op": "+",
+            "text": "])(\"%s\", (input, output) => {"
+          },
+          {
+            "op": "+",
+            "text": "  expect(clean(input)).toBe(output);"
+          },
+          {
+            "op": "+",
+            "text": "});"
           }
         ]
       },
@@ -187,6 +363,13 @@
       "data": {
         "subject": "feat: redact secrets and private names on ingest"
       },
+      "also": [
+        {
+          "path": "packages/adapters/src/redact.ts",
+          "added": 6,
+          "removed": 5
+        }
+      ],
       "from": [
         "toolu_01NwpjmArp5aJUwzGsA37DBN"
       ]
@@ -199,8 +382,8 @@
       "data": {
         "ok": true,
         "files": 2,
-        "added": 225,
-        "removed": 0
+        "added": 231,
+        "removed": 5
       }
     }
   ]

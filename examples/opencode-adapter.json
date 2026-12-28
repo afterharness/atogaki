@@ -7,7 +7,7 @@
     "commit": "aef5301"
   },
   "mode": "public",
-  "score": 40,
+  "score": 44,
   "tier": "build",
   "cut": "standard",
   "seed": 3851,
@@ -19,19 +19,19 @@
     },
     {
       "path": "packages/adapters/src/claude-code/index.ts",
-      "lines": 270
+      "lines": 273
     },
     {
       "path": "packages/director/src/direct.ts",
-      "lines": 264
+      "lines": 270
+    },
+    {
+      "path": "packages/adapters/src/shell.ts",
+      "lines": 265
     },
     {
       "path": "packages/adapters/src/codex/index.ts",
       "lines": 256
-    },
-    {
-      "path": "packages/adapters/src/shell.ts",
-      "lines": 229
     },
     {
       "path": "packages/director/src/candidates.ts",
@@ -39,27 +39,35 @@
     },
     {
       "path": "packages/stage/src/play.ts",
-      "lines": 187
+      "lines": 191
+    },
+    {
+      "path": "packages/render/src/engine.ts",
+      "lines": 169
+    },
+    {
+      "path": "packages/schema/src/storyboard.ts",
+      "lines": 166
     },
     {
       "path": "packages/schema/src/event.ts",
       "lines": 164
     },
     {
-      "path": "packages/schema/src/storyboard.ts",
-      "lines": 161
-    },
-    {
       "path": "packages/adapters/src/util.ts",
-      "lines": 152
+      "lines": 158
     },
     {
-      "path": "packages/render/src/engine.ts",
-      "lines": 147
+      "path": "packages/director/src/text.ts",
+      "lines": 146
     },
     {
       "path": "packages/pack-core/src/edit.ts",
-      "lines": 143
+      "lines": 144
+    },
+    {
+      "path": "packages/director/src/captions.ts",
+      "lines": 142
     },
     {
       "path": "packages/cli/src/policy.ts",
@@ -71,23 +79,15 @@
     },
     {
       "path": "packages/adapters/src/redact.ts",
-      "lines": 132
-    },
-    {
-      "path": "packages/director/src/captions.ts",
-      "lines": 132
+      "lines": 133
     },
     {
       "path": "packages/director/test/direct.test.ts",
-      "lines": 132
+      "lines": 129
     },
     {
       "path": "packages/pack-core/src/read.ts",
       "lines": 124
-    },
-    {
-      "path": "packages/director/src/text.ts",
-      "lines": 122
     },
     {
       "path": "packages/cli/test/cli.test.ts",
@@ -99,7 +99,7 @@
     },
     {
       "path": "packages/adapters/src/capture.ts",
-      "lines": 105
+      "lines": 108
     },
     {
       "path": "packages/pack-core/src/prompt.ts",
@@ -114,20 +114,24 @@
       "lines": 100
     },
     {
+      "path": "packages/cli/src/store.ts",
+      "lines": 100
+    },
+    {
       "path": "packages/stage/src/scene.ts",
       "lines": 99
+    },
+    {
+      "path": "packages/render/src/compose.ts",
+      "lines": 94
     },
     {
       "path": "packages/adapters/test/redact.test.ts",
       "lines": 93
     },
     {
-      "path": "packages/render/src/compose.ts",
-      "lines": 91
-    },
-    {
-      "path": "packages/cli/src/store.ts",
-      "lines": 91
+      "path": "packages/director/src/abstract.ts",
+      "lines": 88
     },
     {
       "path": "packages/pack-core/src/agents.ts",
@@ -138,20 +142,16 @@
       "lines": 87
     },
     {
-      "path": "packages/director/src/abstract.ts",
-      "lines": 86
-    },
-    {
-      "path": "packages/director/test/score.test.ts",
-      "lines": 85
-    },
-    {
       "path": "packages/director/src/score.ts",
       "lines": 84
     },
     {
+      "path": "packages/director/test/score.test.ts",
+      "lines": 84
+    },
+    {
       "path": "packages/adapters/test/shell.test.ts",
-      "lines": 81
+      "lines": 82
     },
     {
       "path": "packages/stage/test/select.test.ts",
@@ -190,8 +190,12 @@
       "lines": 64
     },
     {
+      "path": "packages/adapters/test/adapters.test.ts",
+      "lines": 54
+    },
+    {
       "path": "packages/adapters/src/index.ts",
-      "lines": 3
+      "lines": 2
     }
   ],
   "steps": [
@@ -295,7 +299,7 @@
       "id": "s7",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.44,
+      "seconds": 3.25,
       "data": {
         "path": "packages/adapters/src/opencode/index.ts",
         "added": 302,
@@ -308,19 +312,19 @@
           },
           {
             "op": "+",
-            "text": "  join(process.env.XDG_DATA_HOME ?? join(homedir(),…"
+            "text": "  join(process.env.XDG_DATA_HOME ?? join(homedir(), \".local\", \"share\"), \"opencode\", \"opencode.db\");"
           },
           {
             "op": "+",
-            "text": "function withDatabase<T>(path: string, use: (db: Da…"
+            "text": "function withDatabase<T>(path: string, use: (db: DatabaseSync) => T): T {"
           },
           {
             "op": "+",
-            "text": "  const { DatabaseSync } = createRequire(import.met…"
+            "text": "  const { DatabaseSync } = createRequire(import.meta.url)(\"node:sqlite\") as typeof import(\"node:sqlite\");"
           },
           {
             "op": "+",
-            "text": "  const db = new DatabaseSync(path, { readOnly: tru…"
+            "text": "  const db = new DatabaseSync(path, { readOnly: true });"
           },
           {
             "op": "+",
@@ -333,6 +337,62 @@
           {
             "op": "+",
             "text": "  } finally {"
+          },
+          {
+            "op": "+",
+            "text": "    db.close();"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "interface Call {"
+          },
+          {
+            "op": "+",
+            "text": "  id: string;"
+          },
+          {
+            "op": "+",
+            "text": "  agent: string;"
+          },
+          {
+            "op": "+",
+            "text": "  name: string;"
+          },
+          {
+            "op": "+",
+            "text": "  input: Json;"
+          },
+          {
+            "op": "+",
+            "text": "  output: string;"
+          },
+          {
+            "op": "+",
+            "text": "  meta: Json;"
+          },
+          {
+            "op": "+",
+            "text": "  ok: boolean;"
+          },
+          {
+            "op": "+",
+            "text": "  start: number | null;"
+          },
+          {
+            "op": "+",
+            "text": "  end: number | null;"
+          },
+          {
+            "op": "+",
+            "text": "}"
           }
         ]
       },
@@ -344,7 +404,7 @@
       "id": "s8",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.44,
+      "seconds": 3.7,
       "data": {
         "path": "packages/adapters/src/pi/index.ts",
         "added": 157,
@@ -353,7 +413,7 @@
         "lines": [
           {
             "op": "+",
-            "text": "const sessions = () => join(process.env.PI_CODING_A…"
+            "text": "const sessions = () => join(process.env.PI_CODING_AGENT_DIR ?? join(homedir(), \".pi\", \"agent\"), \"sessions\");"
           },
           {
             "op": "+",
@@ -373,7 +433,7 @@
           },
           {
             "op": "+",
-            "text": "      ? content.flatMap((part: Json) => (part?.type…"
+            "text": "      ? content.flatMap((part: Json) => (part?.type === \"text\" ? [String(part.text)] : [])).join(\"\\n\")"
           },
           {
             "op": "+",
@@ -382,6 +442,46 @@
           {
             "op": "+",
             "text": "function activeBranch(entries: Json[]): Json[] {"
+          },
+          {
+            "op": "+",
+            "text": "  if (!entries.some((entry) => typeof entry.id === \"string\" && \"parentId\" in entry)) return entries;"
+          },
+          {
+            "op": "+",
+            "text": "  const byId = new Map(entries.map((entry) => [entry.id, entry]));"
+          },
+          {
+            "op": "+",
+            "text": "  const path: Json[] = [];"
+          },
+          {
+            "op": "+",
+            "text": "  const seen = new Set<Json>();"
+          },
+          {
+            "op": "+",
+            "text": "  for (let entry = entries.at(-1); entry && !seen.has(entry); entry = byId.get(entry.parentId)) {"
+          },
+          {
+            "op": "+",
+            "text": "    seen.add(entry);"
+          },
+          {
+            "op": "+",
+            "text": "    path.push(entry);"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "  return path.reverse();"
+          },
+          {
+            "op": "+",
+            "text": "}"
           }
         ]
       },
@@ -391,22 +491,198 @@
     },
     {
       "id": "s9",
-      "action": "run",
+      "action": "edit",
       "agent": "main",
-      "seconds": 0.85,
+      "seconds": 3.77,
       "data": {
-        "command": "vitest run",
-        "class": "test",
-        "ok": false,
-        "exit": null,
-        "output": []
+        "path": "packages/adapters/src/util.ts",
+        "added": 18,
+        "removed": 0,
+        "lines": [
+          {
+            "op": "+",
+            "text": "/** One replacement as a hunk: lines shared at both ends become context. */"
+          },
+          {
+            "op": "+",
+            "text": "export function replaceHunk(before: string, after: string): DiffLine[] {"
+          },
+          {
+            "op": "+",
+            "text": "  const old = toLines(\"-\", before);"
+          },
+          {
+            "op": "+",
+            "text": "  const next = toLines(\"+\", after);"
+          },
+          {
+            "op": "+",
+            "text": "  const same = (a: DiffLine | undefined, b: DiffLine | undefined) => a !== undefined && a.text === b?.text;"
+          },
+          {
+            "op": "+",
+            "text": "  let head = 0;"
+          },
+          {
+            "op": "+",
+            "text": "  while (same(old[head], next[head])) head++;"
+          },
+          {
+            "op": "+",
+            "text": "  let tail = 0;"
+          },
+          {
+            "op": "+",
+            "text": "  while (tail < Math.min(old.length, next.length) - head && same(old.at(-1 - tail), next.at(-1 - tail))) tail++;"
+          },
+          {
+            "op": "+",
+            "text": "  const context = (lines: DiffLine[]) => lines.map((line): DiffLine => ({ op: \" \", text: line.text }));"
+          },
+          {
+            "op": "+",
+            "text": "  return ["
+          },
+          {
+            "op": "+",
+            "text": "    ...context(old.slice(0, head)),"
+          },
+          {
+            "op": "+",
+            "text": "    ...old.slice(head, old.length - tail),"
+          },
+          {
+            "op": "+",
+            "text": "    ...next.slice(head, next.length - tail),"
+          },
+          {
+            "op": "+",
+            "text": "    ...context(old.slice(old.length - tail)),"
+          },
+          {
+            "op": "+",
+            "text": "  ];"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": ""
+          },
+          {
+            "op": " ",
+            "text": "/** Whether any row of"
+          }
+        ]
       },
       "from": [
-        "toolu_01WGDKW5nXmG8Hd5TxvAmPLU"
+        "toolu_01WGDKW5nXmG8Hd5TxvAmPLU.p1"
       ]
     },
     {
       "id": "s10",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 2.55,
+      "data": {
+        "path": "packages/adapters/test/adapters.test.ts",
+        "added": 11,
+        "removed": 5,
+        "lines": [
+          {
+            "op": " ",
+            "text": "\"codex/rollout-2026.jsonl\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [\"opencode export\", opencode, \"opencode/export-v1.json\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [\"pi\", pi, \"pi/session.jsonl\"],"
+          },
+          {
+            "op": " ",
+            "text": ""
+          },
+          {
+            "op": "-",
+            "text": "  expect(await claudeCode.open(fixture(\"codex/rollout-2025.jsonl\"))).toBeNull();"
+          },
+          {
+            "op": "+",
+            "text": "  for (const [, adapter] of cases) {"
+          },
+          {
+            "op": "+",
+            "text": "    for (const [, owner, file] of cases) {"
+          },
+          {
+            "op": "+",
+            "text": "      if (adapter !== owner) expect(await adapter.open(fixture(file))).toBeNull();"
+          },
+          {
+            "op": "+",
+            "text": "    }"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": " ",
+            "text": ""
+          },
+          {
+            "op": "-",
+            "text": "  expect(await codex.open(fixture(\"claude-code/fixture-claude.jsonl\"))).toBeNull();"
+          }
+        ]
+      },
+      "from": [
+        "toolu_01WGDKW5nXmG8Hd5TxvAmPLU.p2"
+      ]
+    },
+    {
+      "id": "s11",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 1.72,
+      "data": {
+        "path": "packages/cli/src/sessions.ts",
+        "added": 2,
+        "removed": 2,
+        "lines": [
+          {
+            "op": "-",
+            "text": "capture, claudeCode, codex, type"
+          },
+          {
+            "op": "+",
+            "text": "capture, claudeCode, codex, opencode, pi, type"
+          },
+          {
+            "op": " ",
+            "text": ""
+          },
+          {
+            "op": "-",
+            "text": "[claudeCode, codex]"
+          },
+          {
+            "op": "+",
+            "text": "[claudeCode, codex, opencode, pi]"
+          }
+        ]
+      },
+      "from": [
+        "toolu_01WGDKW5nXmG8Hd5TxvAmPLU.p3"
+      ]
+    },
+    {
+      "id": "s12",
       "action": "run",
       "agent": "main",
       "seconds": 0.85,
@@ -424,15 +700,15 @@
       ]
     },
     {
-      "id": "s11",
+      "id": "s13",
       "action": "end",
       "agent": "main",
       "seconds": 2.6,
       "data": {
         "ok": true,
-        "files": 3,
-        "added": 461,
-        "removed": 0
+        "files": 6,
+        "added": 492,
+        "removed": 7
       }
     }
   ]

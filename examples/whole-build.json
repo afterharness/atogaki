@@ -322,7 +322,7 @@
       "id": "s8",
       "action": "edit",
       "agent": "main",
-      "seconds": 4.55,
+      "seconds": 4.6,
       "data": {
         "path": "packages/director/src/text.ts",
         "added": 15,
@@ -338,11 +338,11 @@
           },
           {
             "op": "+",
-            "text": "const GOOD = /\\bpass(ed|es|ing)?\\b|\\btests?\\b.*\\d|\\bsuccess|\\bsucceeded\\b|\\bcompiled\\b|\\bbuilt\\b|\\bfinished\\b|\\b(0|no) (errors|problems|issues)\\b|\\bok\\b|^\\s*[✓…"
+            "text": "const GOOD = /\\bpass(ed|es|ing)?\\b|\\btests?\\b.*\\d|\\bsuccess|\\bsucceeded\\b|\\bcompiled\\b|\\bbuilt\\b|\\bfinished\\b|\\b(0|no) (errors|problems|issues)\\b|\\bok\\b|^\\s*[✓✔]/i;"
           },
           {
             "op": "+",
-            "text": "const BAD = /\\berror\\b|\\w(Error|Exception)\\b|\\bfail(ed|ure|ures|s|ing)?\\b|\\bpanic|\\bassert|\\bexpected\\b|\\bcannot\\b|\\bcan't\\b|\\bnot found\\b|\\bdenied\\b|\\bundefin…"
+            "text": "const BAD = /\\berror\\b|\\w(Error|Exception)\\b|\\bfail(ed|ure|ures|s|ing)?\\b|\\bpanic|\\bassert|\\bexpected\\b|\\bcannot\\b|\\bcan't\\b|\\bnot found\\b|\\bdenied\\b|\\bundefined\\b|^\\s*[×✗✘✕❯]/i;"
           },
           {
             "op": "+",
@@ -619,7 +619,7 @@
           },
           {
             "op": "+",
-            "text": "      <div class=\"versus\" data-layout-ignore><div class=\"hero\">${sprite(HERO, 162)}</div><div class=\"foe\">${sprite(data.tone === \"bad\" ? BOSS : STAR, 208)}</di…"
+            "text": "      <div class=\"versus\" data-layout-ignore><div class=\"hero\">${sprite(HERO, 162)}</div><div class=\"foe\">${sprite(data.tone === \"bad\" ? BOSS : STAR, 208)}</div></div><div class=\"ground\" data-layout-ignore></div>`,"
           },
           {
             "op": "+",
@@ -915,7 +915,7 @@
       "id": "s14",
       "action": "edit",
       "agent": "main",
-      "seconds": 4.22,
+      "seconds": 4.28,
       "data": {
         "path": "packages/pack-core/src/signal.ts",
         "added": 375,
@@ -984,7 +984,7 @@
           },
           {
             "op": "+",
-            "text": "const arrival = (from: Point, to: Point, k: number, width: number) => part(k * width, Math.hypot(to.x - from.x, (to.y - from.y) * 2), Math.hypot(to.x - from.x,…"
+            "text": "const arrival = (from: Point, to: Point, k: number, width: number) => part(k * width, Math.hypot(to.x - from.x, (to.y - from.y) * 2), Math.hypot(to.x - from.x, (to.y - from.y) * 2) + 260);"
           }
         ]
       },
