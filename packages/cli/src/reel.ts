@@ -35,10 +35,10 @@ const DESCRIPTION = "Turn this coding session into a short video with Ekonte";
  */
 const STEPS = `Make a short video of the work done in this session with the \`ekonte\` command line tool.
 
-1. Run \`ekonte plan latest\`, and add any options the user gave you, such as \`--cut teaser\`, \`--commit <sha>\`, or \`--pack arcade\`. It prints the steps and the path of a \`storyboard.json\`. Check that the steps are from this session. If they are not, run \`ekonte plan <session id>\` with the right one.
+1. Run \`ekonte plan latest\`, and add any options the user gave you, such as \`--cut teaser\`, \`--commit <sha>\`, or \`--pack terminal\`. It prints the steps and the path of a \`storyboard.json\`. Check that the steps are from this session. If they are not, run \`ekonte plan <session id>\` with the right one.
 2. Read \`storyboard.json\` and edit only that file, and only to choose:
    - Delete steps that are beside the point. Keep the first and the last. Keep a failure if you keep what fixed it.
-   - Change \`seconds\` where a step deserves more or less time. Most should stay near one second.
+   - Change \`seconds\` where a step deserves more or less time. Most should stay near one second, and edits near two or three, so the code can be read.
    - Set \`"spotlight": true\` on the one edit that mattered most, and remove it elsewhere.
    - Shorten the opening prompt by cutting sentences from it. Do not reword it.
 3. Leave everything else alone. Do not add captions, titles, or explanations, and do not change commands, output, code, numbers, or outcomes: the video shows what really happened, and nothing else.

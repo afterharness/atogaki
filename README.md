@@ -10,15 +10,16 @@ No model is needed, nothing is uploaded, and nothing is rendered until you have 
 
 ## Get started
 
-You need Node 22.19 or newer and `ffmpeg`. The first render downloads a pinned headless Chrome.
+You need Node 22.19 or newer, `ffmpeg`, and [`just`](https://just.systems). The first render downloads a pinned headless Chrome.
 
 ```sh
-npm install
-npm run build
-npm link --workspace ekonte   # puts `ekonte` on your PATH
+just install                  # builds, and links `ekonte` into ~/.local/bin
+just install-skill            # optional: teaches Claude Code, Codex, OpenCode, and Pi to use it
 
 ekonte                        # pick a recent session, review the text, get a video
 ```
+
+`ekonte` runs from this checkout, so keep the folder, and run `just install` again after pulling changes.
 
 Or step by step:
 
@@ -47,6 +48,7 @@ A pack brings a world and a set of animations for each kind of action.
 | `core` | A city. Folders are blocks, files are buildings, and the sun rises as the work gets done |
 | `arcade` | A platform game. Files are towers of bricks, and failing tests let bugs loose |
 | `blueprint` | A floor plan. Files are rooms, filled in line by line |
+| `terminal` | An editor with a file tree, tabs, and a shell. Subagents get their own windows |
 
 Animations are chosen separately, and work in any world:
 
@@ -109,7 +111,7 @@ session file → capture + redact → session.jsonl → director → storyboard.
 | `adapters` | One reader per agent, plus redaction |
 | `director` | Scores a session, picks its steps, and sets the pace |
 | `stage` | Runs in the page: tracks files, agents, and camera, and picks animations. Public API for packs |
-| `pack-core`, `pack-arcade`, `pack-blueprint` | Worlds and animations |
+| `pack-core`, `pack-arcade`, `pack-blueprint`, `pack-terminal` | Worlds and animations |
 | `render` | The only code that knows about HyperFrames |
 | `cli` | The `ekonte` command |
 
@@ -118,8 +120,8 @@ To make your own look, read [Writing a pack](docs/packs.md). [`examples`](exampl
 ## Development
 
 ```sh
-npm test                      # unit tests
-ekonte pack test core         # renders a pack in every size and checks it
+just test                     # unit tests
+just test-packs               # renders every pack in every size and checks it
 ```
 
 Videos are silent for now. The timeline is driven by [GSAP](https://gsap.com/standard-license), which is free to use but not open source: read its terms before you redistribute this project.

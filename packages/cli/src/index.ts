@@ -33,7 +33,8 @@ Planning
 
 Style, for plan, preview, and render
   --pack <name>                the world it plays in, and its animations:
-                               core, arcade, blueprint, an npm package, or a folder
+                               core, arcade, blueprint, terminal, an npm package,
+                               or a folder
   --with <pack,...>            let the animations of more packs join in
   --animations <id,...>        choose animations: core/scan, core/*, or !core/scan
   --theme <name>               dawn, night, or the pack's own

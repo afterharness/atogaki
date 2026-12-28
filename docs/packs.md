@@ -84,9 +84,10 @@ Among those that fit, more specific ones are likelier and repeats are avoided. T
 | `scene` | Everything else: all files, all agents, the camera, the light |
 | `theme`, `rng`, `frame` | Colors and fonts, seeded randomness, and the frame's size |
 
-A step lasts about a second, so get to the point: have it readable by `p` 0.4.
+Most steps last about a second, so get to the point: have it readable by `p` 0.4. Edits that show code last two to three seconds. Let the code stream in until about `p` 0.8, and leave the rest for reading.
 
 - Draw anything from the session with `tag`, `terminal`, `diff`, or `write`. They draw hidden text as bars, which is all abstract mode needs from you, and they stay inside the frame.
+- In an edit, show the code. `diff` streams it in on a panel. If your animation shows the edit some other way, call `codeBeside(g, shot)` at the end of `draw`, and the code streams in next to the file. In abstract mode, where there is nothing to read, it draws nothing.
 - Add no words of your own. The transcript has enough.
 - Use `part(p, 0.2, 0.6)` for the progress of a part, with `easeOut`, `easeInOut`, `easeBack`, and `pulse`. `glow`, `ring`, and `arc` cover light, circles, and flight paths.
 - `affect` can shake the camera or darken the scene. `under: true` draws below the files.
@@ -113,6 +114,8 @@ const world = {
 - `box` is the space a file takes at a number of lines. The camera and all animations go by it.
 - `ground` and `files` draw in your units, with the camera already applied. `backdrop` and `agent` draw in screen pixels.
 - Show the state each file has: `born`, `seen`, `heat`, `fresh`, and `bad`. Their meaning is documented in [`scene.ts`](../packages/stage/src/scene.ts).
+- `scene.steps` has every step with its time, for things that stay after a step is over, such as a command history.
+- `arrange` moves files as new ones appear, and `scroll` is for a world that is one fixed picture with a list of files in it. [`pack-terminal/src/screen.ts`](../packages/pack-terminal/src/screen.ts) uses both.
 - `travel: "hop"` makes agents jump from file to file, and `hover` keeps them above.
 
 [`pack-arcade/src/level.ts`](../packages/pack-arcade/src/level.ts) is a complete example.
