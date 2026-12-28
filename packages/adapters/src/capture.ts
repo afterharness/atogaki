@@ -44,7 +44,8 @@ function settle(raw: RawShell): Extract<SessionEvent, { kind: "shell" }> {
  *
  * The core does the work every harness needs done the same way: classifying
  * commands, recovering reads and edits made through the shell, making paths
- * relative to the session directory, and restarting the clock at zero.
+ * relative to the session directory, restarting the clock at zero, and noting
+ * which model was behind each event.
  *
  * @throws when the session holds no readable events.
  */
@@ -61,13 +62,17 @@ export async function capture(
     fidelity: adapter.fidelity,
   };
   const raws: Exclude<RawEvent, { kind: "meta" }>[] = [];
+  const models = new Map<string, string>();
   let root = ref.cwd;
   for await (const raw of adapter.read(ref)) {
     if (raw.kind !== "meta") {
-      raws.push(raw);
+      const model = raw.kind === "prompt" ? undefined : models.get(raw.agent);
+      raws.push(model ? { ...raw, model } : raw);
       continue;
     }
-    if (raw.model) header.model = raw.model;
+    const agent = raw.agent ?? "main";
+    if (raw.model) models.set(agent, raw.model);
+    if (raw.model && agent === "main") header.model = raw.model;
     if (raw.title) header.title = raw.title;
     root ??= raw.cwd;
   }

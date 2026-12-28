@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { formatSession, parseSession, type SessionEvent } from "@ekonte/schema";
+import { formatSession, HARNESSES, parseSession, type SessionEvent } from "@ekonte/schema";
 import { capture, claudeCode, codex, opencode, pi, type Adapter } from "../src/index.js";
 
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
@@ -53,6 +53,10 @@ describe.each(cases)("%s", (_name, adapter, file) => {
   });
 });
 
+test("every harness is credited by its adapter's name", () => {
+  expect(HARNESSES).toEqual(Object.fromEntries([claudeCode, codex, opencode, pi].map(({ id, name }) => [id, name])));
+});
+
 test("adapters reject each other's files", async () => {
   for (const [, adapter] of cases) {
     for (const [, owner, file] of cases) {
@@ -97,7 +101,7 @@ describe("OpenCode's database", () => {
     const message = db.prepare("insert into session_message values (?, ?, ?, ?, ?, ?)");
     message.run("m1", "ses_1", "user", 1, time, JSON.stringify({ text: "Add a cache" }));
     message.run("m2", "ses_1", "assistant", 2, time + 1_000, JSON.stringify({ model: { id: "test-model-1" } }));
-    message.run("m3", "ses_2", "assistant", 1, time + 5_000, "{}");
+    message.run("m3", "ses_2", "assistant", 1, time + 5_000, JSON.stringify({ model: { id: "test-model-2" } }));
     const part = db.prepare("insert into session_part values (?, 's', ?, ?, null, ?, ?)");
     const tool = (id: string, at: number, name: string, state: object) =>
       part.run(id, at, "tool", time + at * 1_000, JSON.stringify({ name, state: { status: "completed", ...state }, time: { ran: time + at * 1_000, completed: time + at * 1_000 + 500 } }));
@@ -125,6 +129,7 @@ describe("OpenCode's database", () => {
     const session = await capture(opencode, ref!);
     expect(formatSession(session)).not.toContain("PRIVATE REASONING");
     expect(session.header.model).toBe("test-model-1");
+    expect(new Set(session.events.filter((event) => event.model).map(({ agent, model }) => `${agent} ${model}`))).toEqual(new Set(["main test-model-1", "ses_2 test-model-2"]));
     expect(session.events.map(line)).toMatchSnapshot();
   });
 });

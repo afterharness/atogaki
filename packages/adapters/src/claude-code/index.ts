@@ -204,7 +204,7 @@ async function readFileEvents(path: string, agent: { id: string; parent?: string
       if (text !== null) events.push({ id: String(row.uuid), ...who, t, kind: "prompt", text });
     } else {
       const model = row.message?.model;
-      if (typeof model === "string" && !model.startsWith("<")) events.push({ kind: "meta", model });
+      if (typeof model === "string" && !model.startsWith("<")) events.push({ kind: "meta", model, agent: agent.id });
       const blocks: Json[] = Array.isArray(row.message?.content) ? row.message.content : [];
       for (const [index, block] of blocks.entries()) {
         const id = `${row.uuid}.${index}`;
@@ -266,8 +266,7 @@ export const claudeCode: Adapter = {
       const meta = await readFile(join(folder, name.replace(/\.jsonl$/, ".meta.json")), "utf8")
         .then((text) => JSON.parse(text) as Json)
         .catch(() => ({}) as Json);
-      const events = await readFileEvents(join(folder, name), { id, parent: String(meta.parentAgentId ?? "main") });
-      yield* events.filter((event) => event.kind !== "meta");
+      yield* await readFileEvents(join(folder, name), { id, parent: String(meta.parentAgentId ?? "main") });
     }
   },
 };

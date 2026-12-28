@@ -26,7 +26,10 @@ export type RawShell = Omit<EventOf<"shell">, "class" | "tail"> & {
 /** Session facts that arrive among the events; later ones win. */
 export interface RawMeta {
   kind: "meta";
+  /** What the agent uses from here on. Comes before the events it applies to. */
   model?: string;
+  /** The agent the model belongs to; the main one unless given. */
+  agent?: string;
   title?: string;
   /** Session directory, when the reference did not already know it. */
   cwd?: string;

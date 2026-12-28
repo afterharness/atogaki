@@ -167,7 +167,7 @@ function databaseEvents(db: DatabaseSync, session: string, agent: string): RawEv
       events.push({ id, agent, t, kind: "prompt", text: String(data.text).trim() });
     }
     if (message.type !== "assistant") continue;
-    if (data.model?.id) events.push({ kind: "meta", model: String(data.model.id) });
+    if (data.model?.id) events.push({ kind: "meta", model: String(data.model.id), agent });
     for (const [index, row] of parts.all(id).entries()) {
       const part = parse(row.data);
       const start = millis(part.time?.ran ?? part.time?.created) ?? millis(row.time_created);
@@ -203,7 +203,7 @@ function databaseEvents(db: DatabaseSync, session: string, agent: string): RawEv
       events.push({ ...about, id: `${name}.start`, t: millis(child.time_created), op: "spawned" });
       events.push({ ...about, id: `${name}.end`, t: millis(child.time_updated), op: "finished" });
     }
-    events.push(...databaseEvents(db, name, name).filter((event) => event.kind !== "meta"));
+    events.push(...databaseEvents(db, name, name));
   }
   return events;
 }

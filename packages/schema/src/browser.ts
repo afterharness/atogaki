@@ -4,6 +4,12 @@ import type { Storyboard } from "./storyboard.js";
 export type * from "./event.js";
 export type * from "./storyboard.js";
 
+/** Harnesses by the names people know them by. */
+export const HARNESSES: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", opencode: "OpenCode", pi: "Pi" };
+
+/** The name to show for a harness. One that is not known goes by its id. */
+export const harnessName = (id: string): string => HARNESSES[id] ?? id;
+
 /** Fits a line to `max` characters by sliding a window over `focus`. */
 export function cropLine(text: string, focus = 0, max = 52): string {
   if (text.length <= max) return text;
