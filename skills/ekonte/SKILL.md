@@ -23,7 +23,7 @@ Run `ekonte --help` for all options. If the command is missing, tell the user to
 
 2. **Trim, if it helps.** Edit only the storyboard file, and only to choose:
    - Delete steps that are beside the point. Keep the first and the last, and keep a failure if you keep what fixed it.
-   - Change `seconds`. Most steps suit about one second. Edits need two to three, so the code can be read as it streams in.
+   - Change `seconds`. Most steps suit about one second. Edits need two to five, so the code can be read as it streams in.
    - Put `"spotlight": true` on the one edit that mattered most.
    - Cut whole sentences from a long prompt.
 

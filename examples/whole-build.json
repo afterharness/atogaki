@@ -88,7 +88,7 @@
       "id": "s5",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.8,
+      "seconds": 5,
       "data": {
         "path": "packages/adapters/src/claude-code/index.ts",
         "added": 270,
@@ -101,19 +101,19 @@
           },
           {
             "op": "+",
-            "text": "  join(process.env.CLAUDE_CONFIG_DIR ?? join(homedi…"
+            "text": "  join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), \".claude\"), \"projects\");"
           },
           {
             "op": "+",
-            "text": "export function promptText(row: Json): string | nul…"
+            "text": "export function promptText(row: Json): string | null {"
           },
           {
             "op": "+",
-            "text": "  if (row.isMeta || row.isSidechain || row.isCompac…"
+            "text": "  if (row.isMeta || row.isSidechain || row.isCompactSummary || row.promptSource === \"system\") return null;"
           },
           {
             "op": "+",
-            "text": "  if (isObject(row.origin) && row.origin.kind !== \"…"
+            "text": "  if (isObject(row.origin) && row.origin.kind !== \"human\") return null;"
           },
           {
             "op": "+",
@@ -125,7 +125,111 @@
           },
           {
             "op": "+",
-            "text": "    ? content.flatMap((part: Json) => (part.type ==…"
+            "text": "    ? content.flatMap((part: Json) => (part.type === \"text\" ? [part.text] : [])).join(\"\\n\")"
+          },
+          {
+            "op": "+",
+            "text": "    : String(content ?? \"\");"
+          },
+          {
+            "op": "+",
+            "text": "  const args = /<command-args>([\\s\\S]*?)<\\/command-args>/.exec(raw);"
+          },
+          {
+            "op": "+",
+            "text": "  const text = (args ? (args[1] as string) : raw)"
+          },
+          {
+            "op": "+",
+            "text": "    .replace(/<(system-reminder|local-command-\\w+)>[\\s\\S]*?<\\/\\1>/g, \"\")"
+          },
+          {
+            "op": "+",
+            "text": "    .replace(/<\\/?pasted_content[^>]*>/g, \"\")"
+          },
+          {
+            "op": "+",
+            "text": "    .trim();"
+          },
+          {
+            "op": "+",
+            "text": "  if (text === \"\" || /^(<(command|task|bash|local)-|\\[Request interrupted|\\[Plan written by|Caveat:)/.test(text)) {"
+          },
+          {
+            "op": "+",
+            "text": "    return null;"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "  return text;"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "function resultText(block: Json): string {"
+          },
+          {
+            "op": "+",
+            "text": "  if (typeof block.content === \"string\") return block.content;"
+          },
+          {
+            "op": "+",
+            "text": "  if (!Array.isArray(block.content)) return \"\";"
+          },
+          {
+            "op": "+",
+            "text": "  return block.content.flatMap((part: Json) => (typeof part.text === \"string\" ? [part.text] : [])).join(\"\\n\");"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "function editHunks(name: string, input: Json, result: Json): DiffLine[][] {"
+          },
+          {
+            "op": "+",
+            "text": "  const patch = Array.isArray(result.structuredPatch) ? result.structuredPatch : [];"
+          },
+          {
+            "op": "+",
+            "text": "  if (patch.length > 0) return patch.map((hunk: Json) => parseDiffLines(hunk.lines ?? []));"
+          },
+          {
+            "op": "+",
+            "text": "  if (name === \"Write\") return [toLines(\"+\", String(input.content ?? \"\"))];"
+          },
+          {
+            "op": "+",
+            "text": "  const edits: Json[] = Array.isArray(input.edits) ? input.edits : [input];"
+          },
+          {
+            "op": "+",
+            "text": "  return edits.map((edit) => ["
+          },
+          {
+            "op": "+",
+            "text": "    ...toLines(\"-\", String(edit.old_string ?? \"\")),"
+          },
+          {
+            "op": "+",
+            "text": "    ...toLines(\"+\", String(edit.new_string ?? edit.new_source ?? \"\")),"
+          },
+          {
+            "op": "+",
+            "text": "  ]);"
+          },
+          {
+            "op": "+",
+            "text": "}"
           }
         ]
       },
@@ -379,7 +483,7 @@
       "id": "s11",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.6,
+      "seconds": 5,
       "data": {
         "path": "packages/cli/src/index.ts",
         "added": 290,
@@ -388,19 +492,19 @@
         "lines": [
           {
             "op": "+",
-            "text": "const say = (text = \"\") => void process.stdout.writ…"
+            "text": "const say = (text = \"\") => void process.stdout.write(`${text}\\n`);"
           },
           {
             "op": "+",
-            "text": "const isInteractive = () => process.stdin.isTTY ===…"
+            "text": "const isInteractive = () => process.stdin.isTTY === true && process.stdout.isTTY === true;"
           },
           {
             "op": "+",
-            "text": "async function ask(question: string): Promise<strin…"
+            "text": "async function ask(question: string): Promise<string> {"
           },
           {
             "op": "+",
-            "text": "  const prompt = createInterface({ input: process.s…"
+            "text": "  const prompt = createInterface({ input: process.stdin, output: process.stdout });"
           },
           {
             "op": "+",
@@ -417,6 +521,106 @@
           {
             "op": "+",
             "text": "    prompt.close();"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "function oneOf<T extends string>(name: string, value: string | undefined, allowed: readonly T[]): T | undefined {"
+          },
+          {
+            "op": "+",
+            "text": "  if (value === undefined) return undefined;"
+          },
+          {
+            "op": "+",
+            "text": "  if (!allowed.includes(value as T)) throw new Error(`--${name} must be one of ${allowed.join(\", \")}`);"
+          },
+          {
+            "op": "+",
+            "text": "  return value as T;"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "function numberOf(name: string, value: string | undefined): number | undefined {"
+          },
+          {
+            "op": "+",
+            "text": "  if (value === undefined) return undefined;"
+          },
+          {
+            "op": "+",
+            "text": "  const number = Number(value);"
+          },
+          {
+            "op": "+",
+            "text": "  if (!Number.isInteger(number) || number < 0) throw new Error(`--${name} must be a whole number`);"
+          },
+          {
+            "op": "+",
+            "text": "  return number;"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "function planOptions(values: Values): PlanOptions {"
+          },
+          {
+            "op": "+",
+            "text": "  const cut = oneOf(\"cut\", values.cut, Cut.options);"
+          },
+          {
+            "op": "+",
+            "text": "  const seed = numberOf(\"seed\", values.seed);"
+          },
+          {
+            "op": "+",
+            "text": "  return {"
+          },
+          {
+            "op": "+",
+            "text": "    ...(cut ? { cut } : {}),"
+          },
+          {
+            "op": "+",
+            "text": "    ...(seed === undefined ? {} : { seed }),"
+          },
+          {
+            "op": "+",
+            "text": "    ...(values.pack ? { pack: values.pack } : {}),"
+          },
+          {
+            "op": "+",
+            "text": "    ...(values.title ? { title: values.title } : {}),"
+          },
+          {
+            "op": "+",
+            "text": "    ...(values.commit ? { commit: values.commit } : {}),"
+          },
+          {
+            "op": "+",
+            "text": "    ...(values.abstract ? { abstract: true } : {}),"
+          },
+          {
+            "op": "+",
+            "text": "  };"
+          },
+          {
+            "op": "+",
+            "text": "}"
           }
         ]
       },
@@ -532,7 +736,7 @@
       "id": "s13",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.44,
+      "seconds": 3.25,
       "data": {
         "path": "packages/adapters/src/opencode/index.ts",
         "added": 302,
@@ -545,19 +749,19 @@
           },
           {
             "op": "+",
-            "text": "  join(process.env.XDG_DATA_HOME ?? join(homedir(),…"
+            "text": "  join(process.env.XDG_DATA_HOME ?? join(homedir(), \".local\", \"share\"), \"opencode\", \"opencode.db\");"
           },
           {
             "op": "+",
-            "text": "function withDatabase<T>(path: string, use: (db: Da…"
+            "text": "function withDatabase<T>(path: string, use: (db: DatabaseSync) => T): T {"
           },
           {
             "op": "+",
-            "text": "  const { DatabaseSync } = createRequire(import.met…"
+            "text": "  const { DatabaseSync } = createRequire(import.meta.url)(\"node:sqlite\") as typeof import(\"node:sqlite\");"
           },
           {
             "op": "+",
-            "text": "  const db = new DatabaseSync(path, { readOnly: tru…"
+            "text": "  const db = new DatabaseSync(path, { readOnly: true });"
           },
           {
             "op": "+",
@@ -570,6 +774,62 @@
           {
             "op": "+",
             "text": "  } finally {"
+          },
+          {
+            "op": "+",
+            "text": "    db.close();"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "interface Call {"
+          },
+          {
+            "op": "+",
+            "text": "  id: string;"
+          },
+          {
+            "op": "+",
+            "text": "  agent: string;"
+          },
+          {
+            "op": "+",
+            "text": "  name: string;"
+          },
+          {
+            "op": "+",
+            "text": "  input: Json;"
+          },
+          {
+            "op": "+",
+            "text": "  output: string;"
+          },
+          {
+            "op": "+",
+            "text": "  meta: Json;"
+          },
+          {
+            "op": "+",
+            "text": "  ok: boolean;"
+          },
+          {
+            "op": "+",
+            "text": "  start: number | null;"
+          },
+          {
+            "op": "+",
+            "text": "  end: number | null;"
+          },
+          {
+            "op": "+",
+            "text": "}"
           }
         ]
       },
@@ -635,7 +895,7 @@
       "id": "s16",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.78,
+      "seconds": 5,
       "data": {
         "path": "packages/pack-arcade/src/scenes.ts",
         "added": 369,
@@ -644,15 +904,15 @@
         "lines": [
           {
             "op": "+",
-            "text": "const blink = (tl: Timeline, targets: HTMLElement[]…"
+            "text": "const blink = (tl: Timeline, targets: HTMLElement[], at: number, times = 3, every = 0.16) =>"
           },
           {
             "op": "+",
-            "text": "  tl.fromTo(targets, { opacity: 0 }, { opacity: 1, …"
+            "text": "  tl.fromTo(targets, { opacity: 0 }, { opacity: 1, duration: 0.01, repeat: (times - 1) * 2, repeatDelay: every / 2, yoyo: true }, at);"
           },
           {
             "op": "+",
-            "text": "function explode(tl: Timeline, bits: HTMLElement[],…"
+            "text": "function explode(tl: Timeline, bits: HTMLElement[], rng: Rng, at: number): void {"
           },
           {
             "op": "+",
@@ -673,43 +933,30 @@
           {
             "op": "+",
             "text": "    tl.set(bit, { opacity: 1 }, at);"
-          }
-        ]
-      },
-      "also": [
-        {
-          "path": "packages/render/src/check-pack.ts",
-          "added": 95,
-          "removed": 0,
-          "created": true
-        }
-      ],
-      "from": [
-        "toolu_012hLBcvemzGYmrFayfisBog.w3"
-      ]
-    },
-    {
-      "id": "s17",
-      "action": "edit",
-      "agent": "main",
-      "seconds": 2.58,
-      "data": {
-        "path": "packages/pack-blueprint/src/scenes.ts",
-        "added": 358,
-        "removed": 0,
-        "created": true,
-        "lines": [
-          {
-            "op": "+",
-            "text": "const fileName = (path: string) => path.split(\"/\").…"
           },
           {
             "op": "+",
-            "text": "export const titleblock = defineScene<\"open\">({"
+            "text": "    tl.fromTo(bit, { x: 0, y: 0 }, { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach, duration: 0.7, ease: \"steps(10)\" }, at);"
           },
           {
             "op": "+",
-            "text": "  id: \"blueprint/titleblock\","
+            "text": "    tl.to(bit, { opacity: 0, duration: 0.01 }, at + rng.between(0.4, 0.7));"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "export const title = defineScene<\"open\">({"
+          },
+          {
+            "op": "+",
+            "text": "  id: \"arcade/title\","
           },
           {
             "op": "+",
@@ -729,26 +976,64 @@
           },
           {
             "op": "+",
-            "text": "    html: `${drawing(stroke(\"M0 120H764\") + stroke(…"
+            "text": "    panel: \"dark\","
+          },
+          {
+            "op": "+",
+            "text": "    html: `<div class=\"logo ${data.tone}\" data-fit=\"60\">${text(data.stamp)}</div>"
+          },
+          {
+            "op": "+",
+            "text": "      <div class=\"versus\" data-layout-ignore><div class=\"hero\">${sprite(HERO, 162)}</div><div class=\"foe\">${sprite(data.tone === \"bad\" ? BOSS : STAR, 208)}</di…"
+          },
+          {
+            "op": "+",
+            "text": "    timeline(tl, $, { panel }) {"
+          },
+          {
+            "op": "+",
+            "text": "      tl.fromTo($(\".logo\"), { y: -14 }, { y: 0, duration: 0.2, ease: \"steps(3)\" }, 0.05);"
+          },
+          {
+            "op": "+",
+            "text": "      const hops = Math.max(2, Math.floor(seconds / 0.7));"
+          },
+          {
+            "op": "+",
+            "text": "      tl.fromTo($(\".hero\"), { y: 0 }, { y: -46, duration: 0.18, ease: \"steps(4)\", repeat: hops * 2 - 1, yoyo: true, repeatDelay: 0.1 }, 0.2);"
+          },
+          {
+            "op": "+",
+            "text": "      tl.fromTo($(\".foe\"), { x: 0 }, { x: -60, duration: 0.3, ease: \"steps(4)\", repeat: hops - 1, yoyo: true, repeatDelay: 0.25 }, 0.3);"
+          },
+          {
+            "op": "+",
+            "text": "      if (data.tone === \"bad\") shake(tl, panel, 0.25, 16);"
+          },
+          {
+            "op": "+",
+            "text": "    },"
+          },
+          {
+            "op": "+",
+            "text": "  }),"
+          },
+          {
+            "op": "+",
+            "text": "});"
           }
         ]
       },
       "also": [
         {
-          "path": "packages/pack-blueprint/src/world.ts",
-          "added": 59,
-          "removed": 0,
-          "created": true
-        },
-        {
-          "path": "packages/pack-blueprint/src/draw.ts",
-          "added": 39,
+          "path": "packages/render/src/check-pack.ts",
+          "added": 95,
           "removed": 0,
           "created": true
         }
       ],
       "from": [
-        "toolu_01KDcXnW8s6iCKvoLCsJRGoi.w3"
+        "toolu_012hLBcvemzGYmrFayfisBog.w3"
       ]
     },
     {
@@ -760,6 +1045,24 @@
         "subject": "feat: credit fixes to real code and trim comments from excerpts"
       },
       "also": [
+        {
+          "path": "packages/pack-blueprint/src/scenes.ts",
+          "added": 358,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/pack-blueprint/src/world.ts",
+          "added": 59,
+          "removed": 0,
+          "created": true
+        },
+        {
+          "path": "packages/pack-blueprint/src/draw.ts",
+          "added": 39,
+          "removed": 0,
+          "created": true
+        },
         {
           "path": "packages/cli/src/reel.ts",
           "added": 72,
@@ -978,7 +1281,7 @@
       "id": "s27",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.54,
+      "seconds": 3.43,
       "data": {
         "path": "packages/stage/src/film.ts",
         "added": 359,
@@ -991,11 +1294,11 @@
           },
           {
             "op": "+",
-            "text": "  if (step.action === \"read\" || step.action === \"se…"
+            "text": "  if (step.action === \"read\" || step.action === \"search\") return step.data.paths;"
           },
           {
             "op": "+",
-            "text": "  return step.action === \"edit\" ? [step.data.path] …"
+            "text": "  return step.action === \"edit\" ? [step.data.path] : [];"
           },
           {
             "op": "+",
@@ -1011,11 +1314,35 @@
           },
           {
             "op": "+",
-            "text": "  for (let i = 0; i < text.length; i++) value = (Ma…"
+            "text": "  for (let i = 0; i < text.length; i++) value = (Math.imul(value, 31) + text.charCodeAt(i)) >>> 0;"
           },
           {
             "op": "+",
             "text": "  return (value % 997) / 997;"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "const union = (boxes: Box[]): Box => {"
+          },
+          {
+            "op": "+",
+            "text": "  const x = Math.min(...boxes.map((box) => box.x));"
+          },
+          {
+            "op": "+",
+            "text": "  const y = Math.min(...boxes.map((box) => box.y));"
+          },
+          {
+            "op": "+",
+            "text": "  return { x, y, w: Math.max(...boxes.map((box) => box.x + box.w)) - x, h: Math.max(...boxes.map((box) => box.y + box.h)) - y };"
+          },
+          {
+            "op": "+",
+            "text": "};"
           }
         ]
       },
@@ -1056,51 +1383,172 @@
       ]
     },
     {
-      "id": "s28",
+      "id": "s32",
       "action": "edit",
       "agent": "main",
-      "seconds": 2.8,
+      "seconds": 5,
       "data": {
-        "path": "packages/pack-core/src/city.ts",
-        "added": 252,
+        "path": "packages/pack-blueprint/src/marks.ts",
+        "added": 463,
         "removed": 0,
         "created": true,
         "lines": [
           {
             "op": "+",
-            "text": "const iso = (cx: number, cy: number): Point => ({ x…"
+            "text": "function pen(g: Brush, length: number, p: number, width: number, color: string): void {"
           },
           {
             "op": "+",
-            "text": "const cell = ({ x, y }: Point): Point => ({ x: (x /…"
+            "text": "  if (p <= 0) return;"
           },
           {
             "op": "+",
-            "text": "const height = (lines: number) => (lines <= 0 ? 0 :…"
+            "text": "  g.setLineDash([length * clamp(p), length * 2]);"
           },
           {
             "op": "+",
-            "text": "function layout(files: FileInfo[], wide: number): B…"
+            "text": "  g.lineWidth = width;"
           },
           {
             "op": "+",
-            "text": "  const groups = Map.groupBy(files, (file) => file.…"
+            "text": "  g.lineCap = \"round\";"
           },
           {
             "op": "+",
-            "text": "  const taken = new Set<string>();"
+            "text": "  g.lineJoin = \"round\";"
           },
           {
             "op": "+",
-            "text": "  const places: Box[] = [];"
+            "text": "  g.strokeStyle = color;"
           },
           {
             "op": "+",
-            "text": "  for (const members of [...groups.values()].sort((…"
+            "text": "  g.stroke();"
+          },
+          {
+            "op": "+",
+            "text": "  g.setLineDash([]);"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "const summary = (path: string, { added, removed }: { added: number; removed: number }) => `${shortName(path)}  +${added}${removed ? ` −${removed}` : \"\"}`;"
+          },
+          {
+            "op": "+",
+            "text": "function label(g: Brush, scene: Shot[\"scene\"], text: string, view: Box, alpha: number): void {"
+          },
+          {
+            "op": "+",
+            "text": "  if (alpha > 0) tag(g, scene, text, { x: middle(view).x, y: view.y + view.h + 10 }, { size: 24, anchor: \"top\", alpha });"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "function dimension(g: Brush, a: Point, b: Point, k: number, color: string): void {"
+          },
+          {
+            "op": "+",
+            "text": "  if (k <= 0) return;"
+          },
+          {
+            "op": "+",
+            "text": "  const at = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };"
+          },
+          {
+            "op": "+",
+            "text": "  const [dx, dy] = [(b.x - a.x) / 2, (b.y - a.y) / 2];"
+          },
+          {
+            "op": "+",
+            "text": "  const length = Math.hypot(dx, dy) || 1;"
+          },
+          {
+            "op": "+",
+            "text": "  const [ux, uy] = [dx / length, dy / length];"
+          },
+          {
+            "op": "+",
+            "text": "  g.beginPath();"
+          },
+          {
+            "op": "+",
+            "text": "  for (const way of [-1, 1]) {"
+          },
+          {
+            "op": "+",
+            "text": "    const end = { x: at.x + dx * k * way, y: at.y + dy * k * way };"
+          },
+          {
+            "op": "+",
+            "text": "    g.moveTo(at.x, at.y);"
+          },
+          {
+            "op": "+",
+            "text": "    g.lineTo(end.x, end.y);"
+          },
+          {
+            "op": "+",
+            "text": "    for (const side of [-1, 1]) {"
+          },
+          {
+            "op": "+",
+            "text": "      g.moveTo(end.x, end.y);"
+          },
+          {
+            "op": "+",
+            "text": "      g.lineTo(end.x - ux * way * 14 + uy * side * 8, end.y - uy * way * 14 + ux * side * 8);"
+          },
+          {
+            "op": "+",
+            "text": "    }"
+          },
+          {
+            "op": "+",
+            "text": "    g.moveTo(end.x + uy * 14, end.y - ux * 14);"
+          },
+          {
+            "op": "+",
+            "text": "    g.lineTo(end.x - uy * 14, end.y + ux * 14);"
+          },
+          {
+            "op": "+",
+            "text": "  }"
+          },
+          {
+            "op": "+",
+            "text": "  g.lineWidth = 3;"
+          },
+          {
+            "op": "+",
+            "text": "  g.strokeStyle = color;"
+          },
+          {
+            "op": "+",
+            "text": "  g.stroke();"
+          },
+          {
+            "op": "+",
+            "text": "}"
           }
         ]
       },
+      "from": [
+        "toolu_01S4j1RWY8H72DgVwuQ26Hxx.w2"
+      ],
       "also": [
+        {
+          "path": "packages/pack-core/src/city.ts",
+          "added": 252,
+          "removed": 0,
+          "created": true
+        },
         {
           "path": "packages/stage/src/draw.ts",
           "added": 236,
@@ -1130,58 +1578,13 @@
           "added": 95,
           "removed": 0,
           "created": true
-        }
-      ],
-      "from": [
-        "toolu_0156aLWtf4YLouHVyPXUMoY3.w1"
-      ]
-    },
-    {
-      "id": "s29",
-      "action": "edit",
-      "agent": "main",
-      "seconds": 2.74,
-      "data": {
-        "path": "packages/pack-core/src/signal.ts",
-        "added": 375,
-        "removed": 0,
-        "created": true,
-        "lines": [
-          {
-            "op": "+",
-            "text": "function command(g: Brush, { data, p, out, scene, t…"
-          },
-          {
-            "op": "+",
-            "text": "  const run = data as Run;"
-          },
-          {
-            "op": "+",
-            "text": "  const color = run.ok ? theme.colors.good : theme.…"
-          },
-          {
-            "op": "+",
-            "text": "  const done = p > 0.42;"
-          },
-          {
-            "op": "+",
-            "text": "  const said = run.output.length > 0 ? run.output :…"
-          },
-          {
-            "op": "+",
-            "text": "  terminal(g, scene, run.command, part(p, 0, quick)…"
-          },
-          {
-            "op": "+",
-            "text": "    alpha: 1 - out,"
-          },
-          {
-            "op": "+",
-            "text": "    ...(done ? { mark: color, lines: said.map((text…"
-          }
-        ]
-      },
-      "also": [
+        },
+        {
+          "path": "packages/pack-core/src/signal.ts",
+          "added": 375,
+          "removed": 0,
+          "created": true
+        },
         {
           "path": "packages/pack-core/src/change.ts",
           "added": 185,
@@ -1193,58 +1596,13 @@
           "added": 178,
           "removed": 0,
           "created": true
-        }
-      ],
-      "from": [
-        "toolu_0156aLWtf4YLouHVyPXUMoY3.w4"
-      ]
-    },
-    {
-      "id": "s30",
-      "action": "edit",
-      "agent": "main",
-      "seconds": 2.8,
-      "data": {
-        "path": "packages/pack-arcade/src/moves.ts",
-        "added": 367,
-        "removed": 0,
-        "created": true,
-        "lines": [
-          {
-            "op": "+",
-            "text": "const snap = (value: number, grid = 6) => Math.roun…"
-          },
-          {
-            "op": "+",
-            "text": "function sign(g: Brush, scene: Scene, text: string,…"
-          },
-          {
-            "op": "+",
-            "text": "  const font = scene.theme.fonts.display;"
-          },
-          {
-            "op": "+",
-            "text": "  write(g, scene, text, x + size / 10, y + size / 1…"
-          },
-          {
-            "op": "+",
-            "text": "  write(g, scene, text, x, y, { size, color, align,…"
-          },
-          {
-            "op": "+",
-            "text": "}"
-          },
-          {
-            "op": "+",
-            "text": "function burst(g: Brush, rng: Shot[\"rng\"], x: numbe…"
-          },
-          {
-            "op": "+",
-            "text": "  for (let index = 0; index < count; index++) {"
-          }
-        ]
-      },
-      "also": [
+        },
+        {
+          "path": "packages/pack-arcade/src/moves.ts",
+          "added": 367,
+          "removed": 0,
+          "created": true
+        },
         {
           "path": "packages/pack-arcade/src/level.ts",
           "added": 179,
@@ -1272,108 +1630,13 @@
           "path": "packages/pack-core/src/index.ts",
           "added": 23,
           "removed": 0
+        },
+        {
+          "path": "packages/pack-blueprint/src/plan.ts",
+          "added": 186,
+          "removed": 0,
+          "created": true
         }
-      ],
-      "from": [
-        "toolu_011U4mFvnPN3tv9VgEJL6PVU.w2"
-      ]
-    },
-    {
-      "id": "s31",
-      "action": "edit",
-      "agent": "main",
-      "seconds": 2.8,
-      "data": {
-        "path": "packages/pack-blueprint/src/plan.ts",
-        "added": 186,
-        "removed": 0,
-        "created": true,
-        "lines": [
-          {
-            "op": "+",
-            "text": "const weight = (file: FileInfo) => 4 + Math.sqrt(Ma…"
-          },
-          {
-            "op": "+",
-            "text": "function divide<T>(items: { item: T; weight: number…"
-          },
-          {
-            "op": "+",
-            "text": "  if (items.length <= 1) return items.map(({ item }…"
-          },
-          {
-            "op": "+",
-            "text": "  const total = items.reduce((sum, item) => sum + i…"
-          },
-          {
-            "op": "+",
-            "text": "  let [at, sum] = [0, 0];"
-          },
-          {
-            "op": "+",
-            "text": "  do sum += (items[at++] as { weight: number }).wei…"
-          },
-          {
-            "op": "+",
-            "text": "  while (at < items.length - 1 && sum + (items[at] …"
-          },
-          {
-            "op": "+",
-            "text": "  const share = sum / total;"
-          }
-        ]
-      },
-      "from": [
-        "toolu_01S4j1RWY8H72DgVwuQ26Hxx.w1"
-      ]
-    },
-    {
-      "id": "s32",
-      "action": "edit",
-      "agent": "main",
-      "seconds": 2.22,
-      "data": {
-        "path": "packages/pack-blueprint/src/marks.ts",
-        "added": 463,
-        "removed": 0,
-        "created": true,
-        "lines": [
-          {
-            "op": "+",
-            "text": "function pen(g: Brush, length: number, p: number, w…"
-          },
-          {
-            "op": "+",
-            "text": "  if (p <= 0) return;"
-          },
-          {
-            "op": "+",
-            "text": "  g.setLineDash([length * clamp(p), length * 2]);"
-          },
-          {
-            "op": "+",
-            "text": "  g.lineWidth = width;"
-          },
-          {
-            "op": "+",
-            "text": "  g.lineCap = \"round\";"
-          },
-          {
-            "op": "+",
-            "text": "  g.lineJoin = \"round\";"
-          },
-          {
-            "op": "+",
-            "text": "  g.strokeStyle = color;"
-          },
-          {
-            "op": "+",
-            "text": "  g.stroke();"
-          }
-        ]
-      },
-      "from": [
-        "toolu_01S4j1RWY8H72DgVwuQ26Hxx.w2"
       ]
     },
     {

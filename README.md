@@ -125,4 +125,4 @@ just test                     # unit tests
 just test-packs               # renders every pack in every size and checks it
 ```
 
-Sound is synthesized from a description in the pack, so there are no recordings in this repo. Only `terminal` has any so far; the other packs are silent. The timeline is driven by [GSAP](https://gsap.com/standard-license), which is free to use but not open source: read its terms before you redistribute this project.
+Sounds are synthesized from a description in the pack, except for the keystrokes, which are cut from a recording that comes with HyperFrames ([Pixabay Content License](https://pixabay.com/service/license-summary/)). Only `terminal` has any so far; the other packs are silent. The timeline is driven by [GSAP](https://gsap.com/standard-license), which is free to use but not open source: read its terms before you redistribute this project.
