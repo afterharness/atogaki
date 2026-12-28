@@ -1,0 +1,321 @@
+{
+  "v": 1,
+  "title": "Sessions as an arcade game",
+  "source": {
+    "harness": "claude-code",
+    "commit": "c4d7d47"
+  },
+  "mode": "public",
+  "score": 40,
+  "tier": "build",
+  "cut": "standard",
+  "seed": 40546,
+  "pack": "arcade",
+  "beats": [
+    {
+      "id": "b1",
+      "action": "open",
+      "data": {
+        "stamp": "+975",
+        "line": "8 files. One request.",
+        "tone": "good"
+      },
+      "seconds": 3,
+      "level": "standard",
+      "caption": {
+        "text": "8 files. One request.",
+        "tone": "good"
+      }
+    },
+    {
+      "id": "b2",
+      "action": "prompt",
+      "data": {
+        "text": "Add a scene pack that plays a session like an arcade game.",
+        "keywords": [
+          "scene",
+          "pack",
+          "arcade"
+        ]
+      },
+      "seconds": 4,
+      "level": "standard",
+      "caption": {
+        "text": "The ask",
+        "tone": "plain"
+      }
+    },
+    {
+      "id": "b3",
+      "action": "edit",
+      "data": {
+        "path": "packages/pack-arcade/src/scenes.ts",
+        "added": 369,
+        "removed": 0,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const blink = (tl: Timeline, targ…"
+          },
+          {
+            "op": "+",
+            "text": "  tl.fromTo(targets, { opacity: 0…"
+          },
+          {
+            "op": "+",
+            "text": "function explode(tl: Timeline, bi…"
+          },
+          {
+            "op": "+",
+            "text": "  tl.set(bits, { opacity: 0 }, 0);"
+          },
+          {
+            "op": "+",
+            "text": "  for (const bit of bits) {"
+          },
+          {
+            "op": "+",
+            "text": "    const angle = rng.between(0, …"
+          },
+          {
+            "op": "+",
+            "text": "    const reach = rng.between(90,…"
+          },
+          {
+            "op": "+",
+            "text": "    tl.set(bit, { opacity: 1 }, a…"
+          },
+          {
+            "op": "+",
+            "text": "    tl.fromTo(bit, { x: 0, y: 0 }…"
+          }
+        ],
+        "others": [
+          {
+            "path": "packages/pack-arcade/src/sprites.ts",
+            "added": 64,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-blueprint/src/world.ts",
+            "added": 59,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-arcade/src/world.ts",
+            "added": 53,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-blueprint/src/draw.ts",
+            "added": 39,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-blueprint/src/index.ts",
+            "added": 17,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-arcade/src/index.ts",
+            "added": 16,
+            "removed": 0
+          }
+        ],
+        "fix": false
+      },
+      "from": [
+        "toolu_012hLBcvemzGYmrFayfisBog.w3"
+      ],
+      "seconds": 4.5,
+      "level": "standard",
+      "caption": {
+        "text": "Coins, bosses, power-ups",
+        "tone": "plain"
+      }
+    },
+    {
+      "id": "b4",
+      "action": "shell",
+      "data": {
+        "command": "tsc -b",
+        "class": "build",
+        "ok": true,
+        "exit": 0,
+        "tries": 0,
+        "output": [
+          "warning line_unread at 10.805 s: …",
+          "ok  bare 16:9",
+          "0 errors, 77 warnings"
+        ]
+      },
+      "from": [
+        "toolu_016rK9VZCbSR94EeTWa4shdY"
+      ],
+      "seconds": 3.5,
+      "level": "standard",
+      "caption": {
+        "text": "It builds",
+        "tone": "good"
+      }
+    },
+    {
+      "id": "b5",
+      "action": "shell",
+      "data": {
+        "command": "tsc -b",
+        "class": "build",
+        "ok": false,
+        "exit": null,
+        "tries": 1,
+        "output": [
+          "9  error content_overlap at 31.28…",
+          "12  error text_box_overflow at 14…",
+          "9  error text_box_overflow at 27.…",
+          "27  error text_occluded at 7.92 s…"
+        ]
+      },
+      "from": [
+        "toolu_01KDcXnW8s6iCKvoLCsJRGoi"
+      ],
+      "seconds": 5,
+      "level": "rich",
+      "caption": {
+        "text": "The build breaks",
+        "tone": "bad"
+      },
+      "spotlight": true
+    },
+    {
+      "id": "b6",
+      "action": "edit",
+      "data": {
+        "path": "packages/pack-blueprint/src/scenes.ts",
+        "added": 358,
+        "removed": 0,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const fileName = (path: string) =…"
+          },
+          {
+            "op": "+",
+            "text": "export const titleblock = defineS…"
+          },
+          {
+            "op": "+",
+            "text": "  id: \"blueprint/titleblock\","
+          },
+          {
+            "op": "+",
+            "text": "  handles: \"open\","
+          },
+          {
+            "op": "+",
+            "text": "  level: \"quiet\","
+          },
+          {
+            "op": "+",
+            "text": "  seconds: { min: 1.5, ideal: 3, …"
+          },
+          {
+            "op": "+",
+            "text": "  build: ({ data }, { seconds }) …"
+          },
+          {
+            "op": "+",
+            "text": "    html: `${drawing(stroke(\"M0 1…"
+          },
+          {
+            "op": "+",
+            "text": "      <div class=\"word ${data.ton…"
+          }
+        ],
+        "others": [],
+        "fix": false
+      },
+      "from": [
+        "toolu_01KDcXnW8s6iCKvoLCsJRGoi.w3"
+      ],
+      "seconds": 4.5,
+      "level": "standard",
+      "caption": {
+        "text": "Meanwhile, blueprints",
+        "tone": "plain"
+      }
+    },
+    {
+      "id": "b7",
+      "action": "payoff",
+      "data": {
+        "ok": true,
+        "stats": [
+          {
+            "label": "files changed",
+            "value": 8
+          },
+          {
+            "label": "lines added",
+            "value": 975
+          },
+          {
+            "label": "minutes",
+            "value": 5
+          },
+          {
+            "label": "tool calls",
+            "value": 19
+          }
+        ],
+        "files": [
+          {
+            "path": "packages/pack-arcade/src/scenes.ts",
+            "added": 369,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-blueprint/src/scenes.ts",
+            "added": 358,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-arcade/src/sprites.ts",
+            "added": 64,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-blueprint/src/world.ts",
+            "added": 59,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-arcade/src/world.ts",
+            "added": 53,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-blueprint/src/draw.ts",
+            "added": 39,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-blueprint/src/index.ts",
+            "added": 17,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-arcade/src/index.ts",
+            "added": 16,
+            "removed": 0
+          }
+        ]
+      },
+      "seconds": 4.5,
+      "level": "standard",
+      "caption": {
+        "text": "Sessions as an arcade game",
+        "tone": "good"
+      }
+    }
+  ]
+}

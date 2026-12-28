@@ -1,0 +1,174 @@
+{
+  "v": 1,
+  "title": "Secrets never reach the video",
+  "source": {
+    "harness": "claude-code",
+    "commit": "dc41e51"
+  },
+  "mode": "public",
+  "score": 21,
+  "tier": "spark",
+  "cut": "standard",
+  "seed": 68773,
+  "pack": "blueprint",
+  "beats": [
+    {
+      "id": "b1",
+      "action": "open",
+      "data": {
+        "stamp": "+225",
+        "line": "2 files. One request.",
+        "tone": "good"
+      },
+      "seconds": 2.5,
+      "level": "quiet",
+      "caption": {
+        "text": "2 files. One request.",
+        "tone": "good"
+      }
+    },
+    {
+      "id": "b2",
+      "action": "prompt",
+      "data": {
+        "text": "Redact secrets and private names before anything is saved.",
+        "keywords": [
+          "secrets",
+          "private",
+          "before"
+        ]
+      },
+      "seconds": 3.5,
+      "level": "quiet",
+      "caption": {
+        "text": "The ask",
+        "tone": "plain"
+      }
+    },
+    {
+      "id": "b3",
+      "action": "edit",
+      "data": {
+        "path": "packages/adapters/src/redact.ts",
+        "added": 132,
+        "removed": 0,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const perLine = (label: string) =…"
+          },
+          {
+            "op": "+",
+            "text": "const PATTERNS: [RegExp, string |…"
+          },
+          {
+            "op": "+",
+            "text": "  [/-----BEGIN [A-Z0-9 ]*(?:PRIVA…"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b[a-z][a-z0-9+.-]*:\\/\\/[^\\s/…"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b(?:postgres(?:ql)?|mysql|mo…"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\beyJ[\\w-]{8,}\\.[\\w-]{8,}\\.[\\…"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b(?:AKIA|ASIA|AROA|AIDA)[A-Z…"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\bAIza[\\w-]{30,}/g, \"[key]\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b(?:gh[pousr]_\\w{20,}|github…"
+          }
+        ],
+        "others": [
+          {
+            "path": "packages/adapters/test/redact.test.ts",
+            "added": 93,
+            "removed": 0
+          }
+        ],
+        "fix": false
+      },
+      "from": [
+        "toolu_014w6VXwpm9bnNzKxPdooDhU.w1"
+      ],
+      "seconds": 6,
+      "level": "standard",
+      "caption": {
+        "text": "Every known secret shape",
+        "tone": "plain"
+      },
+      "spotlight": true
+    },
+    {
+      "id": "b4",
+      "action": "shell",
+      "data": {
+        "command": "vitest run",
+        "class": "test",
+        "ok": true,
+        "exit": 0,
+        "tries": 0,
+        "output": []
+      },
+      "from": [
+        "toolu_01NwpjmArp5aJUwzGsA37DBN"
+      ],
+      "seconds": 3,
+      "level": "quiet",
+      "caption": {
+        "text": "All green",
+        "tone": "good"
+      }
+    },
+    {
+      "id": "b5",
+      "action": "payoff",
+      "data": {
+        "ok": true,
+        "stats": [
+          {
+            "label": "files changed",
+            "value": 2
+          },
+          {
+            "label": "lines added",
+            "value": 225
+          },
+          {
+            "label": "tool calls",
+            "value": 3
+          }
+        ],
+        "files": [
+          {
+            "path": "packages/adapters/src/redact.ts",
+            "added": 132,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/test/redact.test.ts",
+            "added": 93,
+            "removed": 0
+          }
+        ]
+      },
+      "seconds": 4,
+      "level": "quiet",
+      "caption": {
+        "text": "Secrets never reach the video",
+        "tone": "good"
+      }
+    }
+  ]
+}

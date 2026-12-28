@@ -1,0 +1,240 @@
+{
+  "v": 1,
+  "title": "Ekonte reads OpenCode",
+  "source": {
+    "harness": "claude-code",
+    "commit": "aef5301"
+  },
+  "mode": "public",
+  "score": 40,
+  "tier": "build",
+  "cut": "standard",
+  "seed": 3851,
+  "pack": "core",
+  "beats": [
+    {
+      "id": "b1",
+      "action": "open",
+      "data": {
+        "stamp": "FAILED",
+        "line": "1 failed try. 1 green test run.",
+        "tone": "bad"
+      },
+      "seconds": 3,
+      "level": "standard",
+      "caption": {
+        "text": "1 failed try. 1 green test run.",
+        "tone": "bad"
+      }
+    },
+    {
+      "id": "b2",
+      "action": "prompt",
+      "data": {
+        "text": "Read OpenCode's sessions straight from its database.",
+        "keywords": [
+          "OpenCode",
+          "sessions",
+          "database"
+        ]
+      },
+      "seconds": 4,
+      "level": "standard",
+      "caption": {
+        "text": "The ask",
+        "tone": "plain"
+      }
+    },
+    {
+      "id": "b3",
+      "action": "read",
+      "data": {
+        "paths": [
+          "packages/adapters/test/adapters.test.ts",
+          "packages/adapters/src/index.ts",
+          "packages/schema/src/event.ts"
+        ],
+        "total": 3
+      },
+      "from": [
+        "toolu_01C8U7cpQ2z5iSyjB9fGSgdK.1",
+        "toolu_01C8U7cpQ2z5iSyjB9fGSgdK.2",
+        "toolu_01C8U7cpQ2z5iSyjB9fGSgdK.3",
+        "toolu_01C8U7cpQ2z5iSyjB9fGSgdK.4"
+      ],
+      "seconds": 3.5,
+      "level": "standard",
+      "caption": {
+        "text": "First, read 3 files",
+        "tone": "plain"
+      }
+    },
+    {
+      "id": "b4",
+      "action": "edit",
+      "data": {
+        "path": "packages/adapters/src/opencode/index.ts",
+        "added": 302,
+        "removed": 0,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const database = () =>"
+          },
+          {
+            "op": "+",
+            "text": "  join(process.env.XDG_DATA_HOME …"
+          },
+          {
+            "op": "+",
+            "text": "function withDatabase<T>(path: st…"
+          },
+          {
+            "op": "+",
+            "text": "  const { DatabaseSync } = create…"
+          },
+          {
+            "op": "+",
+            "text": "  const db = new DatabaseSync(pat…"
+          },
+          {
+            "op": "+",
+            "text": "  try {"
+          },
+          {
+            "op": "+",
+            "text": "    return use(db);"
+          },
+          {
+            "op": "+",
+            "text": "  } finally {"
+          },
+          {
+            "op": "+",
+            "text": "    db.close();"
+          }
+        ],
+        "others": [
+          {
+            "path": "packages/adapters/src/pi/index.ts",
+            "added": 157,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/index.ts",
+            "added": 2,
+            "removed": 0
+          }
+        ],
+        "fix": false
+      },
+      "from": [
+        "toolu_01WGDKW5nXmG8Hd5TxvAmPLU.w2"
+      ],
+      "seconds": 5,
+      "level": "standard",
+      "caption": {
+        "text": "One new adapter",
+        "tone": "plain"
+      }
+    },
+    {
+      "id": "b5",
+      "action": "shell",
+      "data": {
+        "command": "vitest run",
+        "class": "test",
+        "ok": false,
+        "exit": null,
+        "tries": 1,
+        "output": [
+          "+exports[`opencode export > trans…"
+        ]
+      },
+      "from": [
+        "toolu_01WGDKW5nXmG8Hd5TxvAmPLU"
+      ],
+      "seconds": 5,
+      "level": "rich",
+      "caption": {
+        "text": "Tests fail",
+        "tone": "bad"
+      },
+      "spotlight": true
+    },
+    {
+      "id": "b6",
+      "action": "shell",
+      "data": {
+        "command": "vitest run",
+        "class": "test",
+        "ok": true,
+        "exit": 0,
+        "tries": 0,
+        "output": [
+          "'claude-code': { ok: 33, none: 3,…",
+          "codex: { ok: 3, none: 0, err: [],…",
+          "opencode: { ok: 2, none: 3, err: …",
+          "Tests  131 passed (131)"
+        ]
+      },
+      "from": [
+        "toolu_01TX2BBYPGYUBkJABngqp7Md"
+      ],
+      "seconds": 3.5,
+      "level": "standard",
+      "caption": {
+        "text": "All green",
+        "tone": "good"
+      }
+    },
+    {
+      "id": "b7",
+      "action": "payoff",
+      "data": {
+        "ok": true,
+        "stats": [
+          {
+            "label": "files changed",
+            "value": 3
+          },
+          {
+            "label": "lines added",
+            "value": 461
+          },
+          {
+            "label": "failure fixed",
+            "value": 1
+          },
+          {
+            "label": "minutes",
+            "value": 2
+          }
+        ],
+        "files": [
+          {
+            "path": "packages/adapters/src/opencode/index.ts",
+            "added": 302,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/pi/index.ts",
+            "added": 157,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/index.ts",
+            "added": 2,
+            "removed": 0
+          }
+        ]
+      },
+      "seconds": 5,
+      "level": "standard",
+      "caption": {
+        "text": "Ekonte reads OpenCode",
+        "tone": "good"
+      }
+    }
+  ]
+}

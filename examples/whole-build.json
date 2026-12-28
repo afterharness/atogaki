@@ -1,0 +1,643 @@
+{
+  "v": 1,
+  "title": "Ekonte: coding sessions as video",
+  "source": {
+    "harness": "claude-code"
+  },
+  "mode": "public",
+  "score": 89,
+  "tier": "epic",
+  "cut": "standard",
+  "seed": 32190,
+  "pack": "core",
+  "beats": [
+    {
+      "id": "b1",
+      "action": "open",
+      "data": {
+        "stamp": "FAILED",
+        "line": "22 failed tries. 1 green test run.",
+        "tone": "bad"
+      },
+      "seconds": 3,
+      "level": "rich",
+      "caption": {
+        "text": "22 failed tries. 1 green test run.",
+        "tone": "bad"
+      }
+    },
+    {
+      "id": "b2",
+      "action": "prompt",
+      "data": {
+        "text": "Build Ekonte: coding agent sessions as short-form video.",
+        "keywords": [
+          "coding",
+          "sessions",
+          "video"
+        ]
+      },
+      "seconds": 4.5,
+      "level": "rich",
+      "caption": {
+        "text": "The ask",
+        "tone": "plain"
+      }
+    },
+    {
+      "id": "b3",
+      "action": "shell",
+      "data": {
+        "command": "tsc -b",
+        "class": "build",
+        "ok": false,
+        "exit": null,
+        "tries": 5,
+        "output": [
+          "warning line_unread #beat-5 > (2)…",
+          "warning line_unread #beat-5 > (2)…",
+          "warning line_unread #beat-5 > (2)…"
+        ]
+      },
+      "from": [
+        "toolu_0114eEw9X1rCTn29dhwgtQNj",
+        "toolu_01U6iz1GgTCYWRgmk85456PW",
+        "toolu_01AUNDLcwzbYKHmdJ7BtmbkR",
+        "toolu_017nSewqdjrCeQFFNQyKo1B6",
+        "toolu_01MfPQ6YidERpS9ntsixovXt"
+      ],
+      "seconds": 4,
+      "level": "rich",
+      "caption": {
+        "text": "The build breaks. 5 times.",
+        "tone": "bad"
+      }
+    },
+    {
+      "id": "b4",
+      "action": "edit",
+      "data": {
+        "path": "packages/director/test/direct.test.ts",
+        "added": 14,
+        "removed": 0,
+        "lines": [
+          {
+            "op": "+",
+            "text": "describe(\"command output\", () => {"
+          },
+          {
+            "op": "+",
+            "text": "  const mixed = [\"board 0 3\", '61…"
+          },
+          {
+            "op": "+",
+            "text": "  it(\"shows only lines that are e…"
+          },
+          {
+            "op": "+",
+            "text": "    expect(outputLines(mixed, tru…"
+          },
+          {
+            "op": "+",
+            "text": "    expect(outputLines(mixed, fal…"
+          },
+          {
+            "op": "+",
+            "text": "  });"
+          },
+          {
+            "op": "+",
+            "text": "  it(\"shows nothing for a pass wi…"
+          },
+          {
+            "op": "+",
+            "text": "    expect(outputLines([\"board 0 …"
+          },
+          {
+            "op": "+",
+            "text": "    expect(outputLines([\"board 0 …"
+          }
+        ],
+        "others": [],
+        "fix": true
+      },
+      "from": [
+        "toolu_01E2oMZY494CdGMKHJ3AD827.w1"
+      ],
+      "seconds": 7,
+      "level": "rich",
+      "caption": {
+        "text": "Then: the fix",
+        "tone": "good"
+      },
+      "spotlight": true
+    },
+    {
+      "id": "b5",
+      "action": "shell",
+      "data": {
+        "command": "vitest run",
+        "class": "test",
+        "ok": false,
+        "exit": 1,
+        "tries": 2,
+        "output": [
+          "ReferenceError: describe is not d…",
+          "b3 shell  error TS6053: File 'pac…"
+        ]
+      },
+      "from": [
+        "toolu_019xpg8BSfabFy1DEX9jeWaW",
+        "toolu_01E2oMZY494CdGMKHJ3AD827"
+      ],
+      "seconds": 4,
+      "level": "rich",
+      "caption": {
+        "text": "Tests fail. 2 times.",
+        "tone": "bad"
+      }
+    },
+    {
+      "id": "b6",
+      "action": "shell",
+      "data": {
+        "command": "vitest run",
+        "class": "test",
+        "ok": true,
+        "exit": 0,
+        "tries": 0,
+        "output": []
+      },
+      "from": [
+        "toolu_0192jYvgZVB2KmsTh9zwWAb8"
+      ],
+      "seconds": 4,
+      "level": "rich",
+      "caption": {
+        "text": "All green",
+        "tone": "good"
+      }
+    },
+    {
+      "id": "b7",
+      "action": "read",
+      "data": {
+        "paths": [
+          "packages/stage/src/play.ts",
+          "packages/stage/src/html.ts",
+          "packages/stage/src/frame.ts",
+          "packages/pack-core/src/shared.ts",
+          "packages/render/src/compose.ts"
+        ],
+        "total": 5
+      },
+      "from": [
+        "toolu_011No5RAWfyNTxGSpxCanqHb.1",
+        "toolu_011No5RAWfyNTxGSpxCanqHb.2",
+        "toolu_011No5RAWfyNTxGSpxCanqHb.3",
+        "toolu_011No5RAWfyNTxGSpxCanqHb.4",
+        "toolu_011No5RAWfyNTxGSpxCanqHb.5"
+      ],
+      "seconds": 4,
+      "level": "rich",
+      "caption": {
+        "text": "First, read 5 files",
+        "tone": "plain"
+      }
+    },
+    {
+      "id": "b8",
+      "action": "edit",
+      "data": {
+        "path": "packages/pack-arcade/src/scenes.ts",
+        "added": 369,
+        "removed": 0,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const blink = (tl: Timeline, targ…"
+          },
+          {
+            "op": "+",
+            "text": "  tl.fromTo(targets, { opacity: 0…"
+          },
+          {
+            "op": "+",
+            "text": "function explode(tl: Timeline, bi…"
+          },
+          {
+            "op": "+",
+            "text": "  tl.set(bits, { opacity: 0 }, 0);"
+          },
+          {
+            "op": "+",
+            "text": "  for (const bit of bits) {"
+          },
+          {
+            "op": "+",
+            "text": "    const angle = rng.between(0, …"
+          },
+          {
+            "op": "+",
+            "text": "    const reach = rng.between(90,…"
+          },
+          {
+            "op": "+",
+            "text": "    tl.set(bit, { opacity: 1 }, a…"
+          },
+          {
+            "op": "+",
+            "text": "    tl.fromTo(bit, { x: 0, y: 0 }…"
+          }
+        ],
+        "others": [
+          {
+            "path": "packages/adapters/src/opencode/index.ts",
+            "added": 302,
+            "removed": 0
+          },
+          {
+            "path": "packages/cli/src/index.ts",
+            "added": 290,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/claude-code/index.ts",
+            "added": 270,
+            "removed": 0
+          },
+          {
+            "path": "packages/director/src/direct.ts",
+            "added": 264,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/codex/index.ts",
+            "added": 256,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/shell.ts",
+            "added": 229,
+            "removed": 0
+          },
+          {
+            "path": "packages/director/src/candidates.ts",
+            "added": 229,
+            "removed": 0
+          },
+          {
+            "path": "packages/stage/src/play.ts",
+            "added": 187,
+            "removed": 0
+          },
+          {
+            "path": "packages/schema/src/event.ts",
+            "added": 164,
+            "removed": 0
+          },
+          {
+            "path": "packages/schema/src/storyboard.ts",
+            "added": 161,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/pi/index.ts",
+            "added": 157,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/util.ts",
+            "added": 152,
+            "removed": 0
+          }
+        ],
+        "fix": false
+      },
+      "from": [
+        "toolu_012hLBcvemzGYmrFayfisBog.w3"
+      ],
+      "seconds": 5,
+      "level": "rich",
+      "caption": {
+        "text": "Building pack-arcade/scenes.ts",
+        "tone": "plain"
+      }
+    },
+    {
+      "id": "b9",
+      "action": "edit",
+      "data": {
+        "path": "packages/pack-blueprint/src/scenes.ts",
+        "added": 358,
+        "removed": 0,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const fileName = (path: string) =…"
+          },
+          {
+            "op": "+",
+            "text": "export const titleblock = defineS…"
+          },
+          {
+            "op": "+",
+            "text": "  id: \"blueprint/titleblock\","
+          },
+          {
+            "op": "+",
+            "text": "  handles: \"open\","
+          },
+          {
+            "op": "+",
+            "text": "  level: \"quiet\","
+          },
+          {
+            "op": "+",
+            "text": "  seconds: { min: 1.5, ideal: 3, …"
+          },
+          {
+            "op": "+",
+            "text": "  build: ({ data }, { seconds }) …"
+          },
+          {
+            "op": "+",
+            "text": "    html: `${drawing(stroke(\"M0 1…"
+          },
+          {
+            "op": "+",
+            "text": "      <div class=\"word ${data.ton…"
+          }
+        ],
+        "others": [],
+        "fix": false
+      },
+      "from": [
+        "toolu_01KDcXnW8s6iCKvoLCsJRGoi.w3"
+      ],
+      "seconds": 5,
+      "level": "rich",
+      "caption": {
+        "text": "Building pack-blueprint/scenes.ts",
+        "tone": "plain"
+      }
+    },
+    {
+      "id": "b10",
+      "action": "shell",
+      "data": {
+        "command": "tsc -b",
+        "class": "build",
+        "ok": false,
+        "exit": null,
+        "tries": 2,
+        "output": [
+          "27  error text_occluded at 7.92 s…"
+        ]
+      },
+      "from": [
+        "toolu_01KDcXnW8s6iCKvoLCsJRGoi",
+        "toolu_01QiT6yHi9d9frpuekqB6SCM"
+      ],
+      "seconds": 4,
+      "level": "rich",
+      "caption": {
+        "text": "The build breaks. 2 times.",
+        "tone": "bad"
+      }
+    },
+    {
+      "id": "b12",
+      "action": "payoff",
+      "data": {
+        "ok": true,
+        "stats": [
+          {
+            "label": "files changed",
+            "value": 79
+          },
+          {
+            "label": "lines added",
+            "value": 7778
+          },
+          {
+            "label": "failures fixed",
+            "value": 22
+          },
+          {
+            "label": "minutes",
+            "value": 52
+          }
+        ],
+        "files": [
+          {
+            "path": "packages/pack-arcade/src/scenes.ts",
+            "added": 369,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-blueprint/src/scenes.ts",
+            "added": 358,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/opencode/index.ts",
+            "added": 302,
+            "removed": 0
+          },
+          {
+            "path": "packages/cli/src/index.ts",
+            "added": 290,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/claude-code/index.ts",
+            "added": 270,
+            "removed": 0
+          },
+          {
+            "path": "packages/director/src/direct.ts",
+            "added": 264,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/codex/index.ts",
+            "added": 256,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/shell.ts",
+            "added": 229,
+            "removed": 0
+          },
+          {
+            "path": "packages/director/src/candidates.ts",
+            "added": 229,
+            "removed": 0
+          },
+          {
+            "path": "packages/stage/src/play.ts",
+            "added": 187,
+            "removed": 0
+          },
+          {
+            "path": "packages/schema/src/event.ts",
+            "added": 164,
+            "removed": 0
+          },
+          {
+            "path": "packages/schema/src/storyboard.ts",
+            "added": 161,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/pi/index.ts",
+            "added": 157,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/util.ts",
+            "added": 152,
+            "removed": 0
+          },
+          {
+            "path": "packages/render/src/engine.ts",
+            "added": 147,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-core/src/edit.ts",
+            "added": 143,
+            "removed": 0
+          },
+          {
+            "path": "packages/cli/src/policy.ts",
+            "added": 139,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-core/src/shell.ts",
+            "added": 137,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/redact.ts",
+            "added": 132,
+            "removed": 0
+          },
+          {
+            "path": "packages/director/src/captions.ts",
+            "added": 132,
+            "removed": 0
+          },
+          {
+            "path": "packages/director/test/direct.test.ts",
+            "added": 132,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-core/src/read.ts",
+            "added": 124,
+            "removed": 0
+          },
+          {
+            "path": "packages/director/src/text.ts",
+            "added": 122,
+            "removed": 0
+          },
+          {
+            "path": "packages/cli/test/cli.test.ts",
+            "added": 115,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-core/src/search.ts",
+            "added": 109,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/src/capture.ts",
+            "added": 105,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-core/src/prompt.ts",
+            "added": 104,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-core/src/payoff.ts",
+            "added": 102,
+            "removed": 0
+          },
+          {
+            "path": "packages/stage/src/theme.ts",
+            "added": 100,
+            "removed": 0
+          },
+          {
+            "path": "packages/stage/src/scene.ts",
+            "added": 99,
+            "removed": 0
+          },
+          {
+            "path": "packages/render/src/check-pack.ts",
+            "added": 95,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/test/redact.test.ts",
+            "added": 93,
+            "removed": 0
+          },
+          {
+            "path": "packages/render/src/compose.ts",
+            "added": 91,
+            "removed": 0
+          },
+          {
+            "path": "packages/cli/src/store.ts",
+            "added": 91,
+            "removed": 0
+          },
+          {
+            "path": "packages/pack-core/src/agents.ts",
+            "added": 88,
+            "removed": 0
+          },
+          {
+            "path": "packages/render/src/pack.ts",
+            "added": 87,
+            "removed": 0
+          },
+          {
+            "path": "packages/director/src/abstract.ts",
+            "added": 86,
+            "removed": 0
+          },
+          {
+            "path": "packages/director/test/score.test.ts",
+            "added": 85,
+            "removed": 0
+          },
+          {
+            "path": "packages/director/src/score.ts",
+            "added": 84,
+            "removed": 0
+          },
+          {
+            "path": "packages/adapters/test/shell.test.ts",
+            "added": 81,
+            "removed": 0
+          }
+        ]
+      },
+      "seconds": 5,
+      "level": "rich",
+      "caption": {
+        "text": "Ekonte: coding sessions as video",
+        "tone": "good"
+      }
+    }
+  ]
+}
