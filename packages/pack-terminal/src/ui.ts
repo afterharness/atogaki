@@ -1,4 +1,4 @@
-import { clamp, easeBack, fade, middle, mix, part, rounded, type Box, type Brush, type Frame, type Scene, type Theme } from "@ekonte/stage";
+import { clamp, easeBack, fade, middle, mix, part, rounded, type Box, type Brush, type Crew, type Frame, type Scene, type Theme } from "@ekonte/stage";
 
 /** Where each part of the screen is, in pixels. */
 export interface Panes {
@@ -7,14 +7,23 @@ export interface Panes {
   editor: Box;
   status: Box;
   shell: Box;
+  /** Where the subagents are listed. It has no size while there is no team. */
+  crew: Box;
   windows: Box;
 }
 
-/** Splits the frame: files at the left, the editor over a shell, and a bar below. */
-export function panes({ width, height }: Frame): Panes {
+/**
+ * Splits the frame: files at the left, the editor over a shell, and a bar
+ * below. A team of subagents gets a pane of its own beside the shell, which
+ * leaves the editor as it is. A square frame is too narrow for that, so there
+ * the pane goes under the shell, and the editor gives up some height.
+ */
+export function panes({ width, height }: Frame, crew?: Crew): Panes {
   const wide = width > height;
   const [side, tabs, status, windows] = [wide ? 430 : 280, 56, 42, 46];
-  const shell = wide ? 268 : 300;
+  const shown = crew?.presence ?? 0;
+  const list = wide ? 0 : shown * crewHeight(crew?.members.length ?? 0);
+  const shell = wide ? 268 : 300 + list * 0.5;
   const [x, w] = [side + 2, width - side - 2];
   const floor = height - windows;
   return {
@@ -22,10 +31,14 @@ export function panes({ width, height }: Frame): Panes {
     tabs: { x, y: 0, w, h: tabs },
     editor: { x, y: tabs, w, h: floor - shell - status - tabs },
     status: { x, y: floor - shell - status, w, h: status },
-    shell: { x, y: floor - shell, w, h: shell },
+    shell: { x, y: floor - shell, w: wide ? w * (1 - 0.54 * shown) : w, h: shell - list },
+    crew: wide ? { x: x + w * (1 - 0.54 * shown), y: floor - shell, w: w * 0.54, h: shell } : { x, y: floor - list, w, h: crewHeight(crew?.members.length ?? 0) },
     windows: { x: 0, y: floor, w: width, h: windows },
   };
 }
+
+/** Height of the list of subagents in a square frame. */
+const crewHeight = (count: number) => (count > 3 ? count * 36 : count * 70) + 16;
 
 /** The shades of the screen, all made from a theme's panel colors, so that every theme works. */
 export function shades({ colors }: Theme) {

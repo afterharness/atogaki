@@ -1,5 +1,5 @@
-import { clamp, easeOut, part, write, type Box, type Brush, type Scene } from "@ekonte/stage";
-import { crop, fill, sign, type Sign } from "./ui.js";
+import { clamp, crewEntry, crewLines, crewNames, crewSign, crewTrack, deedColor, deedText, easeOut, part, write, type Box, type Brush, type Crew, type Scene } from "@ekonte/stage";
+import { crop, fill, shades, sign, type Sign } from "./ui.js";
 
 interface Line {
   /** When it appears, in seconds. */
@@ -49,7 +49,7 @@ function printed(scene: Scene): Line[] {
 /** The shell: every command so far, scrolling up as new ones arrive. */
 export function shell(g: Brush, scene: Scene, pane: Box): void {
   const { colors } = scene.theme;
-  const size = pane.w > 1000 ? 26 : 22;
+  const size = 22 + 4 * part(pane.w, 850, 1400);
   const row = size * 1.55;
   const inner = { x: pane.x + 24, y: pane.y + 14, w: pane.w - 48, h: pane.h - 22 };
   const lines = printed(scene);
@@ -79,4 +79,46 @@ export function shell(g: Brush, scene: Scene, pane: Box): void {
     }
   }
   g.restore();
+}
+
+/**
+ * The pane that lists all subagents, like a process monitor: who is at work,
+ * on what, and how many lines each has changed. A small team gets two lines
+ * and a track for each. A large one gets a line each, so that nobody is left out.
+ */
+export function monitor(g: Brush, scene: Scene, crew: Crew, pane: Box): void {
+  const { colors } = scene.theme;
+  const tone = shades(scene.theme);
+  const { members } = crew;
+  const inner = { x: pane.x + 14, y: pane.y + 8, w: pane.w - 28, h: pane.h - 16 };
+  const row = inner.h / members.length;
+  const tall = row >= 60;
+  const size = 22;
+  const char = size * 0.6;
+  fill(g, pane, tone.side);
+  const wide = pane.w > 700;
+  const most = tall ? Math.floor((inner.w - size * 2.6) / char) : wide ? 20 : 17;
+  const names = crewNames(members.map(({ name }) => name), most);
+  const column = Math.max(...names.map((name) => name.length)) * char;
+  for (const [index, member] of members.entries()) {
+    const y = inner.y + index * row;
+    const middle = y + row / 2;
+    g.save();
+    g.globalAlpha *= clamp(member.presence);
+    fill(g, { x: pane.x, y: y + 3, w: 5, h: row - 6 }, member.color);
+    if (index > 0) fill(g, { x: inner.x, y, w: inner.w, h: 1.5 }, tone.bar);
+    if (tall) crewEntry(g, scene, crew, member, names[index] as string, { ...inner, y, h: row });
+    else {
+      const left = inner.x + size * 1.6;
+      const lines = crewLines(member);
+      crewSign(g, scene, member, inner.x + size * 0.7, middle, size * 0.85);
+      write(g, scene, names[index] as string, left, middle - 2, { size, color: colors.onPanel, weight: 800 });
+      if (lines) write(g, scene, lines, inner.x + inner.w, middle - 2, { size, color: colors.good, align: "right" });
+      const from = left + column + size;
+      const room = Math.floor((inner.x + inner.w - from - lines.length * char - size) / char);
+      if (member.now && room > 3) write(g, scene, crop(deedText(member.now), room), from, middle - 2, { size, color: member.done > 0.5 ? colors.mutedOnPanel : deedColor(scene.theme, member.now.action, member.now.ok), alpha: 0.35 + 0.65 * easeOut(member.now.age / 0.15) });
+      crewTrack(g, scene, crew, member, { x: left, y: y + row - 6, w: inner.x + inner.w - left, h: 3 });
+    }
+    g.restore();
+  }
 }

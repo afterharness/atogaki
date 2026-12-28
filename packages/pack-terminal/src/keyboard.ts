@@ -43,7 +43,7 @@ export function keyboard(g: Brush, { data, p, out, scene, theme, frame, seconds,
   // Two agents that edit at once share the keyboard: it follows the one that started last.
   const later = own ? scene.steps.slice(scene.steps.indexOf(own) + 1) : [];
   if (later.some((item) => item.step.action === "edit" && item.step.agent !== step.agent && item.start <= scene.t && scene.t < item.end)) return;
-  const pane = !atHome(scene) ? { x: 0, y: 0, w: frame.width, h: frame.height } : others.length > 0 ? panes(frame).shell : panes(frame).editor;
+  const pane = !atHome(scene) ? { x: 0, y: 0, w: frame.width, h: frame.height } : others.length > 0 ? panes(frame, scene.crew).shell : panes(frame, scene.crew).editor;
   const inset = atHome(scene) && wide && others.length === 0 ? 142 : 24;
   const box = { ...(at ?? { x: pane.x + pane.w - w - inset, y: pane.y + pane.h - h - 24 }), w, h };
 

@@ -8,7 +8,7 @@ import { keyboard, keyboardSize } from "./keyboard.js";
 /** A box in the middle of the frame, or in the middle of the editor at home. */
 export function centered(scene: Scene, w: number, h: number): Box {
   const { width, height } = scene.frame;
-  const room = atHome(scene) && width > height ? panes(scene.frame).editor : { x: 0, y: 0, w: width, h: height };
+  const room = atHome(scene) && width > height ? panes(scene.frame, scene.crew).editor : { x: 0, y: 0, w: width, h: height };
   const wide = Math.min(w, room.w - 60);
   return { x: room.x + (room.w - wide) / 2, y: clamp(room.y + (room.h - h) / 2, 70, height - h - 70), w: wide, h };
 }
@@ -59,7 +59,7 @@ export const skim = defineAnimation<"read">({
     const visit = visits.findLast((item) => item.p >= 0);
     if (!visit) return;
     const { file, p } = visit;
-    const box = atHome(scene) ? panes(scene.frame).editor : { x: clamp(file.view.x + file.view.w + 40, 40, scene.frame.width - 560), y: clamp(file.view.y - 80, 40, scene.frame.height - 400), w: 520, h: 330 };
+    const box = atHome(scene) ? panes(scene.frame, scene.crew).editor : { x: clamp(file.view.x + file.view.w + 40, 40, scene.frame.width - 560), y: clamp(file.view.y - 80, 40, scene.frame.height - 400), w: 520, h: 330 };
     if (atHome(scene)) {
       g.lineWidth = 4;
       g.strokeStyle = fade(theme.colors.look, 0.8 * (1 - out) * (1 - part(p, 0.5, 1)));
@@ -93,7 +93,7 @@ export const finder = defineAnimation<"read">({
     const size = 26;
     const w = 760;
     const h = data.paths.length * size * 1.6 + 36;
-    const pane = atHome(scene) ? panes(scene.frame).editor : { x: 0, y: 0, w: scene.frame.width, h: scene.frame.height };
+    const pane = atHome(scene) ? panes(scene.frame, scene.crew).editor : { x: 0, y: 0, w: scene.frame.width, h: scene.frame.height };
     const wide = Math.min(w, pane.w - 60);
     // Off to the side, so the files it opens can be seen.
     const box = { x: pane.x + pane.w - wide - 30, y: pane.y + pane.h - h - 26, w: wide, h };
@@ -140,7 +140,7 @@ export const insert = defineAnimation<"edit">({
   draw(g, shot) {
     const { p, out, scene, theme, data, visits } = shot;
     if (atHome(scene)) {
-      const box = panes(scene.frame).editor;
+      const box = panes(scene.frame, scene.crew).editor;
       g.lineWidth = 4;
       g.strokeStyle = fade(theme.colors.good, 0.75 * Math.min(part(p, 0, 0.08), 1 - part(p, 0.84, 1)));
       g.strokeRect(box.x + 2, box.y + 2, box.w - 4, box.h - 4);
@@ -186,7 +186,7 @@ export function command(g: Brush, { data, p, out, scene, theme }: Shot<"run">): 
 /** A frame around the shell that comes with the result. */
 function outline(g: Brush, { scene, p, out }: Shot<"run">, color: string): void {
   if (!atHome(scene)) return;
-  const box = panes(scene.frame).shell;
+  const box = panes(scene.frame, scene.crew).shell;
   g.lineWidth = 5;
   g.strokeStyle = fade(color, part(p, 0.42, 0.5) * (1 - out));
   g.strokeRect(box.x + 2, box.y + 2, box.w - 4, box.h - 4);

@@ -1,6 +1,6 @@
 import { clamp, contrast, easeInOut, part, shortName, tail, write, type Box, type Brush, type Scene, type World } from "@ekonte/stage";
 import { blank, editing, reading, type Edited } from "./buffer.js";
-import { shell } from "./shell.js";
+import { monitor, shell } from "./shell.js";
 import { arrange, pointer, tree } from "./tree.js";
 import { change, crop, fill, panes, shades, sign } from "./ui.js";
 
@@ -148,7 +148,7 @@ export const screen: World = {
     tree(g, scene);
     const { frame, theme, camera, t } = scene;
     const tone = shades(theme);
-    const at = panes(frame);
+    const at = panes(frame, scene.crew);
     g.save();
     g.translate(camera.x - frame.width / 2, camera.y - frame.height / 2);
     fill(g, { x: 0, y: 0, w: at.tree.w, h: at.tree.y }, tone.side);
@@ -170,11 +170,22 @@ export const screen: World = {
     status(g, scene, at.status, active);
     fill(g, at.shell, tone.base);
     shell(g, scene, at.shell);
+    if (scene.crew) {
+      g.save();
+      g.beginPath();
+      g.rect(at.shell.x, at.shell.y, frame.width - at.shell.x, at.windows.y - at.shell.y);
+      g.clip();
+      monitor(g, scene, scene.crew, at.crew);
+      fill(g, frame.width > frame.height ? { x: at.crew.x - 2, y: at.crew.y, w: 2, h: at.crew.h } : { x: at.crew.x, y: at.crew.y - 2, w: at.crew.w, h: 2 }, tone.line);
+      g.restore();
+    }
     windows(g, scene, at.windows);
     fill(g, { x: at.tree.w, y: 0, w: 2, h: at.windows.y }, tone.line);
     g.restore();
   },
   agent(g, agent, scene) {
-    pointer(g, scene, agent.y, agent.presence);
+    pointer(g, scene, agent);
   },
+  // The list is one of the panes, so there is nothing left to draw over them.
+  crew: { room: () => 0, draw() {} },
 };

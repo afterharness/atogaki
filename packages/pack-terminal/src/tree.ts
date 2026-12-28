@@ -1,4 +1,4 @@
-import { clamp, easeOut, fade, mix, write, type Box, type Brush, type FileInfo, type FileState, type Scene } from "@ekonte/stage";
+import { clamp, easeOut, fade, mix, write, type AgentState, type Box, type Brush, type FileInfo, type FileState, type Scene } from "@ekonte/stage";
 import { crop, fill, hash, panes, shades, sign } from "./ui.js";
 
 /** Height of one row. */
@@ -126,10 +126,10 @@ export function tree(g: Brush, scene: Scene): void {
 }
 
 /** The cursor of the tree, sliding from file to file with the agent. */
-export function pointer(g: Brush, scene: Scene, y: number, presence: number): void {
+export function pointer(g: Brush, scene: Scene, { y, presence, color }: AgentState): void {
   const pane = panes(scene.frame).tree;
   const busy = scene.files.reduce((most, file) => Math.max(most, file.heat), 0);
   if (y < pane.y - ROW || y > pane.y + pane.h - ROW) return;
   g.globalAlpha = clamp(presence) * easeOut(busy);
-  fill(g, { x: 0, y, w: 6, h: ROW }, scene.theme.colors.agent);
+  fill(g, { x: 0, y, w: 6, h: ROW }, color ?? scene.theme.colors.agent);
 }
