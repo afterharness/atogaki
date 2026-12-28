@@ -1,5 +1,6 @@
 import { definePack } from "@ekonte/stage";
 import * as open from "./open.js";
+import * as prompt from "./prompt.js";
 import { SHARED_CSS } from "./shared.js";
 import { sheetWorld, WORLD_CSS } from "./world.js";
 
@@ -15,8 +16,10 @@ export default definePack({
     SHARED_CSS,
     WORLD_CSS,
     open.OPEN_CSS,
+    prompt.PROMPT_CSS,
   ].join(""),
   scenes: [
     open.stamp, open.tally,
+    prompt.typed, prompt.swell, prompt.burst,
   ],
 });
