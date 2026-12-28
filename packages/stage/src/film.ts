@@ -237,9 +237,17 @@ export class Film {
   /** Where an agent stands at a waypoint, in world units. */
   private spot(target: Waypoint["target"], t: number): Point {
     if (target === "main") return this.agentPoint(this.agents[0] as AgentTrack, t);
+    if (target === "home" && this.world.travel === "hop" && this.files.length > 0) return this.spot(this.center(), t);
     if (target === "home") return { x: this.all.x + this.all.w / 2, y: this.all.y + this.all.h * 0.12 };
     const box = this.boxAt(target, t);
     return { x: box.x + box.w / 2, y: box.y - (this.world.hover ?? 0) };
+  }
+
+  /** The file closest to the middle: where an agent that cannot fly waits. */
+  private center(): FileTrack {
+    const [x, y] = [this.all.x + this.all.w / 2, this.all.y + this.all.h / 2];
+    const far = ({ place, info }: FileTrack) => Math.abs(place.x + place.w / 2 - x) + Math.abs(place.y - y) + (info.created ? 1e6 : 0);
+    return this.files.reduce((best, track) => (far(track) < far(best) ? track : best));
   }
 
   private agentPoint(agent: AgentTrack, t: number): Point {
