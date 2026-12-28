@@ -108,14 +108,18 @@ const DATA = /[{[]"|"[:,]|\\"/;
  * Agents chain commands, so the output of a test run often has other text
  * around it. Only lines that speak of passing or failing are evidence. For a
  * failed command that says nothing recognizable, its plain lines are kept.
+ *
+ * @param mixed whether several commands ran at once. Then only summaries are
+ * shown, since any other line may belong to a command that is not.
  */
-export function outputLines(tail: string[], ok: boolean, max: number): string[] {
+export function outputLines(tail: string[], ok: boolean, max: number, mixed = false): string[] {
   const lines = tail
     .map((line) => line.replace(/\t/g, " ").replace(/[─-╿⎯═]{2,}/g, "").replace(/ {3,}/g, "  ").trim())
     .filter((line) => (line.match(/[\p{L}\p{N}]/gu) ?? []).length >= Math.max(2, line.length * 0.4));
   const plain = [...new Set(lines)].filter((line) => !DATA.test(line));
   const evidence = plain.filter((line) => (ok ? GOOD.test(line) && !BAD.test(line) && !NOTE.test(line) : BAD.test(line)));
   const best = evidence.filter((line) => SUMMARY.test(line));
+  if (mixed) return best.slice(0, max).map((line) => cropLine(line));
   return (best.length > 0 ? best : evidence.length > 0 || ok ? evidence : plain).slice(0, max).map((line) => cropLine(line));
 }
 

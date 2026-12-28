@@ -162,6 +162,11 @@ describe("command output", () => {
     expect(outputLines(mixed, false, 4)).toEqual(["AssertionError: expected 1 to be 2"]);
   });
 
+  test("shows only summaries when several commands ran at once", () => {
+    expect(outputLines(["error overlap at 3 s", "Tests  1 failed | 3 passed"], false, 4, true)).toEqual(["Tests  1 failed | 3 passed"]);
+    expect(outputLines(["error overlap at 3 s"], false, 4, true)).toEqual([]);
+  });
+
   test("shows nothing for a pass without evidence, but keeps an unfamiliar failure", () => {
     expect(outputLines(["board 0 3"], true, 4)).toEqual([]);
     expect(outputLines(["board 0 3"], false, 4)).toEqual(["board 0 3"]);

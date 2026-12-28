@@ -1,4 +1,4 @@
-import { keyCommand } from "@ekonte/adapters";
+import { keyCommand, splitCommand } from "@ekonte/adapters";
 import type { EventOf, FileChange, Session, SessionEvent, ShellClass, StepOf } from "@ekonte/schema";
 import { dropNoise } from "./noise.js";
 import { commitSubjects } from "./slice.js";
@@ -50,12 +50,13 @@ export function fileChanges(edits: { path: string; added: number; removed: numbe
 }
 
 function runData(event: EventOf<"shell">, ok: boolean): StepOf<"run">["data"] {
+  const mixed = splitCommand(event.command).filter((part) => part.joiner !== "|" && !/^(cd|echo|export|sleep)\b/.test(part.text)).length > 1;
   return {
     command: cropLine(keyCommand(event.command)),
     class: event.class,
     ok,
     exit: event.exit === 0 && !ok ? null : (event.exit ?? null),
-    output: outputLines(event.tail ?? [], ok, ok ? 1 : 2),
+    output: outputLines(event.tail ?? [], ok, ok ? 1 : 2, mixed),
   };
 }
 
