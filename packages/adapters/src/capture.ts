@@ -82,6 +82,7 @@ export async function capture(
     root && raw.output ? { ...raw, output: raw.output.replaceAll(`${root}/`, "") } : raw;
   const written = new Set<string>();
   const start = Math.min(...raws.map((raw) => raw.t ?? Infinity));
+  if (Number.isFinite(start)) header.started = new Date(start).toISOString();
   const events = raws
     .map((raw) => ({ ...raw, t: raw.t === null ? null : raw.t - start }))
     .sort((a, b) => (a.t ?? 0) - (b.t ?? 0))

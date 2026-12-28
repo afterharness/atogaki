@@ -20,6 +20,7 @@ export const Header = z.object({
   session: z.string().optional().describe("The harness's own session id"),
   model: z.string().optional(),
   title: z.string().optional(),
+  started: z.string().optional().describe("When the clock was at zero, as an ISO date"),
   fidelity: Fidelity,
 });
 export type Header = z.infer<typeof Header>;

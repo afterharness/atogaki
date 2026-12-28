@@ -19,6 +19,10 @@
     "title": {
       "type": "string"
     },
+    "started": {
+      "description": "When the clock was at zero, as an ISO date",
+      "type": "string"
+    },
     "fidelity": {
       "type": "object",
       "properties": {

@@ -43,6 +43,7 @@ test("operators inside quotes do not split", () => {
 test("failures hidden behind a pipe are found in the output", () => {
   expect(outputFailed("test", "Tests  2 failed | 9 passed")).toBe(true);
   expect(outputFailed("test", "Tests  0 failed | 9 passed")).toBe(false);
+  expect(outputFailed("test", "ok, saw \"1 failed\" in a string")).toBe(false);
   expect(outputFailed("build", "src/a.ts(1,2): error TS2322: no")).toBe(true);
   expect(outputFailed("git", "3 failed")).toBe(false);
 });

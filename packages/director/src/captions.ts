@@ -12,6 +12,22 @@ function shortFile(path: string): string {
   return longer.length <= 26 ? longer : name;
 }
 
+/**
+ * Names for files that share one, such as two `scenes.ts`: the first folder
+ * in which their paths differ is put in front.
+ */
+export function fileLabels(paths: string[]): Map<string, string> {
+  const labels = new Map<string, string>();
+  const unique = [...new Set(paths)];
+  for (const path of unique) {
+    const twins = unique.filter((other) => other !== path && shortFile(other) === shortFile(path));
+    if (twins.length === 0) continue;
+    const folder = path.split("/").find((part, at) => twins.some((other) => other.split("/")[at] !== part));
+    if (folder && folder !== fileName(path)) labels.set(path, `${folder}/${fileName(path)}`);
+  }
+  return labels;
+}
+
 /** Session totals used by the opening. Everything here is a count, never text. */
 export interface Facts {
   /** Failed attempts, over every struggle that ended well. */
@@ -57,9 +73,10 @@ export function opening(facts: Facts): Extract<Beat, { action: "open" }>["data"]
  *
  * @param named whether file names and queries may appear. Abstract mode
  * passes false, and what is left is built from counts and outcomes alone.
+ * @param labels names for files that would otherwise be confused.
  * @param nth how many beats of this action came before it, so repeats vary.
  */
-export function captionFor(beat: Draft, options: { named: boolean; nth: number; title?: string }): Caption {
+export function captionFor(beat: Draft, options: { named: boolean; nth: number; title?: string; labels?: Map<string, string> }): Caption {
   const say = (text: string, tone: Tone = "plain"): Caption => ({ text: clip(text, 80), tone });
   const { named, nth } = options;
   switch (beat.action) {
@@ -83,8 +100,9 @@ export function captionFor(beat: Draft, options: { named: boolean; nth: number; 
       const { path, added, removed, fix } = beat.data as Extract<Beat, { action: "edit" }>["data"];
       const lines = added + removed;
       if (fix) return say(lines <= 12 ? `Then: ${count(Math.max(added, removed), "line")}` : "Then: the fix", "good");
-      if (named && shortFile(path).length <= 26) {
-        return say(removed === 0 ? `Building ${shortFile(path)}` : `Reworking ${shortFile(path)}`);
+      const name = options.labels?.get(path) ?? shortFile(path);
+      if (named && name.length <= 30) {
+        return say(removed === 0 ? `Building ${name}` : `Reworking ${name}`);
       }
       return say(removed === 0 ? `${count(added, "new line")}` : `${count(lines, "line")} reworked`);
     }

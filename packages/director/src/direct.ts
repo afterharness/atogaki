@@ -1,5 +1,5 @@
 import type { Beat, Cut, Level, Session, SessionEvent, Storyboard, Tier } from "@ekonte/schema";
-import { captionFor, opening, type Facts } from "./captions.js";
+import { captionFor, fileLabels, opening, type Facts } from "./captions.js";
 import { gather, type Candidate, type Material } from "./candidates.js";
 import { measure, score, tierOf, type Signals } from "./score.js";
 import { clip, hash, keywords, shortenPrompt } from "./text.js";
@@ -170,6 +170,9 @@ export function direct(session: Session, options: DirectOptions = {}): Storyboar
   const room = { teaser: Math.max(4, fewest - 1), standard: most, deep: most }[cut] - 3;
 
   const chosen = choose(candidates, room);
+  const labels = fileLabels(chosen.flatMap((item) => ("path" in item.data ? [item.data.path] : [])));
+  // A commit is its author saying the work is finished.
+  const ok = material.ok || options.commit !== undefined;
   const topEdit = chosen.filter((item) => item.action === "edit" && item.role !== "fix").sort((a, b) => b.rank - a.rank)[0];
   if (topEdit) {
     const shown = new Set(chosen.flatMap((item) => ("path" in item.data ? [item.data.path] : [])));
@@ -191,14 +194,14 @@ export function direct(session: Session, options: DirectOptions = {}): Storyboar
     files: files.length,
     added: files.reduce((sum, file) => sum + file.added, 0),
     removed: files.reduce((sum, file) => sum + file.removed, 0),
-    ok: material.ok,
+    ok,
   };
 
   const drafts: { action: Beat["action"]; data: Beat["data"]; from?: string[] }[] = [
     { action: "open", data: opening(facts) },
     { action: "prompt", data: { text, keywords: keywords(text, vocabulary) } },
     ...chosen.map(({ action, data, from }) => ({ action, data, from: from.slice(0, 20) })),
-    { action: "payoff", data: { ok: material.ok, stats, files: files.slice(0, 40) } },
+    { action: "payoff", data: { ok, stats, files: files.slice(0, 40) } },
   ];
   const seen = new Map<string, number>();
   const beats = drafts.map((draft, index) => {
@@ -211,7 +214,7 @@ export function direct(session: Session, options: DirectOptions = {}): Storyboar
       ...draft,
       seconds: 1,
       level,
-      caption: captionFor(draft as Beat, { named: true, nth, title }),
+      caption: captionFor(draft as Beat, { named: true, nth, title, labels }),
     } as Beat;
   });
 
@@ -249,14 +252,55 @@ function commitSubjects(command: string): string[] {
   return [...command.matchAll(/\bcommit\b[^\n;&|]*?\s-\w*m\s*(["'])([\s\S]*?)\1/g)].map((match) => (match[2] ?? "").split("\n")[0]?.trim() ?? "");
 }
 
+/** When a commit was made, and those before it, newest first. In milliseconds. */
+export interface CommitTime {
+  at: number;
+  earlier: number[];
+}
+
+/**
+ * Index of the event that was running at a moment. Writes that came after the
+ * command in the same event belong to whatever is done next.
+ */
+function eventAt(events: SessionEvent[], time: number): number {
+  const last = events.findLastIndex((event) => event.t !== null && event.t <= time);
+  const command = events.findLastIndex((event, at) => at <= last && event.t === events[last]?.t && event.kind === "shell");
+  return command >= 0 ? command : last;
+}
+
+/**
+ * The events behind a commit, found by the clock: back to the closest earlier
+ * commit that leaves some edits in between, since one command can make
+ * several commits. Null when the session was not running at the time.
+ */
+function sliceByTime(session: Session, commit: CommitTime): SessionEvent[] | null {
+  const { events, header } = session;
+  const started = Date.parse(header.started ?? "");
+  const lastEvent = events.findLast((event) => event.t !== null);
+  if (!Number.isFinite(started) || !lastEvent) return null;
+  // Git keeps whole seconds, so a commit may look up to a second too early.
+  const position = (time: number) => eventAt(events, time - started + 999);
+  if (commit.at + 999 < started || commit.at > started + (lastEvent.t ?? 0) + (lastEvent.ms ?? 0) + 60_000) return null;
+  const to = position(commit.at);
+  for (const time of [...commit.earlier, -Infinity]) {
+    const part = events.slice(position(time) + 1, to + 1);
+    if (part.some((event) => event.kind === "edit")) return part;
+  }
+  return null;
+}
+
 /**
  * Cuts a session down to the work behind one commit: everything after the
  * previous commit, up to and including this one. The prompt is not repeated;
  * the commit's subject stands in for it.
  *
- * @throws when no command in the session made a commit with that subject.
+ * @param time when the commit was made. Without it, or in a session without a
+ * clock, the commit is looked up by its subject among the session's commands.
+ * @throws when the session did not make that commit.
  */
-export function sliceCommit(session: Session, subject: string): Session {
+export function sliceCommit(session: Session, subject: string, time?: CommitTime): Session {
+  const timed = time && sliceByTime(session, time);
+  if (timed) return { header: { ...session.header, title: subject }, events: timed };
   const { events } = session;
   const commits = events.flatMap((event, at) =>
     event.kind === "shell" && event.ok !== false ? commitSubjects(event.command).map((name) => ({ name, at })) : [],

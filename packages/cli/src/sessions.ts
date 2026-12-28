@@ -62,7 +62,8 @@ export async function planSession(ref: SessionRef, options: PlanOptions = {}): P
   if (options.commit) {
     const [sha, subject] = (await git(ref.cwd ?? process.cwd(), "log", "-1", "--format=%h%x00%s", options.commit)).split("\0");
     if (!sha || !subject) throw new Error(`no commit "${options.commit}" in ${ref.cwd ?? process.cwd()}`);
-    session = sliceCommit(session, subject);
+    const times = (await git(ref.cwd ?? process.cwd(), "log", "-200", "--format=%ct", options.commit)).split("\n").map((seconds) => Number(seconds) * 1000);
+    session = sliceCommit(session, subject, { at: times[0] as number, earlier: times.slice(1) });
     direction = { ...options, commit: sha, ask: plainTitle(subject), title: options.title ?? subject };
     name = `${ref.id}-${sha}`;
   }

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { duration, onScreenText, Storyboard, type Beat, type Cut } from "@ekonte/schema";
 import { BLOCK, direct, sliceCommit, TEMPO, TIERS, toAbstract } from "../src/index.js";
+import { captionFor, fileLabels } from "../src/captions.js";
 import { excerpt, keywords, outputLines, shortenPrompt } from "../src/text.js";
 import { codemod, edit, prompt, read, run, search, sessionOf, stubborn } from "./helpers.js";
 
@@ -129,4 +130,39 @@ describe("command output", () => {
     expect(outputLines(["board 0 3"], true, 4)).toEqual([]);
     expect(outputLines(["board 0 3"], false, 4)).toEqual(["board 0 3"]);
   });
+});
+
+describe("commit slices by time", () => {
+  const session = sessionOf([
+    { ...edit("src/a.ts", 5), t: 1_000 },
+    { ...run("node release.mjs", true), t: 5_000 },
+    { ...edit("src/b.ts", 5), t: 5_000 },
+    { ...edit("src/c.ts", 5), t: 9_000 },
+    { ...run("node release.mjs", true), t: 12_000 },
+  ]);
+  const started = Date.parse("2026-01-05T10:00:00Z");
+  session.header.started = new Date(started).toISOString();
+  const paths = (at: number, earlier: number[]) =>
+    sliceCommit(session, "feat: x", { at: started + at, earlier: earlier.map((time) => started + time) }).events.flatMap((event) => (event.kind === "edit" ? [event.path] : []));
+
+  test("finds commits made inside scripts, and gives later writes to the next one", () => {
+    expect(paths(5_000, [-90_000])).toEqual(["src/a.ts"]);
+    expect(paths(13_000, [5_000, -90_000])).toEqual(["src/b.ts", "src/c.ts"]);
+  });
+
+  test("two commits by one command share their edits", () => {
+    expect(paths(13_000, [13_000, 12_000, 5_000])).toEqual(["src/b.ts", "src/c.ts"]);
+  });
+
+  test("a commit from another day is not in this session", () => {
+    expect(() => paths(-86_400_000, [])).toThrow("no commit");
+    expect(() => paths(86_400_000, [])).toThrow("no commit");
+  });
+});
+
+test("files that share a name are told apart by folder", () => {
+  const labels = fileLabels(["packages/one/src/scenes.ts", "packages/two/src/scenes.ts", "src/app.ts"]);
+  expect([...labels.values()]).toEqual(["one/scenes.ts", "two/scenes.ts"]);
+  const data = { path: "packages/two/src/scenes.ts", added: 9, removed: 0, lines: [], others: [], fix: false };
+  expect(captionFor({ action: "edit", data }, { named: true, nth: 1, labels }).text).toBe("Building two/scenes.ts");
 });

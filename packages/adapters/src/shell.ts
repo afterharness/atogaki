@@ -115,8 +115,11 @@ const FAILURE =
  * the text is a second witness. Other classes are never judged by output.
  */
 export function outputFailed(kind: ShellClass, output: string): boolean {
-  return (kind === "test" || kind === "build" || kind === "lint") && FAILURE.test(output);
+  return (kind === "test" || kind === "build" || kind === "lint") && FAILURE.test(unquoted(output));
 }
+
+/** Drops quoted text on a line: a tool that quotes a failure is not reporting one. */
+const unquoted = (output: string) => output.replace(/"[^"\n]*"/g, '""');
 
 /**
  * The simple command that best represents a compound line: the first one of
@@ -138,7 +141,7 @@ function stripHeredocs(command: string): string {
 
 /** Whether tests report success, even when the line they ran in exited badly. */
 export function outputPassed(kind: ShellClass, output: string): boolean {
-  return kind === "test" && /\b[1-9]\d* (tests? )?pass(ed|ing)?\b|\btest result: ok\b/.test(output) && !FAILURE.test(output);
+  return kind === "test" && /\b[1-9]\d* (tests? )?pass(ed|ing)?\b|\btest result: ok\b/.test(output) && !FAILURE.test(unquoted(output));
 }
 
 /** A file written straight from a command with `cat > path <<EOF`. */
