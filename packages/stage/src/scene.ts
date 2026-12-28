@@ -78,6 +78,8 @@ export interface AgentState extends Point {
 
 /** Everything about one moment of the film. */
 export interface Scene {
+  /** Whether names and code are hidden, so there is nothing to read. */
+  abstract: boolean;
   t: number;
   duration: number;
   /** Share of the film that has passed. */

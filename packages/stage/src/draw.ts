@@ -1,7 +1,7 @@
 import type { DiffLine } from "@ekonte/schema/browser";
 import { contrast, fade } from "./color.js";
 import { clamp } from "./math.js";
-import type { Box, Brush, Point, Scene } from "./scene.js";
+import type { Box, Brush, FileState, Point, Scene, Shot } from "./scene.js";
 
 /** Smallest text allowed on screen, in pixels of a 1080 px high frame. */
 export const SMALLEST = 20;
@@ -153,8 +153,39 @@ export function terminal(g: Brush, scene: Scene, command: string, typed: number,
 }
 
 /**
+ * The part of a text that has streamed in at `k`, from 0 to 1. It arrives a
+ * word or a sign at a time, the way a model writes.
+ */
+export function streamed(text: string, k: number): string {
+  if (k >= 1) return text;
+  const reached = clamp(k) * text.length;
+  let shown = "";
+  for (const token of text.match(/\s*(█+|\w{1,7}|[^\w\s█]{1,2}|\s)/g) ?? []) {
+    if (shown.length + token.length > reached) break;
+    shown += token;
+  }
+  return shown;
+}
+
+/**
+ * How far each line of a change has got when `k` of the whole has played.
+ * Added lines take as long as they have characters, and removed ones only a
+ * moment, so most of the time goes to the new code.
+ */
+export function streamLines(lines: DiffLine[], k: number): number[] {
+  const weights = lines.map((line) => (line.op === "+" ? line.text.trim().length + 3 : line.op === "-" ? 9 : 0));
+  let left = clamp(k) * weights.reduce((sum, weight) => sum + weight, 0);
+  return weights.map((weight) => {
+    const done = weight === 0 ? 1 : clamp(left / weight);
+    left -= weight;
+    return done;
+  });
+}
+
+/**
  * Changed lines on a panel. `typed` runs from 0 to 1 over all of them:
- * removed lines are struck out as it passes, and added lines are typed.
+ * removed lines are struck out as it passes, and added lines stream in behind
+ * a cursor.
  */
 export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed: number, options: { size?: number; alpha?: number; title?: string } = {}): Box {
   const { colors } = scene.theme;
@@ -174,21 +205,23 @@ export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed
   rounded(g, box, 10);
   g.fill();
   if (options.title) write(g, scene, options.title, box.x + size * 0.7, box.y + size * 0.45 + row / 2, { size: Math.max(SMALLEST, size * 0.85), color: colors.mutedOnPanel });
-  const total = lines.reduce((sum, line) => sum + line.text.length + 3, 0);
-  let left = clamp(typed) * total;
+  const progress = streamLines(lines, typed);
   for (const [index, line] of lines.entries()) {
     const y = box.y + size * 0.45 + head + (index + 0.5) * row;
     const color = line.op === "+" ? colors.good : line.op === "-" ? colors.bad : colors.mutedOnPanel;
-    const done = clamp(left / (line.text.length + 3));
-    left -= line.text.length + 3;
+    const done = progress[index] as number;
     const x = box.x + size * 1.7;
     if (line.op !== " " && (line.op === "-" || done > 0)) {
       g.fillStyle = fade(color, 0.13);
       g.fillRect(box.x, y - row / 2, box.w * (line.op === "-" ? 1 : done), row);
       write(g, scene, line.op, box.x + size * 0.6, y, { size, color, weight: 800 });
     }
-    const shown = line.op === "+" ? line.text.slice(0, Math.ceil(done * line.text.length)) : line.text;
+    const shown = line.op === "+" ? streamed(line.text, done) : line.text;
     write(g, scene, shown, x, y, { size, color });
+    if (line.op === "+" && done > 0 && done < 1) {
+      g.fillStyle = colors.agent;
+      g.fillRect(x + shown.length * char + 2, y - size * 0.55, char, size * 1.1);
+    }
     if (line.op === "-" && done > 0) {
       g.fillStyle = color;
       g.fillRect(x, y - 1, line.text.length * char * done, 3);
@@ -196,6 +229,35 @@ export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed
   }
   g.restore();
   return box;
+}
+
+/**
+ * On which side of a file a panel goes: 1 for right, −1 for left. It goes by
+ * the file's fixed place in the world, so a panel stays on its side while the
+ * camera moves.
+ */
+export function roomySide(scene: Scene, file: FileState): 1 | -1 {
+  const center = scene.files.reduce((sum, { place }) => sum + place.x + place.w / 2, 0) / scene.files.length;
+  return file.place.x + file.place.w / 2 > center ? -1 : 1;
+}
+
+/**
+ * The code of an edit, streaming in on a panel beside its file, for
+ * animations that show the edit in some other way. Draws nothing when there
+ * is no code to read. Returns the panel.
+ */
+export function codeBeside(g: Brush, { visits, data, p, out, scene, frame }: Shot<"edit">): Box | null {
+  const file = visits[0]?.file;
+  const show = clamp(p / 0.12);
+  if (!file || scene.abstract || data.lines.length === 0 || show <= 0) return null;
+  const { view } = file;
+  const longest = Math.max(24, ...data.lines.map((line) => line.text.length));
+  const size = clamp((frame.width * 0.4) / ((longest + 4) * 0.6), 22, 32);
+  const wide = (longest + 4) * size * 0.6;
+  const right = roomySide(scene, file) > 0;
+  // A square frame has no room at the side, so the panel goes underneath.
+  const at = frame.width > frame.height ? { x: right ? view.x + view.w + 110 : view.x - 110 - wide, y: view.y - 60 } : { x: (frame.width - wide) / 2, y: view.y + view.h + 80 };
+  return diff(g, scene, data.lines, at, (p - 0.1) / 0.72, { size, alpha: show * (1 - out) });
 }
 
 /** A circle line. */

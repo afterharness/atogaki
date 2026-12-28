@@ -45,8 +45,6 @@ export async function findSession(target: string, cwd = process.cwd()): Promise<
 export interface PlanOptions extends Omit<DirectOptions, "commit"> {
   /** Cut only the work behind this commit. */
   sha?: string;
-  /** Use abstract mode even where the policy would allow more. */
-  abstract?: boolean;
 }
 
 /**
@@ -69,7 +67,8 @@ export async function planSession(ref: SessionRef, options: PlanOptions = {}, re
     direction = { ...options, commit: { sha, subject } };
     name = `${ref.id}-${sha}`;
   }
-  const board = restyle(direct(session, direction));
-  const shown = options.abstract || policy.level === "abstract" ? toAbstract(board) : board;
+  const abstract = options.abstract || policy.level === "abstract";
+  const board = restyle(direct(session, { ...direction, abstract }));
+  const shown = abstract ? toAbstract(board) : board;
   return { project: await saveProject(name, session, shown, ref.cwd), policy };
 }

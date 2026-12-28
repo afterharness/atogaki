@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, part, pulse, shortName, tag, terminal, wrap, write, type Box, type Brush, type Point, type Shot } from "@ekonte/stage";
+import { clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, part, pulse, roomySide, shortName, tag, terminal, wrap, write, type Box, type Brush, type Point, type Shot } from "@ekonte/stage";
 
 /** Strokes the current path as far as a pen has got, from 0 to 1. */
 function pen(g: Brush, length: number, p: number, width: number, color: string): void {
@@ -144,10 +144,10 @@ export const detail = defineAnimation<"edit">({
     const longest = Math.max(24, ...data.lines.map((line) => line.text.length));
     const size = clamp((frame.width * 0.42) / ((longest + 4) * 0.6), 22, 32);
     const wide = (longest + 4) * size * 0.6;
-    const way = at.x > frame.width / 2 ? -1 : 1;
-    const show = part(p, 0.18, 0.34);
+    const way = roomySide(scene, file);
+    const show = part(p, 0.04, 0.16);
     if (show <= 0) return;
-    const box = diff(g, scene, data.lines, { x: way > 0 ? at.x + radius + 80 : at.x - radius - 80 - wide, y: at.y - 170 }, part(p, 0.25, 0.92), { size, alpha: show * (1 - out), title: summary(file.path, data) });
+    const box = diff(g, scene, data.lines, { x: way > 0 ? at.x + radius + 80 : at.x - radius - 80 - wide, y: at.y - 170 }, part(p, 0.16, 0.84), { size, alpha: show * (1 - out), title: summary(file.path, data) });
     g.strokeStyle = fade(theme.colors.agent, show * (1 - out));
     g.lineWidth = 3;
     g.strokeRect(box.x, box.y, box.w, box.h);
@@ -162,7 +162,8 @@ export const detail = defineAnimation<"edit">({
 export const hatch = defineAnimation<"edit">({
   id: "blueprint/hatch",
   handles: "edit",
-  draw(g, { visits, data, p, out, scene, theme }) {
+  draw(g, shot) {
+    const { visits, data, p, out, scene, theme } = shot;
     const file = visits[0]?.file;
     if (!file) return;
     const { x, y, w, h } = file.view;
@@ -187,6 +188,7 @@ export const hatch = defineAnimation<"edit">({
     const k = part(p, 0.08, 0.8);
     glow(g, { x: x + w * k, y: y + h * (0.5 + 0.4 * Math.sin(p * 40)) }, 90, theme.colors.agent, 1 - part(p, 0.8, 0.95));
     label(g, scene, summary(file.path, data), file.view, part(p, 0.05, 0.2) * (1 - out));
+    codeBeside(g, shot);
   },
 });
 
@@ -223,7 +225,7 @@ export const revision = defineAnimation<"edit">({
     const wide = (longest + 4) * size * 0.6;
     const show = easeOut(part(p, 0.08, 0.24));
     if (show <= 0) return;
-    const x = middle(file.view).x < frame.width / 2 ? frame.width - 120 - wide : 120;
+    const x = roomySide(scene, file) > 0 ? frame.width - 120 - wide : 120;
     const box = diff(g, scene, lines, { x, y: frame.height * 0.5 - lines.length * size * 0.7 }, part(p, 0.22, 0.75), { size, alpha: show * alpha, title: summary(file.path, data) });
     const length = cloud(g, { x: box.x - 26, y: box.y - 26, w: box.w + 52, h: box.h + 52 });
     pen(g, length, part(p, 0.3, 0.75), 6, fade(theme.colors.agent, alpha));

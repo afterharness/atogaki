@@ -1,4 +1,5 @@
 import type { DiffLine, Step, Storyboard } from "@ekonte/schema";
+import { quickEdit } from "./pace.js";
 
 /** Stands for hidden text. The stage draws it as a solid bar. */
 export const BLOCK = "█";
@@ -81,7 +82,9 @@ export function toAbstract(board: Storyboard): Storyboard {
   };
 
   const steps = board.steps.map((step, index) => {
-    const { seconds, spotlight, also } = step;
+    const { spotlight, also } = step;
+    // There is no code to read, so an edit needs no time for it.
+    const seconds = step.action === "edit" && board.mode === "public" ? Math.min(step.seconds, Math.round(quickEdit(step.data, spotlight === true) * 100) / 100) : step.seconds;
     return {
       id: `s${index + 1}`,
       ...hide(step),

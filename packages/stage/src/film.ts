@@ -365,6 +365,7 @@ export class Film {
     });
     const index = new Map(files.map((file) => [file.path, file]));
     return {
+      abstract: this.board.mode === "abstract",
       t, duration: this.duration, progress, frame: this.frame, theme: this.theme, scenery, light, mood, camera, files, agents,
       file: (path) => index.get(path),
       agentAt: (id, time) => agentAt(this.agents.find((agent) => agent.id === id) ?? (this.agents[0] as AgentTrack), time),

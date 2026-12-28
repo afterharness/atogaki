@@ -36,6 +36,17 @@ test("steps are quick, and keep the order of the session", () => {
   expect(order).toEqual([...order].sort((a, b) => a - b));
 });
 
+test("an edit lasts longer the more code it streams, unless the code is hidden", () => {
+  const seconds = (count: number, abstract = false) => {
+    const lines = Array.from({ length: count }, (_, index) => ({ op: "+" as const, text: `const value${index} = compute(input, ${index});` }));
+    const session = sessionOf([{ kind: "edit", path: "src/a.ts", op: "create", added: count, removed: 0, hunks: [lines] }]);
+    return direct(session, { abstract }).steps.find((step) => step.action === "edit")?.seconds ?? 0;
+  };
+  expect(seconds(8)).toBeGreaterThan(seconds(2) + 0.8);
+  expect(seconds(8)).toBeLessThanOrEqual(2.8);
+  expect(seconds(8, true)).toBeLessThan(1.1);
+});
+
 test.each(["teaser", "standard", "deep"] as Cut[])("%s cuts stay inside the limits", (cut) => {
   for (const session of [stubborn(1), stubborn(6), codemod(3), codemod(200)]) {
     const board = direct(session, { cut });
@@ -126,7 +137,9 @@ describe("abstract mode", () => {
     const hidden = toAbstract(board);
     expect(() => Storyboard.parse(hidden)).not.toThrow();
     expect(actions(hidden.steps)).toEqual(actions(board.steps));
-    expect(duration(hidden)).toBe(duration(board));
+    // Edits need no time to be read any more.
+    expect(duration(hidden)).toBeLessThan(duration(board));
+    for (const step of hidden.steps) if (step.action === "edit") expect(step.seconds).toBeLessThanOrEqual(1.8);
     for (const { text } of onScreenText(hidden)) expect(text).toMatch(new RegExp(`^([${BLOCK} /]+(\\.[a-z]{1,5})?|test|main)$`));
     expect(toAbstract(hidden)).toEqual(hidden);
   });

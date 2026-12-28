@@ -1,4 +1,4 @@
-import { arc, clamp, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, middle, part, shortName, tag, terminal, top, wrap, write, type Brush, type Scene, type Shot } from "@ekonte/stage";
+import { arc, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, middle, part, roomySide, shortName, tag, terminal, top, wrap, write, type Brush, type Scene, type Shot } from "@ekonte/stage";
 import { BIRD, BIRD_DOWN, BOSS, CHEST, COIN, HEART, sprite, STAR } from "./sprites.js";
 
 /** Rounds to the grid, so that things move in steps like on an old screen. */
@@ -89,7 +89,8 @@ export const scout = defineAnimation<"search">({
 export const bricks = defineAnimation<"edit">({
   id: "arcade/bricks",
   handles: "edit",
-  draw(g, { visits, data, p, out, scene, theme, rng }) {
+  draw(g, shot) {
+    const { visits, data, p, out, scene, theme, rng } = shot;
     const file = visits[0]?.file;
     if (!file) return;
     const { view } = file;
@@ -109,6 +110,7 @@ export const bricks = defineAnimation<"edit">({
     burst(g, rng, middle(view).x, view.y, part(p, 0.7, 1), [theme.colors.good, theme.colors.onPanel], 14, 150);
     const at = { x: middle(view).x, y: view.y + view.h + 8 };
     tag(g, scene, `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}`, at, { size: 22, anchor: "top", alpha: part(p, 0.05, 0.2) * (1 - out) });
+    codeBeside(g, shot);
   },
   affect: ({ p, out }) => ({ shake: out ? 0 : 5 * part(p, 0.2, 0.3) }),
 });
@@ -120,12 +122,12 @@ export const screen = defineAnimation<"edit">({
   needs: ["lines"],
   draw(g, { visits, data, p, out, scene, theme, frame }) {
     const file = visits[0]?.file;
-    const show = part(p, 0.05, 0.25);
+    const show = part(p, 0.02, 0.14);
     if (!file || show <= 0) return;
     const longest = Math.max(24, ...data.lines.map((line) => line.text.length));
     const size = clamp((frame.width * 0.42) / ((longest + 4) * 0.6), 22, 30);
     const wide = (longest + 4) * size * 0.6;
-    const right = middle(file.view).x < frame.width / 2;
+    const right = roomySide(scene, file) > 0;
     const x = right ? file.view.x + file.view.w + 60 : file.view.x - 60 - wide;
     g.save();
     // Opens like an old tube: a line first, then the picture.
@@ -133,7 +135,7 @@ export const screen = defineAnimation<"edit">({
     g.translate(0, y + 150);
     g.scale(1, show * (1 - out));
     g.translate(0, -(y + 150));
-    const box = diff(g, scene, data.lines, { x, y }, part(p, 0.2, 0.9), { size, title: `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}` });
+    const box = diff(g, scene, data.lines, { x, y }, part(p, 0.14, 0.84), { size, title: `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}` });
     g.lineWidth = 6;
     g.strokeStyle = theme.colors.agent;
     g.strokeRect(box.x - 6, box.y - 6, box.w + 12, box.h + 12);
@@ -172,7 +174,7 @@ export const powerUp = defineAnimation<"edit">({
     const longest = Math.max(20, ...lines.map((line) => line.text.length));
     const size = clamp((frame.width * 0.62) / ((longest + 4) * 0.6), 26, 44);
     const wide = (longest + 4) * size * 0.6;
-    const x = agent.x < frame.width / 2 ? frame.width - 70 - wide : 70;
+    const x = roomySide(scene, file) > 0 ? frame.width - 70 - wide : 70;
     const box = diff(g, scene, lines, { x, y: frame.height * 0.56 + 50 * (1 - show) }, part(p, 0.28, 0.8), { size, alpha, title: `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}` });
     g.globalAlpha = alpha;
     g.lineWidth = 6;

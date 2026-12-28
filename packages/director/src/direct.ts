@@ -6,16 +6,19 @@ import { clip, hash, shortenPrompt } from "./text.js";
 
 /** Seconds of video each tier earns, from its easiest session to its hardest. */
 export const TIERS: Record<Tier, [low: number, high: number]> = {
-  spark: [9, 13],
-  build: [14, 22],
-  saga: [22, 34],
-  epic: [32, 46],
+  spark: [11, 16],
+  build: [18, 28],
+  saga: [28, 42],
+  epic: [40, 56],
 };
 
 const FLOOR: Record<Tier, number> = { spark: 0, build: 25, saga: 50, epic: 75 };
 
 /** Longest a film can get, whatever the options. */
 export const LONGEST = 60;
+
+/** Share of that time a film needs when its code is hidden, since its edits are shorter. */
+const HIDDEN = 0.8;
 
 /** Seconds for the ending: the camera pulls back and holds. */
 const ENDING = 2.6;
@@ -44,6 +47,8 @@ export interface DirectOptions {
   /** The commit this film is about. Its subject is shown where a prompt would be. */
   commit?: { sha: string; subject: string };
   seed?: number;
+  /** The storyboard will be made abstract, so no time is needed to read code. */
+  abstract?: boolean;
 }
 
 /** The prompt that set the work off: the first real request before the first edit. */
@@ -158,7 +163,7 @@ function ending({ files, ok }: Material, commit: boolean): Extract<Step, { actio
  * @throws when the session has nothing to show.
  */
 export function direct(session: Session & Partial<Pick<Slice, "repo">>, options: DirectOptions = {}): Storyboard {
-  const material = gather(session);
+  const material = gather(session, options.abstract);
   const work = material.moments.filter((moment) => moment.action !== "prompt");
   if (work.length === 0) throw new Error("this session has nothing to show: no reads, edits, or commands");
   const value = score(measure(session));
@@ -170,7 +175,7 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
   const words = text.split(/\s+/).length;
   const opening = text ? tidy(commit ? 2 : Math.min(5, 1.6 + words * 0.11)) : 0;
   const rest = material.moments.filter((moment) => moment.action !== "prompt" || (!commit && moment.data.text !== text));
-  const chosen = choose(rest, target(value, tier, cut) - opening - ENDING);
+  const chosen = choose(rest, target(value, tier, cut) * (options.abstract ? HIDDEN : 1) - opening - ENDING);
   const also = background(material.moments, chosen, material.files);
 
   const drafts: Omit<Step, "id">[] = [

@@ -2,6 +2,7 @@ import { keyCommand, splitCommand } from "@ekonte/adapters";
 import type { EventOf, FileChange, Session, SessionEvent, ShellClass, StepOf } from "@ekonte/schema";
 import { dropNoise } from "./noise.js";
 import { commitSubjects } from "./slice.js";
+import { quickEdit, readableEdit } from "./pace.js";
 import { findStruggles, TEST_FILE, type Struggle } from "./struggle.js";
 import { clip, cropLine, excerpt, outputLines, shortenPrompt } from "./text.js";
 
@@ -78,8 +79,11 @@ export interface Material {
  * separate, so a test that fails, an edit, and the test failing again play
  * exactly like that. Talking and thinking are left out, since there is
  * nothing to see.
+ *
+ * @param hidden whether the code will be hidden. Then edits stay short, since
+ * nobody can read them.
  */
-export function gather(session: Session): Material {
+export function gather(session: Session, hidden = false): Material {
   const events = dropNoise(session.events);
   const struggles = findStruggles(events);
   const weight = (item: Struggle) => (item.pass ? 100 : 0) + (item.fix ? (TEST_FILE.test(item.fix.path) ? 10 : 50) : 0) + (CHECKS.has(item.class) ? 200 : 0) + item.failures.length;
@@ -151,9 +155,10 @@ export function gather(session: Session): Material {
           at: joins ? open.moment.at : at,
           from: group.map((item) => item.id),
           rank: fix ? 95 : 36 + 4 * size - (DOCS.test(event.path) ? 12 : 0) - (TEST_FILE.test(event.path) ? 6 : 0),
-          seconds: fix ? 1.8 : Math.min(1.05, 0.5 + 0.09 * size),
+          seconds: 0,
           ...(fix ? { fix: true } : {}),
         };
+        moment.seconds = (hidden ? quickEdit : readableEdit)(moment.data, fix);
         if (joins) {
           moments[moments.indexOf(open.moment)] = moment;
           edits.pop();

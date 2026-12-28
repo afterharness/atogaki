@@ -1,10 +1,7 @@
-import { arc, clamp, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, mix, part, shortName, tag, top, write, type Box, type Brush, type FileState, type Shot } from "@ekonte/stage";
+import { arc, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, mix, part, roomySide, shortName, streamed, tag, top, write, type Box, type Brush, type Shot } from "@ekonte/stage";
 
 /** `limiter.ts  +38 −2` */
 const summary = (path: string, { added, removed }: { added: number; removed: number }) => `${shortName(path)}  +${added}${removed ? ` −${removed}` : ""}`;
-
-/** Which side of a file has room for a panel. */
-const side = (file: FileState, width: number) => (middle(file.view).x > width / 2 ? -1 : 1);
 
 /** The changed lines beside the building, joined to its roof by a line. */
 export const callout = defineAnimation<"edit">({
@@ -14,15 +11,15 @@ export const callout = defineAnimation<"edit">({
   draw(g, { visits, data, p, out, scene, theme, frame }) {
     const file = visits[0]?.file;
     if (!file) return;
-    const way = side(file, frame.width);
-    const show = easeOut(part(p, 0.12, 0.35));
+    const way = roomySide(scene, file);
+    const show = easeOut(part(p, 0.02, 0.16));
     const longest = Math.max(24, ...data.lines.map((line) => line.text.length));
     const size = clamp((frame.width * 0.42) / ((longest + 4) * 0.6), 22, 32);
     const wide = (longest + 4) * size * 0.6;
     const roof = top(file.view);
     const at = { x: way > 0 ? file.view.x + file.view.w + 70 : file.view.x - 70 - wide, y: roof.y - 60 - 40 * (1 - show) };
     if (show <= 0) return;
-    const box = diff(g, scene, data.lines, at, part(p, 0.2, 0.92), { size, alpha: show * (1 - out), title: summary(file.path, data) });
+    const box = diff(g, scene, data.lines, at, part(p, 0.14, 0.84), { size, alpha: show * (1 - out), title: summary(file.path, data) });
     const edge = { x: way > 0 ? box.x : box.x + box.w, y: clamp(roof.y, box.y + 20, box.y + box.h - 20) };
     g.beginPath();
     g.moveTo(roof.x, roof.y);
@@ -34,7 +31,7 @@ export const callout = defineAnimation<"edit">({
   },
 });
 
-/** The new lines themselves fly from the agent into the building. */
+/** Line after line streams out beside the agent, then flies into the building. */
 export const pour = defineAnimation<"edit">({
   id: "core/pour",
   handles: "edit",
@@ -44,16 +41,19 @@ export const pour = defineAnimation<"edit">({
     if (!file) return;
     const { colors } = theme;
     const roof = top(file.view);
-    const way = side(file, frame.width);
+    const way = roomySide(scene, file);
     const lines = data.lines.filter((line) => line.op !== " " && line.text.trim());
     for (const [index, line] of lines.entries()) {
-      const begin = 0.05 + (index / lines.length) * 0.45;
-      const k = part(p, begin, begin + 0.5);
+      // Each line is written while the one before it is on its way.
+      const begin = 0.04 + (index / lines.length) * 0.62;
+      const typing = 0.62 / lines.length;
+      const k = part(p, begin, begin + typing + 0.28);
+      const written = part(p, begin, begin + typing);
       const bend = rng.between(40, 130);
       if (k <= 0 || k >= 1) continue;
       const gone = line.op === "-";
       const start = { x: agent.x + way * (260 + bend), y: agent.y - 160 + index * 46 };
-      const hold = easeInOut(part(k, 0.35, 1));
+      const hold = easeInOut(part(p, begin + typing, begin + typing + 0.28));
       const point = arc(gone ? roof : start, gone ? { x: roof.x - way * 420, y: roof.y + 260 } : roof, gone ? k : hold, gone ? 0.5 : 0.1);
       const size = 30 * (gone ? 1 - 0.2 * k : 1 - 0.55 * hold);
       g.save();
@@ -65,7 +65,7 @@ export const pour = defineAnimation<"edit">({
       const left = way > 0 && !gone ? Math.min(-width * 0.3, frame.width - 60 - point.x - width) : Math.max(-width * 0.7, 60 - point.x);
       g.fillStyle = fade(colors.panel, 0.9);
       g.fillRect(left, -size * 0.8, width, size * 1.6);
-      write(g, scene, text, left + size / 2, 0, { size, color: gone ? colors.bad : colors.good, scenery: true });
+      write(g, scene, gone ? text : streamed(text, written), left + size / 2, 0, { size, color: gone ? colors.bad : colors.good, scenery: true });
       g.restore();
     }
     glow(g, roof, file.view.w * 1.1, colors.good, 0.8 * part(p, 0.4, 0.7) * (1 - out));
@@ -86,7 +86,8 @@ function sparks(g: Brush, box: Box, k: number, color: string, count: number, rng
 export const print = defineAnimation<"edit">({
   id: "core/print",
   handles: "edit",
-  draw(g, { visits, data, p, out, scene, theme, agent, rng }) {
+  draw(g, shot) {
+    const { visits, data, p, out, scene, theme, agent, rng } = shot;
     const file = visits[0]?.file;
     if (!file) return;
     const { view } = file;
@@ -108,6 +109,7 @@ export const print = defineAnimation<"edit">({
     if (out === 0) sparks(g, view, p, mix(theme.colors.agent, "#ffffff", 0.4), 26, rng);
     glow(g, { x: roof.x, y: roof.y + deep }, view.w, theme.colors.agent, on);
     tag(g, scene, summary(file.path, data), { x: roof.x, y: view.y + view.h + 10 }, { size: 24, anchor: "top", alpha: on });
+    codeBeside(g, shot);
   },
 });
 
@@ -115,7 +117,8 @@ export const print = defineAnimation<"edit">({
 export const stack = defineAnimation<"edit">({
   id: "core/stack",
   handles: "edit",
-  draw(g, { visits, data, p, out, scene, theme }) {
+  draw(g, shot) {
+    const { visits, data, p, out, scene, theme } = shot;
     const file = visits[0]?.file;
     if (!file) return;
     const { view } = file;
@@ -149,6 +152,7 @@ export const stack = defineAnimation<"edit">({
     }
     g.globalAlpha = 1;
     tag(g, scene, summary(file.path, data), { x: roof.x, y: view.y + view.h + 10 }, { size: 24, anchor: "top", alpha: part(p, 0.05, 0.2) * (1 - out) });
+    codeBeside(g, shot);
   },
   affect: ({ p, out }) => ({ shake: out ? 0 : 3 * part(p, 0.3, 0.4) }),
 });
@@ -171,9 +175,9 @@ export const breakthrough = defineAnimation<"edit">({
     const longest = Math.max(20, ...lines.map((line) => line.text.length));
     const size = clamp((frame.width * 0.62) / ((longest + 4) * 0.6), 26, 48);
     const wide = (longest + 4) * size * 0.6;
-    const way = side(file, frame.width);
+    const way = roomySide(scene, file);
     const x = way > 0 ? frame.width - 70 - wide : 70;
-    diff(g, scene, lines, { x, y: frame.height * 0.5 - (lines.length * size) / 1.5 + 60 * (1 - show) }, part(p, 0.2, 0.75), { size, alpha: clamp(show) * (1 - out), title: summary(file.path, data) });
+    diff(g, scene, lines, { x, y: frame.height * 0.5 - (lines.length * size) / 1.5 + 60 * (1 - show) }, part(p, 0.16, 0.8), { size, alpha: clamp(show) * (1 - out), title: summary(file.path, data) });
   },
   affect: ({ p, out }) => ({ dark: 0.35 * part(p, 0, 0.2) * (1 - out) }),
 });
