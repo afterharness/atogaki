@@ -1,6 +1,6 @@
-import { cropChange, type DiffLine } from "@ekonte/schema/browser";
+import type { DiffLine } from "@ekonte/schema/browser";
 import { contrast, fade } from "./color.js";
-import { clamp } from "./math.js";
+import { clamp, easeOut } from "./math.js";
 import type { Box, Brush, FileState, Point, Scene, Shot } from "./scene.js";
 
 /** Smallest text allowed on screen, in pixels of a 1080 px high frame. */
@@ -170,12 +170,6 @@ export function streamed(text: string, k: number): string {
   return shown;
 }
 
-/** The first lines of a change, in a size that fits beside a file. */
-export function brief(lines: DiffLine[]): DiffLine[] {
-  const first = lines.findIndex((line) => line.op !== " ");
-  return cropChange(lines.length > 8 ? lines.slice(Math.max(0, first - 1)).slice(0, 8) : lines, 52);
-}
-
 /** Share of a change's playing time that a line takes, relative to the others. */
 export const lineWeight = (line: DiffLine) => (line.op === "+" ? line.text.trim().length + 3 : line.op === "-" ? 9 : 0);
 
@@ -194,39 +188,111 @@ export function streamLines(lines: DiffLine[], k: number): number[] {
   });
 }
 
+/** A row of a panel. `more` marks one that goes on with the line above it. */
+export type Row = DiffLine & { more: boolean };
+
+/**
+ * Breaks long lines the way an editor wraps them: after a space or a sign,
+ * with the rest indented below. `more` marks the rows that go on with a line.
+ */
+export function wrapped(lines: DiffLine[], room: number): Row[] {
+  return lines.flatMap((line) => {
+    const rows: Row[] = [];
+    const lead = " ".repeat(Math.min(Math.max(0, line.text.search(/\S/)) + 4, Math.floor(room / 3)));
+    let left = line.text;
+    while (left.length > room) {
+      const fits = left.slice(0, room);
+      const cut = Math.max(fits.lastIndexOf(" "), fits.search(/[,;(){}[\]|&][^,;(){}[\]|&]*$/)) + 1;
+      const at = cut > room * 0.5 ? cut : room;
+      rows.push({ op: line.op, text: left.slice(0, at).trimEnd(), more: rows.length > 0 });
+      left = lead + left.slice(at).trimStart();
+    }
+    return [...rows, { op: line.op, text: left, more: rows.length > 0 }];
+  });
+}
+
+/** The space a code panel may take up, in pixels, and how large its text may be. */
+export interface PanelStyle {
+  wide?: number;
+  high?: number;
+  /** Largest text size. Less code gets larger text. */
+  most?: number;
+  /** Smallest text size. Code that is still too long then wraps and scrolls. */
+  least?: number;
+  title?: string;
+}
+
+/**
+ * Works out how a change fits on a panel, before it is drawn: its text size,
+ * its wrapped rows, how many of them are in view at once, and its own size.
+ */
+export function panel(scene: Scene, lines: DiffLine[], { wide, high, most = 32, least = 22, title }: PanelStyle = {}): { size: number; rows: Row[]; visible: number; head: number; w: number; h: number } {
+  const { width, height } = scene.frame;
+  const isWide = width > height;
+  const room = { w: Math.min(wide ?? width * (isWide ? 0.41 : 0.86), width - 72), h: Math.min(high ?? height * (isWide ? 0.7 : 0.44), height - 72) };
+  const longest = Math.max(24, title?.length ?? 0, ...lines.map((line) => line.text.length));
+  const size = clamp(Math.min(room.w / (longest * 0.6 + 2.6), room.h / ((lines.length + (title ? 1.15 : 0)) * 1.45 + 0.9)), least, Math.max(least, most));
+  const row = size * 1.45;
+  const head = title ? row * 1.15 : 0;
+  const rows = wrapped(lines, Math.max(20, Math.floor((room.w / size - 2.6) / 0.6)));
+  const visible = clamp(Math.floor((room.h - size * 0.9 - head) / row), 1, Math.max(1, rows.length));
+  const letters = Math.max(24, title?.length ?? 0, ...rows.map((line) => line.text.length));
+  return { size, rows, visible, head, w: Math.min(room.w, letters * size * 0.6 + size * 2.6), h: visible * row + size * 0.9 + head };
+}
+
+/** The row the writing has got to at `k`, counted from the top. */
+function reached(rows: DiffLine[], k: number): number {
+  const progress = streamLines(rows, k);
+  const at = progress.findIndex((done) => done < 1);
+  return at < 0 ? rows.length : at + (progress[at] as number);
+}
+
+/**
+ * Rows scrolled out of view at `k`, so that the cursor stays in the lower
+ * part of the panel. Rows that take no time to write would make it jump, so
+ * it goes by the average over a short stretch.
+ */
+export function scrolled(rows: DiffLine[], visible: number, k: number): number {
+  if (rows.length <= visible) return 0;
+  const steps = 12;
+  let sum = 0;
+  for (let step = 0; step <= steps; step++) sum += reached(rows, clamp(k + (step / steps - 0.5) * 0.12));
+  return clamp(sum / (steps + 1) - visible * 0.6, 0, rows.length - visible) * (k >= 1 ? 1 : easeOut(k / 0.1));
+}
+
 /**
  * Changed lines on a panel. `typed` runs from 0 to 1 over all of them:
  * removed lines are struck out as it passes, and added lines stream in behind
- * a cursor.
+ * a cursor. Nothing is left out: long lines wrap, and the panel scrolls when
+ * there are more than fit. Use `panel` with the same options to know its size.
  */
-export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed: number, options: { size?: number; alpha?: number; title?: string } = {}): Box {
+export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed: number, options: PanelStyle & { alpha?: number } = {}): Box {
   const { colors } = scene.theme;
-  const size = options.size ?? 26;
+  const { size, rows, visible, head, w, h } = panel(scene, lines, options);
   const row = size * 1.45;
   const char = size * 0.6;
-  const head = options.title ? row * 1.15 : 0;
-  const box = keepInside(scene, {
-    x: at.x,
-    y: at.y,
-    w: Math.max(...lines.map((line) => line.text.length), options.title?.length ?? 0) * char + size * 2.6,
-    h: lines.length * row + size * 0.9 + head,
-  });
+  const box = keepInside(scene, { ...at, w, h });
   g.save();
   g.globalAlpha *= clamp(options.alpha ?? 1);
   g.fillStyle = fade(colors.panel, 0.94);
   rounded(g, box, 10);
   g.fill();
   if (options.title) write(g, scene, options.title, box.x + size * 0.7, box.y + size * 0.45 + row / 2, { size: Math.max(SMALLEST, size * 0.85), color: colors.mutedOnPanel });
-  const progress = streamLines(lines, typed);
-  for (const [index, line] of lines.entries()) {
-    const y = box.y + size * 0.45 + head + (index + 0.5) * row;
+  const progress = streamLines(rows, typed);
+  const above = scrolled(rows, visible, clamp(typed));
+  g.beginPath();
+  g.rect(box.x, box.y + head + size * 0.3, box.w, box.h - head - size * 0.6);
+  g.clip();
+  for (const [index, line] of rows.entries()) {
+    if (index < above - 1 || index > above + visible) continue;
+    const y = box.y + size * 0.45 + head + (index - above + 0.5) * row;
     const color = line.op === "+" ? colors.good : line.op === "-" ? colors.bad : colors.mutedOnPanel;
     const done = progress[index] as number;
     const x = box.x + size * 1.7;
     if (line.op !== " " && (line.op === "-" || done > 0)) {
       g.fillStyle = fade(color, 0.13);
       g.fillRect(box.x, y - row / 2, box.w * (line.op === "-" ? 1 : done), row);
-      write(g, scene, line.op, box.x + size * 0.6, y, { size, color, weight: 800 });
+      if (!line.more) write(g, scene, line.op, box.x + size * 0.6, y, { size, color, weight: 800 });
     }
     const shown = line.op === "+" ? streamed(line.text, done) : line.text;
     write(g, scene, shown, x, y, { size, color });
@@ -244,6 +310,17 @@ export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed
 }
 
 /**
+ * Where a panel goes so that its file stays in sight: beside it, `gap`
+ * pixels away, or along the bottom of a square frame, which has no room at the side.
+ */
+export function besideFile(scene: Scene, file: FileState, { w, h }: { w: number; h: number }, gap = 90): Point {
+  const { width, height } = scene.frame;
+  const { view } = file;
+  if (width <= height) return { x: (width - w) / 2, y: height - h - 60 };
+  return { x: roomySide(scene, file) > 0 ? view.x + view.w + gap : view.x - gap - w, y: view.y + Math.min(view.h, height * 0.5) / 2 - h / 2 };
+}
+
+/**
  * On which side of a file a panel goes: 1 for right, −1 for left. It goes by
  * the file's fixed place in the world, so a panel stays on its side while the
  * camera moves.
@@ -256,21 +333,16 @@ export function roomySide(scene: Scene, file: FileState): 1 | -1 {
 /**
  * The code of an edit, streaming in on a panel beside its file, for
  * animations that show the edit in some other way. Draws nothing when there
- * is no code to read. Returns the panel.
+ * is no code to read. Returns the panel, which has the name of the file on
+ * it, so the animation only has to name the file when there is none.
  */
-export function codeBeside(g: Brush, { visits, data, p, out, scene, frame }: Shot<"edit">): Box | null {
+export function codeBeside(g: Brush, { visits, data, p, out, scene }: Shot<"edit">): Box | null {
   const file = visits[0]?.file;
   const show = clamp(p / 0.12);
   if (!file || scene.abstract || data.lines.length === 0 || show <= 0) return null;
-  const { view } = file;
-  const lines = brief(data.lines);
-  const longest = Math.max(24, ...lines.map((line) => line.text.length));
-  const size = clamp((frame.width * 0.4) / ((longest + 4) * 0.6), 22, 32);
-  const wide = (longest + 4) * size * 0.6;
-  const right = roomySide(scene, file) > 0;
-  // A square frame has no room at the side, so the panel goes underneath.
-  const at = frame.width > frame.height ? { x: right ? view.x + view.w + 110 : view.x - 110 - wide, y: view.y - 60 } : { x: (frame.width - wide) / 2, y: view.y + view.h + 80 };
-  return diff(g, scene, lines, at, (p - 0.1) / 0.72, { size, alpha: show * (1 - out) });
+  const title = `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}`;
+  const at = besideFile(scene, file, panel(scene, data.lines, { title }));
+  return diff(g, scene, data.lines, at, (p - 0.1) / 0.72, { title, alpha: show * (1 - out) });
 }
 
 /** A circle line. */

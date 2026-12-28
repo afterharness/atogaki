@@ -1,4 +1,4 @@
-import { clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, part, pulse, roomySide, shortName, tag, terminal, wrap, write, type Box, type Brush, type Point, type Shot } from "@ekonte/stage";
+import { besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, panel, part, pulse, roomySide, shortName, tag, terminal, wrap, write, type Box, type Brush, type Point, type Shot } from "@ekonte/stage";
 
 /** Strokes the current path as far as a pen has got, from 0 to 1. */
 function pen(g: Brush, length: number, p: number, width: number, color: string): void {
@@ -141,19 +141,25 @@ export const detail = defineAnimation<"edit">({
     g.beginPath();
     g.arc(at.x, at.y, radius, -1, Math.PI * 2 - 1);
     pen(g, radius * 6.3, part(p, 0, 0.22), 4, color);
-    const longest = Math.max(24, ...data.lines.map((line) => line.text.length));
-    const size = clamp((frame.width * 0.42) / ((longest + 4) * 0.6), 22, 32);
-    const wide = (longest + 4) * size * 0.6;
     const way = roomySide(scene, file);
     const show = part(p, 0.04, 0.16);
     if (show <= 0) return;
-    const box = diff(g, scene, data.lines, { x: way > 0 ? at.x + radius + 80 : at.x - radius - 80 - wide, y: at.y - 170 }, part(p, 0.16, 0.84), { size, alpha: show * (1 - out), title: summary(file.path, data) });
+    const title = summary(file.path, data);
+    const isWide = frame.width > frame.height;
+    const fit = panel(scene, data.lines, { title });
+    const place = isWide ? { x: way > 0 ? at.x + radius + 80 : at.x - radius - 80 - fit.w, y: at.y - fit.h / 2 } : besideFile(scene, file, fit);
+    const box = diff(g, scene, data.lines, place, part(p, 0.16, 0.84), { alpha: show * (1 - out), title });
     g.strokeStyle = fade(theme.colors.agent, show * (1 - out));
     g.lineWidth = 3;
     g.strokeRect(box.x, box.y, box.w, box.h);
     g.beginPath();
-    g.moveTo(at.x + way * radius, at.y);
-    g.lineTo(way > 0 ? box.x : box.x + box.w, clamp(at.y, box.y, box.y + box.h));
+    if (isWide) {
+      g.moveTo(at.x + way * radius, at.y);
+      g.lineTo(way > 0 ? box.x : box.x + box.w, clamp(at.y, box.y, box.y + box.h));
+    } else {
+      g.moveTo(at.x, at.y + radius);
+      g.lineTo(at.x, box.y);
+    }
     pen(g, 900, part(p, 0.15, 0.4), 4, color);
   },
 });
@@ -187,8 +193,7 @@ export const hatch = defineAnimation<"edit">({
     g.strokeRect(x, y, w, h);
     const k = part(p, 0.08, 0.8);
     glow(g, { x: x + w * k, y: y + h * (0.5 + 0.4 * Math.sin(p * 40)) }, 90, theme.colors.agent, 1 - part(p, 0.8, 0.95));
-    label(g, scene, summary(file.path, data), file.view, part(p, 0.05, 0.2) * (1 - out));
-    codeBeside(g, shot);
+    if (!codeBeside(g, shot)) label(g, scene, summary(file.path, data), file.view, part(p, 0.05, 0.2) * (1 - out));
   },
 });
 
@@ -219,14 +224,12 @@ export const revision = defineAnimation<"edit">({
     g.fillStyle = fade(theme.colors.panel, 0.4 * part(p, 0, 0.15) * alpha);
     g.fillRect(0, 0, frame.width, frame.height);
     glow(g, middle(file.view), Math.max(file.view.w, file.view.h) * 1.2, theme.colors.agent, alpha);
-    const lines = data.lines.slice(0, 6);
-    const longest = Math.max(20, ...lines.map((line) => line.text.length));
-    const size = clamp((frame.width * 0.6) / ((longest + 4) * 0.6), 26, 46);
-    const wide = (longest + 4) * size * 0.6;
+    const style = { wide: frame.width * 0.6, high: frame.height * 0.74, least: 26, most: 46, title: summary(file.path, data) };
+    const { w, h } = panel(scene, data.lines, style);
     const show = easeOut(part(p, 0.08, 0.24));
     if (show <= 0) return;
-    const x = roomySide(scene, file) > 0 ? frame.width - 120 - wide : 120;
-    const box = diff(g, scene, lines, { x, y: frame.height * 0.5 - lines.length * size * 0.7 }, part(p, 0.22, 0.75), { size, alpha: show * alpha, title: summary(file.path, data) });
+    const x = roomySide(scene, file) > 0 ? frame.width - 120 - w : 120;
+    const box = diff(g, scene, data.lines, { x, y: (frame.height - h) / 2 }, part(p, 0.22, 0.75), { ...style, alpha: show * alpha });
     const length = cloud(g, { x: box.x - 26, y: box.y - 26, w: box.w + 52, h: box.h + 52 });
     pen(g, length, part(p, 0.3, 0.75), 6, fade(theme.colors.agent, alpha));
   },

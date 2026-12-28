@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { wrapped } from "../src/buffer.js";
+import { wrapped } from "@ekonte/stage";
 
 test("long lines wrap below themselves without losing anything", () => {
   const text = `  const lines = excerpt(hunks.filter((hunk) => hunk.length > 0), { most: 36, width: 160 });`;

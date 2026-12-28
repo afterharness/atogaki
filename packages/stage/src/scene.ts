@@ -142,8 +142,6 @@ export interface Animation<A extends Action = Action> {
   when?: Partial<StepOf<A>["data"]>;
   /** Lists in the data that must not be empty, such as `lines`. */
   needs?: string[];
-  /** Shows all the code of an edit. Without this, `lines` has only its beginning, cropped to fit beside a file. */
-  whole?: boolean;
   /** Only for the turning point of the film. */
   spotlight?: boolean;
   /** Shortest step it can play in, in seconds. */

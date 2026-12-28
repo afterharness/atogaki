@@ -137,7 +137,6 @@ export const grep = defineAnimation<"search">({
 export const insert = defineAnimation<"edit">({
   id: "terminal/insert",
   handles: "edit",
-  whole: true,
   draw(g, shot) {
     const { p, out, scene, theme, data, visits } = shot;
     if (atHome(scene)) {
@@ -149,8 +148,7 @@ export const insert = defineAnimation<"edit">({
       return;
     }
     const file = visits[0]?.file;
-    if (file) tag(g, scene, `${shortName(file.path)}  ${change(data.added, data.removed)}`, { x: middle(file.view).x, y: file.view.y + file.view.h + 10 }, { size: 24, anchor: "top", alpha: part(p, 0.02, 0.1) * (1 - out) });
-    codeBeside(g, shot);
+    if (!codeBeside(g, shot) && file) tag(g, scene, `${shortName(file.path)}  ${change(data.added, data.removed)}`, { x: middle(file.view).x, y: file.view.y + file.view.h + 10 }, { size: 24, anchor: "top", alpha: part(p, 0.02, 0.1) * (1 - out) });
     keyboard(g, shot);
   },
 });
@@ -159,7 +157,6 @@ export const insert = defineAnimation<"edit">({
 export const zen = defineAnimation<"edit">({
   id: "terminal/zen",
   handles: "edit",
-  whole: true,
   spotlight: true,
   needs: ["lines"],
   draw(g, shot) {

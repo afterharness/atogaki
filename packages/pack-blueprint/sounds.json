@@ -144,7 +144,7 @@
       { "voice": "compass", "spotlight": false, "from": 0, "to": 0.2, "stretch": true, "gain": 0.7 },
       { "voice": "rule", "when": { "created": true }, "from": 0.2 },
       { "voice": ["stroke-up", "stroke-down", "stroke-curl"], "spotlight": false, "enter": "rule", "erase": "rub", "follow": "text", "from": 0.13, "to": 0.83, "every": 0.1, "gain": 0.9 },
-      { "voice": ["stroke-up", "stroke-down", "stroke-curl"], "spotlight": true, "enter": "rule", "erase": "rub", "follow": "text", "from": 0.22, "to": 0.75, "every": 0.1, "lines": 6 },
+      { "voice": ["stroke-up", "stroke-down", "stroke-curl"], "spotlight": true, "enter": "rule", "erase": "rub", "follow": "text", "from": 0.22, "to": 0.75, "every": 0.1 },
       { "voice": "marker", "spotlight": true, "from": 0.3, "to": 0.75, "stretch": true, "gain": 0.45 },
       { "voice": "relay", "follow": "also", "from": 0.1, "to": 0.6, "climb": [0, 4, 7, 9, 12, 16], "every": 0.08, "gain": 0.8 },
       { "voice": "done", "from": 0.86, "gain": 0.8 }

@@ -1,5 +1,5 @@
 import { schedule, type Cue, type Sounds, type Step, type Storyboard } from "@ekonte/schema";
-import { brief, clamp, createRng, lineWeight, pieces, type Rng } from "@ekonte/stage";
+import { clamp, createRng, lineWeight, pieces, type Rng } from "@ekonte/stage";
 
 /** One sound at one moment. */
 export interface Hit {
@@ -31,10 +31,10 @@ function typing(text: string, from: number, size: number): Beat[] {
   });
 }
 
-/** The typing in a step: the same text that is on screen, at the same pace, and no more of an edit than `most` lines. */
-function textBeats(step: Step, most: number): Beat[] {
+/** The typing in a step: the same text that is on screen, at the same pace. */
+function textBeats(step: Step): Beat[] {
   if (step.action === "edit") {
-    const lines = most > 8 ? step.data.lines : brief(step.data.lines).slice(0, most);
+    const { lines } = step.data;
     const total = lines.reduce((sum, line) => sum + lineWeight(line), 0);
     let done = 0;
     return lines.flatMap((line): Beat[] => {
@@ -57,7 +57,7 @@ function beats(cue: Cue, step: Step, known: number): Beat[] {
     case undefined:
       return [{ k: 0, kind: "key", span: 1 }];
     case "text": {
-      const found = textBeats(step, cue.lines);
+      const found = textBeats(step);
       // The transcript has no text for this edit, but on screen there is still writing.
       return found.length === 0 && step.action === "edit" ? evenly(60) : found;
     }

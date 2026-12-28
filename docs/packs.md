@@ -88,7 +88,7 @@ Most steps last about a second, so get to the point: have it readable by `p` 0.4
 
 - Draw anything from the session with `tag`, `terminal`, `diff`, or `write`. They draw hidden text as bars, which is all abstract mode needs from you, and they stay inside the frame.
 - In an edit, show the code. `diff` streams it in on a panel. If your animation shows the edit some other way, call `codeBeside(g, shot)` at the end of `draw`, and the code streams in next to the file. In abstract mode, where there is nothing to read, it draws nothing.
-- An edit can have a whole function or patch in `lines`, up to 48 lines. An animation gets the first eight, cropped to fit on a panel, unless it sets `whole: true`.
+- An edit can have a whole function or patch in `lines`, up to 48 lines, and all of it should be seen. `diff` wraps long lines and scrolls along with the writing. `panel` tells how large it will be, and `besideFile` finds a place for it.
 - Add no words of your own. The transcript has enough.
 - Use `part(p, 0.2, 0.6)` for the progress of a part, with `easeOut`, `easeInOut`, `easeBack`, and `pulse`. `glow`, `ring`, and `arc` cover light, circles, and flight paths.
 - `affect` can shake the camera or darken the scene. `under: true` draws below the files.
@@ -155,7 +155,6 @@ A pack can bring sounds as JSON, named in `package.json` as `"sounds": "sounds.j
 - A voice can be cut from recordings instead, or as well: `"takes": [{ "file": "./keys.wav", "from": 0.45, "seconds": 0.08 }]`. Every hit plays another take. Use them for real things, such as keys, which are hard to synthesize. `file` is a path inside the pack or an npm path. Check that its license allows use in videos.
 - A **cue** plays a voice during an action. `from` and `to` are shares of the step, like `p`, so use the numbers your animations draw by. Cues belong to the action and not to one animation, so keep the timing of animations for the same action alike.
 - `follow` plays along with something: `text` as it is typed, `paths` as they are visited, `output`, `agents`, `files`, or `also`. With `stretch`, the voice lasts as long as each of them. `into` starts it partway through each, such as when a coin pops out halfway through a visit.
-- In an edit, `text` follows the eight lines that most animations show. Set `lines` to the number yours show, or to 48 if they have `whole: true`.
 - Give a cue several voices and they take turns. `climb` moves the pitch from hit to hit, and `every` keeps hits apart. Use all three: a sound that repeats exactly gets tiring fast.
 - `bed` is one quiet voice under the whole film.
 

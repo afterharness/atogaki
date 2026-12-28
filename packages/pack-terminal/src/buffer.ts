@@ -1,4 +1,4 @@
-import { clamp, createRng, easeInOut, easeOut, fade, glow, part, streamed, streamLines, write, type Box, type Brush, type Point, type Scene, type Theme } from "@ekonte/stage";
+import { clamp, createRng, easeInOut, easeOut, fade, glow, part, streamed, streamLines, wrapped, write, type Box, type Brush, type Point, type Scene, type Theme } from "@ekonte/stage";
 import { fill, hash, shades } from "./ui.js";
 
 type Lines = Extract<Scene["steps"][number]["step"], { action: "edit" }>["data"]["lines"];
@@ -134,26 +134,6 @@ export function reading(g: Brush, scene: Scene, area: Box, path: string, lines: 
   }
   if (total < visible) blank(g, scene, area, area.y + total * row, row, 22);
   g.restore();
-}
-
-/**
- * Breaks long lines the way an editor wraps them: after a space or a sign,
- * with the rest indented below. `more` marks the rows that go on with a line.
- */
-export function wrapped(lines: Lines, room: number): (Lines[number] & { more: boolean })[] {
-  return lines.flatMap((line) => {
-    const rows: (Lines[number] & { more: boolean })[] = [];
-    const lead = " ".repeat(Math.min(Math.max(0, line.text.search(/\S/)) + 4, Math.floor(room / 3)));
-    let left = line.text;
-    while (left.length > room) {
-      const fits = left.slice(0, room);
-      const cut = Math.max(fits.lastIndexOf(" "), fits.search(/[,;(){}[\]|&][^,;(){}[\]|&]*$/)) + 1;
-      const at = cut > room * 0.5 ? cut : room;
-      rows.push({ op: line.op, text: left.slice(0, at).trimEnd(), more: rows.length > 0 });
-      left = lead + left.slice(at).trimStart();
-    }
-    return [...rows, { op: line.op, text: left, more: rows.length > 0 }];
-  });
 }
 
 /**

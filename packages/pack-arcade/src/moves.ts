@@ -1,4 +1,4 @@
-import { arc, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, middle, part, roomySide, shortName, tag, terminal, top, wrap, write, type Brush, type Scene, type Shot } from "@ekonte/stage";
+import { arc, besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, middle, panel, part, roomySide, shortName, tag, terminal, top, wrap, write, type Brush, type Scene, type Shot } from "@ekonte/stage";
 import { BIRD, BIRD_DOWN, BOSS, CHEST, COIN, HEART, sprite, STAR } from "./sprites.js";
 
 /** Rounds to the grid, so that things move in steps like on an old screen. */
@@ -109,8 +109,7 @@ export const bricks = defineAnimation<"edit">({
     }
     burst(g, rng, middle(view).x, view.y, part(p, 0.7, 1), [theme.colors.good, theme.colors.onPanel], 14, 150);
     const at = { x: middle(view).x, y: view.y + view.h + 8 };
-    tag(g, scene, `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}`, at, { size: 22, anchor: "top", alpha: part(p, 0.05, 0.2) * (1 - out) });
-    codeBeside(g, shot);
+    if (!codeBeside(g, shot)) tag(g, scene, `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}`, at, { size: 22, anchor: "top", alpha: part(p, 0.05, 0.2) * (1 - out) });
   },
   affect: ({ p, out }) => ({ shake: out ? 0 : 5 * part(p, 0.2, 0.3) }),
 });
@@ -124,18 +123,16 @@ export const screen = defineAnimation<"edit">({
     const file = visits[0]?.file;
     const show = part(p, 0.02, 0.14);
     if (!file || show <= 0) return;
-    const longest = Math.max(24, ...data.lines.map((line) => line.text.length));
-    const size = clamp((frame.width * 0.42) / ((longest + 4) * 0.6), 22, 30);
-    const wide = (longest + 4) * size * 0.6;
-    const right = roomySide(scene, file) > 0;
-    const x = right ? file.view.x + file.view.w + 60 : file.view.x - 60 - wide;
+    const title = `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}`;
+    const fit = panel(scene, data.lines, { title });
+    const place = besideFile(scene, file, fit, 60);
     g.save();
     // Opens like an old tube: a line first, then the picture.
-    const y = clamp(file.view.y - 120, 60, frame.height - 480);
-    g.translate(0, y + 150);
+    const y = clamp(place.y, 48, frame.height - 48 - fit.h);
+    g.translate(0, y + fit.h / 2);
     g.scale(1, show * (1 - out));
-    g.translate(0, -(y + 150));
-    const box = diff(g, scene, data.lines, { x, y }, part(p, 0.14, 0.84), { size, title: `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}` });
+    g.translate(0, -(y + fit.h / 2));
+    const box = diff(g, scene, data.lines, { x: place.x, y }, part(p, 0.14, 0.84), { title });
     g.lineWidth = 6;
     g.strokeStyle = theme.colors.agent;
     g.strokeRect(box.x - 6, box.y - 6, box.w + 12, box.h + 12);
@@ -170,12 +167,10 @@ export const powerUp = defineAnimation<"edit">({
     burst(g, rng, center.x, center.y - 60, part(p, 0.2, 0.7), [theme.colors.agent, theme.colors.good, theme.colors.onPanel], 26, 330);
     const show = easeBack(part(p, 0.18, 0.34));
     if (show <= 0) return;
-    const lines = data.lines.slice(0, 6);
-    const longest = Math.max(20, ...lines.map((line) => line.text.length));
-    const size = clamp((frame.width * 0.62) / ((longest + 4) * 0.6), 26, 44);
-    const wide = (longest + 4) * size * 0.6;
-    const x = roomySide(scene, file) > 0 ? frame.width - 70 - wide : 70;
-    const box = diff(g, scene, lines, { x, y: frame.height * 0.56 + 50 * (1 - show) }, part(p, 0.28, 0.8), { size, alpha, title: `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}` });
+    const style = { wide: frame.width * 0.6, high: frame.height * 0.6, least: 24, most: 44, title: `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}` };
+    const { w, h } = panel(scene, data.lines, style);
+    const x = roomySide(scene, file) > 0 ? frame.width - 70 - w : 70;
+    const box = diff(g, scene, data.lines, { x, y: Math.min(frame.height * 0.56, frame.height - 60 - h) + 50 * (1 - show) }, part(p, 0.28, 0.8), { ...style, alpha });
     g.globalAlpha = alpha;
     g.lineWidth = 6;
     g.strokeStyle = theme.colors.agent;

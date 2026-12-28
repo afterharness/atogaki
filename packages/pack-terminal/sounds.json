@@ -138,7 +138,7 @@
     ],
     "edit": [
       { "voice": "deep", "spotlight": true },
-      { "voice": "key", "space": "space", "enter": "enter", "erase": "erase", "follow": "text", "lines": 48, "from": 0.1, "to": 0.84, "every": 0.085, "pan": 0.15 },
+      { "voice": "key", "space": "space", "enter": "enter", "erase": "erase", "follow": "text", "from": 0.1, "to": 0.84, "every": 0.085, "pan": 0.15 },
       { "voice": "pop", "follow": "also", "from": 0.1, "to": 0.6, "climb": [0, 3, 5, 7, 10, 12], "every": 0.08, "gain": 0.7, "pan": -0.5 },
       { "voice": "done", "from": 0.86, "gain": 0.7, "pan": 0.15 }
     ],

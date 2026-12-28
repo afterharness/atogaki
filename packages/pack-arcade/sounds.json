@@ -142,7 +142,7 @@
       { "voice": "fall", "spotlight": true, "from": 0, "to": 0.22, "stretch": true },
       { "voice": "star", "spotlight": true, "from": 0.22 },
       { "voice": ["blip", "blip-low", "blip-high"], "spotlight": false, "enter": "brick", "erase": "crumble", "follow": "text", "from": 0.13, "to": 0.83, "every": 0.1, "gain": 0.55 },
-      { "voice": ["blip", "blip-low", "blip-high"], "spotlight": true, "enter": "brick", "erase": "crumble", "follow": "text", "from": 0.28, "to": 0.8, "every": 0.1, "lines": 6, "gain": 0.55 },
+      { "voice": ["blip", "blip-low", "blip-high"], "spotlight": true, "enter": "brick", "erase": "crumble", "follow": "text", "from": 0.28, "to": 0.8, "every": 0.1, "gain": 0.55 },
       { "voice": "pickup", "follow": "also", "from": 0.1, "to": 0.6, "climb": [0, 2, 4, 7, 9, 12, 14, 16], "every": 0.08 },
       { "voice": "ok", "spotlight": false, "from": 0.87, "gain": 0.9 }
     ],

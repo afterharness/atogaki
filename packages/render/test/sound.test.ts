@@ -31,22 +31,6 @@ describe("cues", () => {
   });
 });
 
-describe("an edit", () => {
-  const lines = Array.from({ length: 20 }, (_, index) => ({ op: "+" as const, text: `call${index}()` }));
-  const step = full.steps.find((item) => item.action === "edit");
-  const enters = (cue: object) => {
-    if (step?.action !== "edit") throw new Error("the sample has no edit");
-    const board = { ...full, steps: [{ ...step, data: { ...step.data, lines } }] };
-    return hits(board, sounds({ edit: [{ voice: "a", enter: "enter", follow: "text", ...cue }] })).filter(({ voice }) => voice === "enter").length;
-  };
-
-  test("is heard for the lines that are on screen", () => {
-    expect(enters({})).toBe(8);
-    expect(enters({ lines: 6 })).toBe(6);
-    expect(enters({ lines: 48 })).toBe(20);
-  });
-});
-
 test("a cue can start partway into each file", () => {
   const at = (into: number) => hits(full, sounds({ read: [{ voice: "a", follow: "paths", stretch: true, into }] }))[0];
   expect((at(0.5)?.at ?? 0) - (at(0)?.at ?? 0)).toBeCloseTo(1.4 / 6 / 2);

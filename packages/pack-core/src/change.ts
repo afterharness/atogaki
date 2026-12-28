@@ -1,4 +1,4 @@
-import { arc, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, mix, part, roomySide, shortName, streamed, tag, top, write, type Box, type Brush, type Shot } from "@ekonte/stage";
+import { arc, besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, lineWeight, middle, mix, panel, part, roomySide, scrolled, shortName, tag, top, type Box, type Brush, type Shot } from "@ekonte/stage";
 
 /** `limiter.ts  +38 −2` */
 const summary = (path: string, { added, removed }: { added: number; removed: number }) => `${shortName(path)}  +${added}${removed ? ` −${removed}` : ""}`;
@@ -13,14 +13,12 @@ export const callout = defineAnimation<"edit">({
     if (!file) return;
     const way = roomySide(scene, file);
     const show = easeOut(part(p, 0.02, 0.16));
-    const longest = Math.max(24, ...data.lines.map((line) => line.text.length));
-    const size = clamp((frame.width * 0.42) / ((longest + 4) * 0.6), 22, 32);
-    const wide = (longest + 4) * size * 0.6;
     const roof = top(file.view);
-    const at = { x: way > 0 ? file.view.x + file.view.w + 70 : file.view.x - 70 - wide, y: roof.y - 60 - 40 * (1 - show) };
     if (show <= 0) return;
-    const box = diff(g, scene, data.lines, at, part(p, 0.14, 0.84), { size, alpha: show * (1 - out), title: summary(file.path, data) });
-    const edge = { x: way > 0 ? box.x : box.x + box.w, y: clamp(roof.y, box.y + 20, box.y + box.h - 20) };
+    const title = summary(file.path, data);
+    const place = besideFile(scene, file, panel(scene, data.lines, { title }), 70);
+    const box = diff(g, scene, data.lines, { x: place.x, y: place.y - 40 * (1 - show) }, part(p, 0.14, 0.84), { alpha: show * (1 - out), title });
+    const edge = frame.width <= frame.height ? { x: roof.x, y: box.y } : { x: way > 0 ? box.x : box.x + box.w, y: clamp(roof.y, box.y + 20, box.y + box.h - 20) };
     g.beginPath();
     g.moveTo(roof.x, roof.y);
     g.lineTo(edge.x, edge.y);
@@ -31,45 +29,43 @@ export const callout = defineAnimation<"edit">({
   },
 });
 
-/** Line after line streams out beside the agent, then flies into the building. */
+/** The code streams in on a panel, and every finished line flies into the building as a streak of light. */
 export const pour = defineAnimation<"edit">({
   id: "core/pour",
   handles: "edit",
   needs: ["lines"],
-  draw(g, { visits, data, p, out, scene, theme, agent, rng, frame }) {
+  draw(g, { visits, data, p, out, scene, theme, rng }) {
     const file = visits[0]?.file;
-    if (!file) return;
+    const show = part(p, 0, 0.12);
+    if (!file || show <= 0) return;
     const { colors } = theme;
     const roof = top(file.view);
-    const way = roomySide(scene, file);
-    const lines = data.lines.filter((line) => line.op !== " " && line.text.trim());
-    for (const [index, line] of lines.entries()) {
-      // Each line is written while the one before it is on its way.
-      const begin = 0.04 + (index / lines.length) * 0.62;
-      const typing = 0.62 / lines.length;
-      const k = part(p, begin, begin + typing + 0.28);
-      const written = part(p, begin, begin + typing);
-      const bend = rng.between(40, 130);
-      if (k <= 0 || k >= 1) continue;
-      const gone = line.op === "-";
-      const start = { x: agent.x + way * (260 + bend), y: agent.y - 160 + index * 46 };
-      const hold = easeInOut(part(p, begin + typing, begin + typing + 0.28));
-      const point = arc(gone ? roof : start, gone ? { x: roof.x - way * 420, y: roof.y + 260 } : roof, gone ? k : hold, gone ? 0.5 : 0.1);
-      const size = 30 * (gone ? 1 - 0.2 * k : 1 - 0.55 * hold);
-      g.save();
-      g.globalAlpha = Math.min(part(k, 0, 0.12), gone ? 1 - k : 1 - part(k, 0.9, 1));
-      g.translate(clamp(point.x, 60, frame.width - 60), point.y);
-      if (gone) g.rotate(way * -k * 0.9);
-      const text = line.text.trim().slice(0, 40);
-      const width = text.length * size * 0.6 + size;
-      const left = way > 0 && !gone ? Math.min(-width * 0.3, frame.width - 60 - point.x - width) : Math.max(-width * 0.7, 60 - point.x);
-      g.fillStyle = fade(colors.panel, 0.9);
-      g.fillRect(left, -size * 0.8, width, size * 1.6);
-      write(g, scene, gone ? text : streamed(text, written), left + size / 2, 0, { size, color: gone ? colors.bad : colors.good, scenery: true });
-      g.restore();
+    const title = summary(file.path, data);
+    const fit = panel(scene, data.lines, { title });
+    const typed = part(p, 0.1, 0.8);
+    const box = diff(g, scene, data.lines, besideFile(scene, file, fit), typed, { alpha: show * (1 - out), title });
+    const total = data.lines.reduce((sum, line) => sum + lineWeight(line), 0);
+    const above = scrolled(fit.rows, fit.visible, typed);
+    let written = 0;
+    for (const [index, line] of data.lines.entries()) {
+      written += lineWeight(line) / Math.max(1, total);
+      const lift = rng.between(0.15, 0.5);
+      const from = 0.1 + 0.7 * written;
+      const k = easeInOut(part(p, from, from + 0.14));
+      if (line.op !== "+" || k <= 0 || k >= 1) continue;
+      const row = clamp(fit.rows.findIndex((item) => item.text === line.text || line.text.startsWith(item.text)) - above, 0, fit.visible - 1);
+      const start = { x: box.x + box.w / 2, y: box.y + fit.head + (row + 0.8) * fit.size * 1.45 };
+      const [at, tail] = [arc(start, roof, k, lift), arc(start, roof, Math.max(0, k - 0.09), lift)];
+      g.beginPath();
+      g.moveTo(tail.x, tail.y);
+      g.lineTo(at.x, at.y);
+      g.lineWidth = 7;
+      g.lineCap = "round";
+      g.strokeStyle = fade(colors.good, 1 - part(k, 0.85, 1));
+      g.stroke();
+      glow(g, at, 46, index % 2 ? colors.agent : colors.good);
     }
-    glow(g, roof, file.view.w * 1.1, colors.good, 0.8 * part(p, 0.4, 0.7) * (1 - out));
-    tag(g, scene, summary(file.path, data), { x: roof.x, y: file.view.y + file.view.h + 10 }, { size: 24, anchor: "top", alpha: part(p, 0.05, 0.2) * (1 - out) });
+    glow(g, roof, file.view.w * 1.1, colors.good, 0.8 * part(p, 0.2, 0.5) * (1 - out));
   },
 });
 
@@ -108,8 +104,7 @@ export const print = defineAnimation<"edit">({
     g.stroke();
     if (out === 0) sparks(g, view, p, mix(theme.colors.agent, "#ffffff", 0.4), 26, rng);
     glow(g, { x: roof.x, y: roof.y + deep }, view.w, theme.colors.agent, on);
-    tag(g, scene, summary(file.path, data), { x: roof.x, y: view.y + view.h + 10 }, { size: 24, anchor: "top", alpha: on });
-    codeBeside(g, shot);
+    if (!codeBeside(g, shot)) tag(g, scene, summary(file.path, data), { x: roof.x, y: view.y + view.h + 10 }, { size: 24, anchor: "top", alpha: on });
   },
 });
 
@@ -151,8 +146,7 @@ export const stack = defineAnimation<"edit">({
       g.fill();
     }
     g.globalAlpha = 1;
-    tag(g, scene, summary(file.path, data), { x: roof.x, y: view.y + view.h + 10 }, { size: 24, anchor: "top", alpha: part(p, 0.05, 0.2) * (1 - out) });
-    codeBeside(g, shot);
+    if (!codeBeside(g, shot)) tag(g, scene, summary(file.path, data), { x: roof.x, y: view.y + view.h + 10 }, { size: 24, anchor: "top", alpha: part(p, 0.05, 0.2) * (1 - out) });
   },
   affect: ({ p, out }) => ({ shake: out ? 0 : 3 * part(p, 0.3, 0.4) }),
 });
@@ -171,13 +165,10 @@ export const breakthrough = defineAnimation<"edit">({
     g.fillRect(0, 0, frame.width, frame.height);
     glow(g, middle(file.view), Math.max(file.view.w, file.view.h) * 1.4, theme.colors.agent, 0.9 * (1 - out));
     if (show <= 0) return;
-    const lines = data.lines.slice(0, 6);
-    const longest = Math.max(20, ...lines.map((line) => line.text.length));
-    const size = clamp((frame.width * 0.62) / ((longest + 4) * 0.6), 26, 48);
-    const wide = (longest + 4) * size * 0.6;
-    const way = roomySide(scene, file);
-    const x = way > 0 ? frame.width - 70 - wide : 70;
-    diff(g, scene, lines, { x, y: frame.height * 0.5 - (lines.length * size) / 1.5 + 60 * (1 - show) }, part(p, 0.16, 0.8), { size, alpha: clamp(show) * (1 - out), title: summary(file.path, data) });
+    const style = { wide: frame.width * 0.62, high: frame.height * 0.8, least: 26, most: 48, title: summary(file.path, data) };
+    const { w, h } = panel(scene, data.lines, style);
+    const x = roomySide(scene, file) > 0 ? frame.width - 70 - w : 70;
+    diff(g, scene, data.lines, { x, y: (frame.height - h) / 2 + 60 * (1 - show) }, part(p, 0.16, 0.8), { ...style, alpha: clamp(show) * (1 - out) });
   },
   affect: ({ p, out }) => ({ dark: 0.35 * part(p, 0, 0.2) * (1 - out) }),
 });
