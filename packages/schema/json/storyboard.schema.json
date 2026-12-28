@@ -1,0 +1,1050 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "harness": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "harness"
+      ],
+      "additionalProperties": false
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "public",
+        "abstract"
+      ]
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "tier": {
+      "type": "string",
+      "enum": [
+        "spark",
+        "build",
+        "saga",
+        "epic"
+      ]
+    },
+    "cut": {
+      "type": "string",
+      "enum": [
+        "teaser",
+        "standard",
+        "deep"
+      ]
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "pack": {
+      "type": "string"
+    },
+    "theme": {
+      "description": "Overrides the pack's own theme",
+      "type": "string"
+    },
+    "beats": {
+      "minItems": 2,
+      "maxItems": 12,
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 20
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "quiet",
+                  "standard",
+                  "rich"
+                ],
+                "description": "Richest scene this beat may use"
+              },
+              "spotlight": {
+                "description": "The one beat that plays bigger and slower",
+                "type": "boolean"
+              },
+              "caption": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "bad",
+                      "good"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "from": {
+                "description": "Ids of the events this beat was built from",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action": {
+                "type": "string",
+                "const": "open"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "stamp": {
+                    "type": "string",
+                    "maxLength": 16
+                  },
+                  "line": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "bad",
+                      "good"
+                    ]
+                  }
+                },
+                "required": [
+                  "stamp",
+                  "line",
+                  "tone"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "seconds",
+              "level",
+              "caption",
+              "action",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 20
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "quiet",
+                  "standard",
+                  "rich"
+                ],
+                "description": "Richest scene this beat may use"
+              },
+              "spotlight": {
+                "description": "The one beat that plays bigger and slower",
+                "type": "boolean"
+              },
+              "caption": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "bad",
+                      "good"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "from": {
+                "description": "Ids of the events this beat was built from",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action": {
+                "type": "string",
+                "const": "prompt"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "keywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "text",
+                  "keywords"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "seconds",
+              "level",
+              "caption",
+              "action",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 20
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "quiet",
+                  "standard",
+                  "rich"
+                ],
+                "description": "Richest scene this beat may use"
+              },
+              "spotlight": {
+                "description": "The one beat that plays bigger and slower",
+                "type": "boolean"
+              },
+              "caption": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "bad",
+                      "good"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "from": {
+                "description": "Ids of the events this beat was built from",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action": {
+                "type": "string",
+                "const": "read"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "paths": {
+                    "maxItems": 40,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "total": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "paths",
+                  "total"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "seconds",
+              "level",
+              "caption",
+              "action",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 20
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "quiet",
+                  "standard",
+                  "rich"
+                ],
+                "description": "Richest scene this beat may use"
+              },
+              "spotlight": {
+                "description": "The one beat that plays bigger and slower",
+                "type": "boolean"
+              },
+              "caption": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "bad",
+                      "good"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "from": {
+                "description": "Ids of the events this beat was built from",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action": {
+                "type": "string",
+                "const": "search"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "hits": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "paths": {
+                    "maxItems": 40,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "query",
+                  "hits",
+                  "paths"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "seconds",
+              "level",
+              "caption",
+              "action",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 20
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "quiet",
+                  "standard",
+                  "rich"
+                ],
+                "description": "Richest scene this beat may use"
+              },
+              "spotlight": {
+                "description": "The one beat that plays bigger and slower",
+                "type": "boolean"
+              },
+              "caption": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "bad",
+                      "good"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "from": {
+                "description": "Ids of the events this beat was built from",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action": {
+                "type": "string",
+                "const": "edit"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "added": {
+                    "type": "number"
+                  },
+                  "removed": {
+                    "type": "number"
+                  },
+                  "lines": {
+                    "maxItems": 14,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "+",
+                            "-",
+                            " "
+                          ]
+                        },
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "others": {
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "added": {
+                          "type": "number"
+                        },
+                        "removed": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "added",
+                        "removed"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "fix": {
+                    "type": "boolean",
+                    "description": "This edit came right before a failure turned into a pass"
+                  }
+                },
+                "required": [
+                  "path",
+                  "added",
+                  "removed",
+                  "lines",
+                  "others",
+                  "fix"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "seconds",
+              "level",
+              "caption",
+              "action",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 20
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "quiet",
+                  "standard",
+                  "rich"
+                ],
+                "description": "Richest scene this beat may use"
+              },
+              "spotlight": {
+                "description": "The one beat that plays bigger and slower",
+                "type": "boolean"
+              },
+              "caption": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "bad",
+                      "good"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "from": {
+                "description": "Ids of the events this beat was built from",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action": {
+                "type": "string",
+                "const": "shell"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "class": {
+                    "type": "string",
+                    "enum": [
+                      "test",
+                      "build",
+                      "lint",
+                      "format",
+                      "install",
+                      "git",
+                      "run",
+                      "other"
+                    ]
+                  },
+                  "ok": {
+                    "type": "boolean"
+                  },
+                  "exit": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "tries": {
+                    "type": "number",
+                    "description": "Failed attempts this beat stands for"
+                  },
+                  "output": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "command",
+                  "class",
+                  "ok",
+                  "exit",
+                  "tries",
+                  "output"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "seconds",
+              "level",
+              "caption",
+              "action",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 20
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "quiet",
+                  "standard",
+                  "rich"
+                ],
+                "description": "Richest scene this beat may use"
+              },
+              "spotlight": {
+                "description": "The one beat that plays bigger and slower",
+                "type": "boolean"
+              },
+              "caption": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "bad",
+                      "good"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "from": {
+                "description": "Ids of the events this beat was built from",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action": {
+                "type": "string",
+                "const": "net"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "type": "string"
+                  },
+                  "host": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "method",
+                  "host",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "seconds",
+              "level",
+              "caption",
+              "action",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 20
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "quiet",
+                  "standard",
+                  "rich"
+                ],
+                "description": "Richest scene this beat may use"
+              },
+              "spotlight": {
+                "description": "The one beat that plays bigger and slower",
+                "type": "boolean"
+              },
+              "caption": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "bad",
+                      "good"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "from": {
+                "description": "Ids of the events this beat was built from",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action": {
+                "type": "string",
+                "const": "agents"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "lanes": {
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "maxLength": 32
+                        },
+                        "actions": {
+                          "type": "number"
+                        },
+                        "ok": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "actions",
+                        "ok"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "total": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "lanes",
+                  "total"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "seconds",
+              "level",
+              "caption",
+              "action",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 20
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "quiet",
+                  "standard",
+                  "rich"
+                ],
+                "description": "Richest scene this beat may use"
+              },
+              "spotlight": {
+                "description": "The one beat that plays bigger and slower",
+                "type": "boolean"
+              },
+              "caption": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "bad",
+                      "good"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "from": {
+                "description": "Ids of the events this beat was built from",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action": {
+                "type": "string",
+                "const": "payoff"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "boolean"
+                  },
+                  "stats": {
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "maxLength": 24
+                        },
+                        "value": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "files": {
+                    "maxItems": 40,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "added": {
+                          "type": "number"
+                        },
+                        "removed": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "added",
+                        "removed"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "ok",
+                  "stats",
+                  "files"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "seconds",
+              "level",
+              "caption",
+              "action",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "v",
+    "title",
+    "source",
+    "mode",
+    "score",
+    "tier",
+    "cut",
+    "seed",
+    "pack",
+    "beats"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "harness": {
+      "type": "string"
+    },
+    "session": {
+      "description": "The harness's own session id",
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "fidelity": {
+      "type": "object",
+      "properties": {
+        "time": {
+          "type": "boolean",
+          "description": "Events carry a clock"
+        },
+        "output": {
+          "type": "boolean",
+          "description": "Shell events carry command output"
+        },
+        "hunks": {
+          "type": "boolean",
+          "description": "Edits carry changed lines"
+        },
+        "agents": {
+          "type": "boolean",
+          "description": "Subagent activity is recorded"
+        }
+      },
+      "required": [
+        "time",
+        "output",
+        "hunks",
+        "agents"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "v",
+    "harness",
+    "fidelity"
+  ],
+  "additionalProperties": false
+}

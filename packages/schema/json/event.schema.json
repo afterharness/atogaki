@@ -1,0 +1,659 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string",
+          "description": "\"main\", or a subagent's id"
+        },
+        "parent": {
+          "description": "The agent that spawned this one",
+          "type": "string"
+        },
+        "t": {
+          "description": "Milliseconds since session start, null without a clock",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "How long the action took",
+          "type": "number"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "const": "prompt"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "t",
+        "kind",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string",
+          "description": "\"main\", or a subagent's id"
+        },
+        "parent": {
+          "description": "The agent that spawned this one",
+          "type": "string"
+        },
+        "t": {
+          "description": "Milliseconds since session start, null without a clock",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "How long the action took",
+          "type": "number"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "const": "say"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "t",
+        "kind",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string",
+          "description": "\"main\", or a subagent's id"
+        },
+        "parent": {
+          "description": "The agent that spawned this one",
+          "type": "string"
+        },
+        "t": {
+          "description": "Milliseconds since session start, null without a clock",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "How long the action took",
+          "type": "number"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "const": "think"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "t",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string",
+          "description": "\"main\", or a subagent's id"
+        },
+        "parent": {
+          "description": "The agent that spawned this one",
+          "type": "string"
+        },
+        "t": {
+          "description": "Milliseconds since session start, null without a clock",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "How long the action took",
+          "type": "number"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "const": "read"
+        },
+        "path": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "t",
+        "kind",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string",
+          "description": "\"main\", or a subagent's id"
+        },
+        "parent": {
+          "description": "The agent that spawned this one",
+          "type": "string"
+        },
+        "t": {
+          "description": "Milliseconds since session start, null without a clock",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "How long the action took",
+          "type": "number"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "const": "search"
+        },
+        "query": {
+          "type": "string"
+        },
+        "hits": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "t",
+        "kind",
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string",
+          "description": "\"main\", or a subagent's id"
+        },
+        "parent": {
+          "description": "The agent that spawned this one",
+          "type": "string"
+        },
+        "t": {
+          "description": "Milliseconds since session start, null without a clock",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "How long the action took",
+          "type": "number"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "const": "edit"
+        },
+        "path": {
+          "type": "string"
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "create",
+            "modify",
+            "delete",
+            "rename"
+          ]
+        },
+        "added": {
+          "type": "number"
+        },
+        "removed": {
+          "type": "number"
+        },
+        "hunks": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "+",
+                    "-",
+                    " "
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "t",
+        "kind",
+        "path",
+        "op",
+        "added",
+        "removed"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string",
+          "description": "\"main\", or a subagent's id"
+        },
+        "parent": {
+          "description": "The agent that spawned this one",
+          "type": "string"
+        },
+        "t": {
+          "description": "Milliseconds since session start, null without a clock",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "How long the action took",
+          "type": "number"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "const": "shell"
+        },
+        "command": {
+          "type": "string"
+        },
+        "exit": {
+          "type": "number"
+        },
+        "tail": {
+          "description": "Last lines of output",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "class": {
+          "type": "string",
+          "enum": [
+            "test",
+            "build",
+            "lint",
+            "format",
+            "install",
+            "git",
+            "run",
+            "other"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "t",
+        "kind",
+        "command",
+        "class"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string",
+          "description": "\"main\", or a subagent's id"
+        },
+        "parent": {
+          "description": "The agent that spawned this one",
+          "type": "string"
+        },
+        "t": {
+          "description": "Milliseconds since session start, null without a clock",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "How long the action took",
+          "type": "number"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "const": "net"
+        },
+        "method": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "status": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "t",
+        "kind",
+        "method",
+        "host"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string",
+          "description": "\"main\", or a subagent's id"
+        },
+        "parent": {
+          "description": "The agent that spawned this one",
+          "type": "string"
+        },
+        "t": {
+          "description": "Milliseconds since session start, null without a clock",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "How long the action took",
+          "type": "number"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "const": "agent"
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "spawned",
+            "finished"
+          ]
+        },
+        "role": {
+          "type": "string"
+        },
+        "child": {
+          "description": "Id of the agent this event is about",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "t",
+        "kind",
+        "op",
+        "role"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string",
+          "description": "\"main\", or a subagent's id"
+        },
+        "parent": {
+          "description": "The agent that spawned this one",
+          "type": "string"
+        },
+        "t": {
+          "description": "Milliseconds since session start, null without a clock",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "How long the action took",
+          "type": "number"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "const": "plan"
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "done": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "t",
+        "kind",
+        "tasks",
+        "done",
+        "total"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string",
+          "description": "\"main\", or a subagent's id"
+        },
+        "parent": {
+          "description": "The agent that spawned this one",
+          "type": "string"
+        },
+        "t": {
+          "description": "Milliseconds since session start, null without a clock",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "How long the action took",
+          "type": "number"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "const": "gate"
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "asked",
+            "granted",
+            "denied"
+          ]
+        },
+        "what": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "t",
+        "kind",
+        "op",
+        "what"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string",
+          "description": "\"main\", or a subagent's id"
+        },
+        "parent": {
+          "description": "The agent that spawned this one",
+          "type": "string"
+        },
+        "t": {
+          "description": "Milliseconds since session start, null without a clock",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ms": {
+          "description": "How long the action took",
+          "type": "number"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "const": "tool"
+        },
+        "name": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "t",
+        "kind",
+        "name",
+        "summary"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
