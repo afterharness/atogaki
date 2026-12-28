@@ -91,3 +91,21 @@ test("a scrolling world keeps the file in use in view, and makes room for new fi
   expect(story.at(0).file("f29.ts")?.place.y).toBe(story.at(0).file("new.ts")?.place.y);
   expect(story.at(2).file("f29.ts")?.place.y).toBeGreaterThan(story.at(2).file("new.ts")?.place.y ?? NaN);
 });
+
+test("a world that plans a course decides where agents, files, and the camera are", () => {
+  const seen: string[] = [];
+  const course: World = {
+    ...row,
+    course: ({ stops }) => {
+      seen.push(...stops.map(({ path, kind, step }) => `${step} ${kind} ${path}`));
+      return { agent: (_, t) => ({ x: t * 100, y: 0 }), place: (file, t) => ({ x: file.index * 50 + t * 100, y: 0, w: 10, h: 10 }), camera: (t) => ({ x: t * 100, y: 0, zoom: 1 }) };
+    },
+  };
+  const story = film([edit("a.ts"), { ...run(true), also: [{ path: "b.ts", added: 1, removed: 0 }] }], { repo: [{ path: "c.ts", lines: 9 }] }, course);
+  expect(seen).toEqual(["0 edit a.ts", "1 also b.ts"]);
+  const scene = story.at(1.5);
+  expect(scene.camera).toEqual({ x: 150, y: 0, zoom: 1 });
+  expect(scene.agents[0]).toMatchObject({ x: 960, y: 540, moving: true });
+  expect(scene.file("b.ts")?.place.x).toBe(200);
+  expect(scene.files.filter((file) => file.idle).map((file) => file.path)).toEqual(["c.ts"]);
+});

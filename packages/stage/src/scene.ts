@@ -38,6 +38,8 @@ export interface FileInfo {
   /** Lines at the beginning and at the end. */
   before: number;
   after: number;
+  /** Whether no step reads, finds, or changes it, so it is only there. */
+  idle: boolean;
 }
 
 /** A file at one moment. */
@@ -97,6 +99,10 @@ export interface Scene {
   /** −1 right after a failure, 1 right after a pass, otherwise near 0. */
   mood: number;
   camera: Point & { zoom: number };
+  /** What the world planned, if it is one that plans a course. */
+  course?: Course;
+  /** The part of the frame that code keeps to, if the world sets one aside. */
+  board?: Box;
   files: FileState[];
   agents: AgentState[];
   file(path: string): FileState | undefined;
@@ -163,6 +169,39 @@ export interface Plan {
   rng: Rng;
 }
 
+/** One visit to a file, or a change to it on the side, with its time in the film. */
+export interface Stop {
+  path: string;
+  /** Index of the step it belongs to. */
+  step: number;
+  /** `also` is a file that changes along with the step's own. */
+  kind: "read" | "search" | "edit" | "also";
+  start: number;
+  end: number;
+}
+
+/** What a course is planned from. */
+export interface CoursePlan extends Plan {
+  steps: Scene["steps"];
+  stops: Stop[];
+  files: FileInfo[];
+  duration: number;
+}
+
+/**
+ * A way through a world that is planned for the whole film at once, for
+ * worlds in which everybody keeps moving. It takes over what the stage does
+ * otherwise: sending agents to files and pointing the camera at them. All
+ * positions are in world units, and all of it must depend on `t` alone.
+ */
+export interface Course {
+  /** Where an agent is. */
+  agent(id: string, t: number): Point;
+  /** Where a file is. It may be somewhere else every time it is needed. */
+  place(file: FileInfo, t: number): Box;
+  camera(t: number): Point & { zoom: number };
+}
+
 /**
  * The one place the whole film happens in. It decides what files look like
  * and where they are; the stage tells it what state they are in.
@@ -183,6 +222,10 @@ export interface World {
    * up and down, between these margins at the top and bottom of the frame.
    */
   scroll?: { top: number; bottom: number };
+  /** Plans the way through the whole film, instead of `layout` and the stage's own camera. */
+  course?(plan: CoursePlan): Course;
+  /** Sets a part of the frame aside for code, so that it stays put while the world moves by. */
+  board?(frame: Frame): Box;
   /** Closest and widest view, in screen pixels per world unit. */
   zoom: { near: number; far: number };
   /** Whether agents fly over the files, or walk on them. */

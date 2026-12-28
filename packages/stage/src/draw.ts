@@ -225,11 +225,12 @@ export interface PanelStyle {
 /**
  * Works out how a change fits on a panel, before it is drawn: its text size,
  * its wrapped rows, how many of them are in view at once, and its own size.
+ * A world that sets a part of the frame aside for code decides the largest size.
  */
 export function panel(scene: Scene, lines: DiffLine[], { wide, high, most = 32, least = 22, title }: PanelStyle = {}): { size: number; rows: Row[]; visible: number; head: number; w: number; h: number } {
   const { width, height } = scene.frame;
   const isWide = width > height;
-  const room = { w: Math.min(wide ?? width * (isWide ? 0.41 : 0.86), width - 72), h: Math.min(high ?? height * (isWide ? 0.7 : 0.44), height - 72) };
+  const room = scene.board ?? { w: Math.min(wide ?? width * (isWide ? 0.41 : 0.86), width - 72), h: Math.min(high ?? height * (isWide ? 0.7 : 0.44), height - 72) };
   const longest = Math.max(24, title?.length ?? 0, ...lines.map((line) => line.text.length));
   const size = clamp(Math.min(room.w / (longest * 0.6 + 2.6), room.h / ((lines.length + (title ? 1.15 : 0)) * 1.45 + 0.9)), least, Math.max(least, most));
   const row = size * 1.45;
@@ -312,10 +313,12 @@ export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed
 /**
  * Where a panel goes so that its file stays in sight: beside it, `gap`
  * pixels away, or along the bottom of a square frame, which has no room at the side.
+ * In a world that sets a part of the frame aside for code, it goes there.
  */
 export function besideFile(scene: Scene, file: FileState, { w, h }: { w: number; h: number }, gap = 90): Point {
   const { width, height } = scene.frame;
   const { view } = file;
+  if (scene.board) return { x: scene.board.x + scene.board.w - w, y: scene.board.y };
   if (width <= height) return { x: (width - w) / 2, y: height - h - 60 };
   return { x: roomySide(scene, file) > 0 ? view.x + view.w + gap : view.x - gap - w, y: view.y + Math.min(view.h, height * 0.5) / 2 - h / 2 };
 }

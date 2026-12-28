@@ -2,7 +2,7 @@ import { duration, schedule, type Size, type Slot, type Step, type Storyboard } 
 import { mix } from "./color.js";
 import { clamp, easeInOut, easeOut } from "./math.js";
 import { createRng } from "./rng.js";
-import { FRAMES, type AgentState, type Box, type FileInfo, type FileState, type Point, type Scene, type World } from "./scene.js";
+import { FRAMES, type AgentState, type Box, type Course, type FileInfo, type FileState, type Point, type Scene, type Stop, type World } from "./scene.js";
 import type { Theme } from "./theme.js";
 
 /** What the renderer writes into the page next to the storyboard. */
@@ -87,6 +87,8 @@ export class Film {
   /** The latest arrangement asked for, since a frame needs it many times. */
   private arranged: { t: number; places: Box[] } = { t: NaN, places: [] };
   private readonly path: { x: number; y: number; zoom: number }[] = [];
+  /** The world's own plan for the whole film, if it makes one. */
+  private readonly course: Course | undefined;
 
   constructor(data: FilmData, private readonly world: World, private readonly worldId = "") {
     this.board = data.board;
@@ -99,10 +101,29 @@ export class Film {
     this.byPath = new Map(this.files.map((file) => [file.info.path, file]));
     this.verdicts = this.judge();
     this.agents = this.trackAgents();
+    this.course = world.course?.({
+      frame: this.frame, theme: this.theme, rng: createRng(this.board.seed, 502),
+      steps: this.steps, stops: this.stops(), files: this.files.map((file) => file.info), duration: this.duration,
+    });
     this.all = this.files.length
       ? union(this.files.map((file) => world.box(file.place, Math.max(file.info.before, file.info.after), file.info)))
       : { x: -200, y: -200, w: 400, h: 400 };
-    this.planCamera();
+    if (!this.course) this.planCamera();
+  }
+
+  /** Every visit and every change on the side, in order of time. */
+  private stops(): Stop[] {
+    return this.board.steps
+      .flatMap((step, index): Stop[] => {
+        const { start, end } = this.slots[index] as Slot;
+        const also = step.also ?? [];
+        const at = (share: number) => start + (end - start) * (0.1 + (0.5 * share) / also.length);
+        return [
+          ...this.visits(index).map((visit): Stop => ({ path: visit.track.info.path, step: index, kind: step.action as "read", start: visit.start, end: visit.end })),
+          ...also.map(({ path }, nth): Stop => ({ path, step: index, kind: "also", start: at(nth), end: at(nth + 1) })),
+        ];
+      })
+      .sort((a, b) => a.start - b.start);
   }
 
   /** When each visit of a step starts and ends: its time, shared evenly. */
@@ -136,6 +157,7 @@ export class Film {
         changed.set(change.path, [...(changed.get(change.path) ?? []), span]);
       }
     }
+    const used = new Set(order);
     for (const path of standing.keys()) note(path);
     const folder = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
     const groups = [...new Set(order.map(folder))];
@@ -147,7 +169,7 @@ export class Film {
       const before = created.has(path) ? 0 : standing.get(path) ?? 12 + Math.round(fraction(path) ** 2 * 320) + removed;
       const dir = folder(path);
       const name = path.slice(path.lastIndexOf("/") + 1);
-      return { path, name, dir, index, group: groups.indexOf(dir), created: created.has(path), before, after: Math.max(4, before + added - removed) };
+      return { path, name, dir, index, group: groups.indexOf(dir), created: created.has(path), before, after: Math.max(4, before + added - removed), idle: !used.has(path) };
     });
     const places = this.world.layout(infos, { frame: this.frame, theme: this.theme, rng: createRng(this.board.seed, 501) });
     const tracks = infos.map((info, index): FileTrack => ({ info, place: places[index] as Box, changes: changed.get(info.path) ?? [], touches: [], bad: [] }));
@@ -243,6 +265,7 @@ export class Film {
   }
 
   private placeAt(track: FileTrack, t: number): Box {
+    if (this.course) return this.course.place(track.info, t);
     if (!this.world.arrange) return track.place;
     if (this.arranged.t !== t) {
       const places = this.world.arrange(this.files.map((file) => file.info), this.files.map((file) => this.bornAt(file, t)), this.files.map((file) => file.place));
@@ -272,6 +295,7 @@ export class Film {
   }
 
   private agentPoint(agent: AgentTrack, t: number): Point {
+    if (this.course) return this.course.agent(agent.id, t);
     const at = Math.max(0, agent.path.findLastIndex((point) => point.at <= t));
     const point = agent.path[at] as Waypoint;
     const to = this.spot(point.target, t);
@@ -333,6 +357,7 @@ export class Film {
   }
 
   private cameraAt(t: number): { x: number; y: number; zoom: number } {
+    if (this.course) return { ...this.course.camera(t) };
     const at = clamp(t * CAMERA_RATE, 0, this.path.length - 1.001);
     const [a, b] = [this.path[Math.floor(at)], this.path[Math.floor(at) + 1]] as [Scene["camera"], Scene["camera"]];
     const k = at % 1;
@@ -391,7 +416,7 @@ export class Film {
         presence: easeOut((t - agent.from) / 0.3) * (1 - easeOut((t - agent.until + 0.2) / 0.2)),
         vx: (here.x - past.x) / 0.05,
         vy: (here.y - past.y) / 0.05,
-        moving: next !== undefined && t < next.arrive,
+        moving: this.course ? Math.abs(this.agentPoint(agent, t).x - this.agentPoint(agent, t - 0.05).x) > 2 : next !== undefined && t < next.arrive,
       };
     });
     const index = new Map(files.map((file) => [file.path, file]));
@@ -400,6 +425,8 @@ export class Film {
       world: this.worldId,
       steps: this.steps,
       t, duration: this.duration, progress, frame: this.frame, theme: this.theme, scenery, light, mood, camera, files, agents,
+      ...(this.course ? { course: this.course } : {}),
+      ...(this.world.board ? { board: this.world.board(this.frame) } : {}),
       file: (path) => index.get(path),
       agentAt: (id, time) => agentAt(this.agents.find((agent) => agent.id === id) ?? (this.agents[0] as AgentTrack), time),
     };
