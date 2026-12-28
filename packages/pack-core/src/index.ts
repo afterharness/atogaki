@@ -1,1 +1,22 @@
-export {};
+import { definePack } from "@ekonte/stage";
+import * as open from "./open.js";
+import { SHARED_CSS } from "./shared.js";
+import { sheetWorld, WORLD_CSS } from "./world.js";
+
+/**
+ * The core pack: every action at every level, drawn as a storyboard sheet.
+ * It is always loaded, and fills in whatever another pack does not cover.
+ */
+export default definePack({
+  id: "core",
+  name: "Storyboard",
+  world: sheetWorld,
+  css: [
+    SHARED_CSS,
+    WORLD_CSS,
+    open.OPEN_CSS,
+  ].join(""),
+  scenes: [
+    open.stamp, open.tally,
+  ],
+});

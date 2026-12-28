@@ -3,7 +3,20 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "files": ["dist"],
-  "dependencies": {"@ekonte/stage": "*", "@ekonte/schema": "*"}
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@ekonte/stage": "*",
+    "@ekonte/schema": "*"
+  },
+  "ekonte": {
+    "entry": "dist/index.js"
+  }
 }
