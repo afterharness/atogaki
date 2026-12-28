@@ -24,24 +24,24 @@ const HARNESSES: Record<string, { name: string; file: (home: string) => string; 
   },
 };
 
-const DESCRIPTION = "Turn this coding session into a short vertical video with Ekonte";
+const DESCRIPTION = "Turn this coding session into a short video with Ekonte";
 
 /**
  * The instructions an agent follows for `/reel`.
  *
- * The agent improves the words, since it knows what the session was about.
- * Structure and timing stay with the director, and approval stays with the
- * person.
+ * The agent helps to choose, since it knows which parts of the session
+ * mattered. It writes nothing: what is on screen comes from the transcript,
+ * and approval stays with the person.
  */
 const STEPS = `Make a short video of the work done in this session with the \`ekonte\` command line tool.
 
-1. Run \`ekonte plan latest\`, and add any options the user gave you, such as \`--cut teaser\`, \`--commit <sha>\`, or \`--pack arcade\`. It prints a shot list and the path of a \`storyboard.json\`. Check that the shot list is about this session. If it is not, run \`ekonte plan <session id>\` with the right one.
-2. Read \`storyboard.json\` and edit only that file. Improve the words a viewer will read:
-   - \`title\`: what was achieved, in up to 60 characters.
-   - \`caption.text\` of each beat: up to 32 characters, plain words, concrete. Tell one story across the beats: what was wanted, what went wrong, what fixed it.
-   - \`data.text\` of the \`prompt\` beat: the request in one sentence, in the user's own words where possible.
-   - You may delete a beat that adds nothing. Keep the first and the last.
-3. Leave everything else alone. Do not change commands, output, code, numbers, or outcomes: the video must show what really happened. Do not add names, paths, or details that were not in the file.
+1. Run \`ekonte plan latest\`, and add any options the user gave you, such as \`--cut teaser\`, \`--commit <sha>\`, or \`--pack arcade\`. It prints the steps and the path of a \`storyboard.json\`. Check that the steps are from this session. If they are not, run \`ekonte plan <session id>\` with the right one.
+2. Read \`storyboard.json\` and edit only that file, and only to choose:
+   - Delete steps that are beside the point. Keep the first and the last. Keep a failure if you keep what fixed it.
+   - Change \`seconds\` where a step deserves more or less time. Most should stay near one second.
+   - Set \`"spotlight": true\` on the one edit that mattered most, and remove it elsewhere.
+   - Shorten the opening prompt by cutting sentences from it. Do not reword it.
+3. Leave everything else alone. Do not add captions, titles, or explanations, and do not change commands, output, code, numbers, or outcomes: the video shows what really happened, and nothing else.
 4. Run \`ekonte validate\` and fix what it reports.
 5. Run \`ekonte review\`. It lists every string that will appear on screen. Show the user the full list and ask whether it is fine to publish. Never approve it yourself.
 6. When the user has said yes, run the \`ekonte review --approve <code>\` line that the tool printed, then \`ekonte render\`, and tell the user where the video is. If the text changes after that, start again at step 4.
