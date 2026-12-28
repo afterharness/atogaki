@@ -1,0 +1,82 @@
+import { expect, test } from "vitest";
+import type { EventOf } from "@ekonte/schema";
+import { classify, heredocWrites, outputFailed, refineShell, splitCommand } from "../src/shell.js";
+
+const shell = (command: string): EventOf<"shell"> => ({
+  id: "7",
+  agent: "main",
+  t: 0,
+  kind: "shell",
+  command,
+  class: classify(command),
+});
+
+test.each([
+  ["pytest -q", "test"],
+  ["cargo test --all", "test"],
+  ["pnpm test", "test"],
+  ["cd api && FOO=1 npx vitest run 2>&1 | tail -20", "test"],
+  ["npm run test:unit", "test"],
+  ["go test ./...", "test"],
+  ["npm ci && npm test", "test"],
+  ["uv run pytest tests/", "test"],
+  ["npx tsc -b", "build"],
+  ["make", "build"],
+  ["prettier --write .", "format"],
+  ["ruff check .", "lint"],
+  ["npm install zod", "install"],
+  ['git commit -m "fix: npm test"', "git"],
+  ["node script.js", "run"],
+  ["echo 'npm test'", "other"],
+  ["cat > a.sh <<'E'\nnpm test\nE", "other"],
+])("%s is %s", (command, expected) => {
+  expect(classify(command)).toBe(expected);
+});
+
+test("operators inside quotes do not split", () => {
+  expect(splitCommand(`grep "a|b" x && echo 'c;d'`).map((s) => s.text)).toEqual([
+    `grep "a|b" x`,
+    `echo 'c;d'`,
+  ]);
+});
+
+test("failures hidden behind a pipe are found in the output", () => {
+  expect(outputFailed("test", "Tests  2 failed | 9 passed")).toBe(true);
+  expect(outputFailed("test", "Tests  0 failed | 9 passed")).toBe(false);
+  expect(outputFailed("build", "src/a.ts(1,2): error TS2322: no")).toBe(true);
+  expect(outputFailed("git", "3 failed")).toBe(false);
+});
+
+test("looking around becomes reads and searches", () => {
+  const rows = refineShell(
+    shell("cd app && sed -n '1,80p' src/a.ts src/b.ts; grep -rn 'limit' src | head"),
+    new Set(),
+  );
+  expect(rows.map((row) => [row.kind, row.id])).toEqual([
+    ["read", "7.1"],
+    ["read", "7.2"],
+    ["search", "7.3"],
+  ]);
+  expect(rows[2]).toMatchObject({ query: "limit" });
+});
+
+test.each(["sed -i '' 's/a/b/' x.ts", "cat a.ts > b.ts", "cat a.ts && npm test", "find . -delete"])(
+  "%s stays a shell event",
+  (command) => {
+    expect(refineShell(shell(command), new Set()).map((row) => row.kind)).toEqual(["shell"]);
+  },
+);
+
+test("heredoc writes become edits, and the rest of the command survives", () => {
+  const command = "cd pkg && mkdir -p src && cat > src/a.ts <<'E'\nconst a = 1;\nnpm test\nE\nnpx tsc -b";
+  expect(heredocWrites(command)).toEqual([
+    { path: "pkg/src/a.ts", append: false, lines: ["const a = 1;", "npm test"] },
+  ]);
+  const written = new Set<string>();
+  const rows = refineShell(shell(command), written);
+  expect(rows.map((row) => row.kind)).toEqual(["edit", "shell"]);
+  expect(rows[0]).toMatchObject({ op: "create", added: 2 });
+  expect(rows[1]).toMatchObject({ class: "build" });
+  expect(JSON.stringify(rows[1])).not.toContain("const a");
+  expect(refineShell(shell(command), written)[0]).toMatchObject({ op: "modify" });
+});
