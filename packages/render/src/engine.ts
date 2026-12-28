@@ -69,6 +69,8 @@ export async function render(dir: string, options: RenderOptions): Promise<strin
   const target = gif ? join(dir, "film.mp4") : output;
   await mkdir(dirname(output), { recursive: true });
   const args = ["render", "-o", target, "--fps", String(options.fps ?? (gif ? 15 : 30)), "--quality", options.quality ?? "looks"];
+  // The scene is always in motion, which the renderer's own setting spends far too much on.
+  if (options.quality === undefined && !gif) args.push("--crf", "22");
   if (options.docker) args.push("--docker");
   if (options.workers) args.push("--workers", String(options.workers));
   const result = await hyperframes(args, dir, (line) => {
