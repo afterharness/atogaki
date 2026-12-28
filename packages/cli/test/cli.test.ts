@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkPatterns, resolvePack, sampleBoards } from "@ekonte/render";
 import { main } from "../src/index.js";
-import { parseRemote, policyFor } from "../src/policy.js";
+import { parseRemote, policyFor, savedStyle } from "../src/policy.js";
 import { installReel } from "../src/reel.js";
 import { approve, isApproved, openProject, textHash } from "../src/store.js";
 
@@ -155,6 +155,18 @@ describe("animations", () => {
     const core = packs.slice(1);
     expect(() => checkPatterns(["core/*", "!core/scan"], core)).not.toThrow();
     expect(() => checkPatterns(["core/scna"], core)).toThrow('"core/scna"');
+  });
+});
+
+describe("saved style", () => {
+  it("gives only what the user set, and rejects what is not a style", async () => {
+    expect(await savedStyle()).toEqual({});
+    userConfig({ style: { pack: "arcade", animations: ["!arcade/boss"] } });
+    expect(await savedStyle()).toEqual({ pack: "arcade", animations: ["!arcade/boss"] });
+    userConfig({ style: { animations: "core/scan" } });
+    await expect(savedStyle()).rejects.toThrow('"style" is not valid');
+    userConfig({ style: { animation: [] } });
+    await expect(savedStyle()).rejects.toThrow('"style" is not valid');
   });
 });
 

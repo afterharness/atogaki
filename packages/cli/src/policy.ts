@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
+import { Storyboard } from "@ekonte/schema";
+import { z } from "zod";
 
 /** How much of a repo may be shown, from least to most strict. */
 export type Level = "public" | "abstract" | "deny";
@@ -30,7 +32,12 @@ export interface UserConfig {
   /** A floor for every repo. It can only make things stricter. */
   policy?: Level;
   blocklist?: string[];
+  /** How new storyboards look, unless flags say otherwise. */
+  style?: Style;
 }
+
+/** The parts of a storyboard that decide its look. */
+export type Style = Pick<Storyboard, "pack" | "with" | "animations" | "theme">;
 
 const exec = promisify(execFile);
 
@@ -63,6 +70,18 @@ async function readSettings<T extends { policy?: Level }>(path: string): Promise
     throw new Error(`${path}: "policy" must be public, abstract, or deny`);
   }
   return value;
+}
+
+/**
+ * The user's own default look. Parts that are missing stay as they are.
+ * @throws when a part has the wrong type.
+ */
+export async function savedStyle(): Promise<Partial<Style>> {
+  const file = join(home(), "config.json");
+  const style = (await readSettings<UserConfig>(file))?.style ?? {};
+  const result = Storyboard.pick({ pack: true, with: true, animations: true, theme: true }).partial().strict().safeParse(style);
+  if (!result.success) throw new Error(`${file}: "style" is not valid\n${z.prettifyError(result.error)}`);
+  return Object.fromEntries(Object.entries(result.data).filter(([, value]) => value !== undefined));
 }
 
 /** Splits a git remote URL into host and owner. */

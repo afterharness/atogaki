@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import { toAbstract } from "@ekonte/director";
 import { checkPack, compose, listAnimations, preview, render } from "@ekonte/render";
 import { Cut, duration, onScreenText, schedule, Size, type Step, type Storyboard } from "@ekonte/schema";
-import { policyFor } from "./policy.js";
+import { policyFor, savedStyle } from "./policy.js";
 import { installReel } from "./reel.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
 import { approve, isApproved, openProject, textHash, type Project } from "./store.js";
@@ -283,7 +283,8 @@ async function pick() {
 async function plan(target: string | undefined, values: Values): Promise<Project> {
   const ref = target || !isInteractive() ? await findSession(target ?? "latest") : await pick();
   const options = planOptions(values);
-  const { project, policy } = await planSession(ref, options, (board) => restyle(board, values));
+  const style = await savedStyle();
+  const { project, policy } = await planSession(ref, options, (board) => restyle({ ...board, ...style }, values));
   if (project.board.mode === "abstract" && !values.abstract) say(`Abstract mode: ${policy.reason}.`);
   describe(project.board);
   say(project.file);
