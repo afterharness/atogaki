@@ -2,8 +2,10 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Storyboard } from "@ekonte/schema";
 import { sampleBoards } from "@ekonte/render";
+import { main } from "../src/index.js";
 import { parseRemote, policyFor } from "../src/policy.js";
 import { installReel } from "../src/reel.js";
 import { approve, isApproved, openProject, textHash } from "../src/store.js";
@@ -112,6 +114,39 @@ describe("approval", () => {
     expect((await openProject(file)).cwd).toBe(repo);
     writeFileSync(file, JSON.stringify({ ...board, beats: [] }));
     await expect(openProject(file)).rejects.toThrow();
+  });
+});
+
+describe("render", () => {
+  /** Runs `render` without a terminal, so it lists the text and stops there. */
+  async function renderText(): Promise<{ code: number; text: string }> {
+    const board = structuredClone(sampleBoards("core")[0] as Storyboard);
+    for (const beat of board.beats) beat.caption.text = "Codename Heron";
+    const file = join(repo, "storyboard.json");
+    writeFileSync(file, JSON.stringify({ ...board, mode: "public" }));
+    let text = "";
+    const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => ((text += String(chunk)), true));
+    const log = vi.spyOn(console, "log").mockImplementation((...parts) => void (text += `${parts.join(" ")}\n`));
+    const isTTY = process.stdin.isTTY;
+    process.stdin.isTTY = false;
+    try {
+      return { code: await main(["render", file, "--out", join(root, "reel.mp4")]), text };
+    } finally {
+      process.stdin.isTTY = isTTY;
+      write.mockRestore();
+      log.mockRestore();
+    }
+  }
+
+  it("hides the text of a public storyboard again when the repo must stay abstract", async () => {
+    repoPolicy({ policy: "public" });
+    const shown = await renderText();
+    expect(shown).toMatchObject({ code: 2, text: expect.stringContaining("Codename Heron") });
+    repoPolicy({ policy: "abstract" });
+    const hidden = await renderText();
+    expect(hidden.code).toBe(2);
+    expect(hidden.text).toContain("Not approved");
+    expect(hidden.text).not.toContain("Heron");
   });
 });
 
