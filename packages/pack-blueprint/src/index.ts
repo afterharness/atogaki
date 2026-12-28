@@ -1,3 +1,18 @@
 import { definePack } from "@ekonte/stage";
+import * as marks from "./marks.js";
+import { plan } from "./plan.js";
 
-export default definePack({ id: "blueprint", name: "Blueprint", animations: [] });
+/** Blueprint: a session drafted onto the floor plan of its repo. */
+export default definePack({
+  id: "blueprint",
+  name: "Blueprint",
+  world: plan,
+  animations: [
+    marks.brief,
+    marks.measure, marks.lens,
+    marks.sweep,
+    marks.detail, marks.hatch, marks.revision,
+    marks.circuit, marks.reject,
+    marks.offSheet, marks.stamp, marks.fan, marks.signOff,
+  ],
+});

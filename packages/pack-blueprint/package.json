@@ -21,6 +21,17 @@
   },
   "ekonte": {
     "entry": "dist/index.js",
-    "theme": "theme.json"
+    "theme": "theme.json",
+    "animations": {
+      "prompt": ["brief"],
+      "read": ["measure", "lens"],
+      "search": ["sweep"],
+      "edit": ["detail", "hatch", "revision"],
+      "run": ["circuit", "reject"],
+      "web": ["off-sheet"],
+      "commit": ["stamp"],
+      "spawn": ["fan"],
+      "end": ["sign-off"]
+    }
   }
 }
