@@ -1,5 +1,4 @@
-import { defineScene, each, shortPath, text } from "@ekonte/stage";
-import { roll } from "./shared.js";
+import { defineScene, each, roll, shortPath, text } from "@ekonte/stage";
 
 const base = (path: string) => path.split("/").at(-1) ?? path;
 

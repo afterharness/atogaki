@@ -1,5 +1,4 @@
-import { defineScene, each, letters, text } from "@ekonte/stage";
-import { type } from "./shared.js";
+import { defineScene, each, letters, text, type } from "@ekonte/stage";
 
 const box = (inner: string, className = "") =>
   `<div class="ask ${className}" data-fit="36"><span class="ask-text">${inner}</span></div>`;

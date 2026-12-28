@@ -1,5 +1,5 @@
-import { defineScene, each, letters, shortPath, text } from "@ekonte/stage";
-import { codeRows, codeSize, delta, header, shake, type } from "./shared.js";
+import { codeSize, defineScene, each, letters, shake, shortPath, text, type } from "@ekonte/stage";
+import { codeRows, delta, header } from "./shared.js";
 
 /** New lines slide in under the file name. */
 export const slide = defineScene<"edit">({

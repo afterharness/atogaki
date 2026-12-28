@@ -1,5 +1,4 @@
-import { defineScene, each, text } from "@ekonte/stage";
-import { roll, type } from "./shared.js";
+import { defineScene, each, roll, text, type } from "@ekonte/stage";
 import { letters } from "@ekonte/stage";
 
 const LENS = `<svg class="lens" viewBox="0 0 100 100"><circle cx="42" cy="42" r="28"/><path d="M63 63L90 90"/></svg>`;

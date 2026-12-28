@@ -1,6 +1,5 @@
 import type { BeatOf } from "@ekonte/schema/browser";
-import { defineScene, each, text } from "@ekonte/stage";
-import { roll } from "./shared.js";
+import { defineScene, each, roll, text } from "@ekonte/stage";
 
 type Data = BeatOf<"payoff">["data"];
 

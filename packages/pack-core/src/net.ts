@@ -1,5 +1,4 @@
-import { defineScene, text } from "@ekonte/stage";
-import { shake } from "./shared.js";
+import { defineScene, shake, text } from "@ekonte/stage";
 
 const good = (status: number | null) => status === null || status < 400;
 

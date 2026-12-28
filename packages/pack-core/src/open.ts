@@ -1,5 +1,4 @@
-import { defineScene, each, text } from "@ekonte/stage";
-import { shake } from "./shared.js";
+import { defineScene, each, shake, text } from "@ekonte/stage";
 
 /** The hook word lands like a rubber stamp. Already readable on frame one. */
 export const stamp = defineScene<"open">({

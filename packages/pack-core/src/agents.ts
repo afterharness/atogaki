@@ -1,5 +1,4 @@
-import { defineScene, each, text } from "@ekonte/stage";
-import { roll } from "./shared.js";
+import { defineScene, each, roll, text } from "@ekonte/stage";
 
 /** Name tags drop in, one per agent. */
 export const tags = defineScene<"agents">({

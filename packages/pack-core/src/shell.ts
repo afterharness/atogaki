@@ -1,5 +1,4 @@
-import { defineScene, each, letters, text } from "@ekonte/stage";
-import { shake, type } from "./shared.js";
+import { defineScene, each, letters, shake, text, type } from "@ekonte/stage";
 
 const command = (value: string) => `<div class="cmd"><b>$</b> ${letters(value)}</div>`;
 const output = (lines: string[]) => `<div class="out">${each(lines, (line) => `<div class="o">${text(line)}</div>`)}</div>`;
