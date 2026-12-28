@@ -307,7 +307,7 @@
               "maximum": 1
             },
             "follow": {
-              "description": "text: the typing of the prompt, command, query, or code. paths: each file visited. also: other files that change. output: each line. agents: each one that starts. files: every file so far",
+              "description": "text: the typing of the prompt, command, query, or code. paths: each file visited. also: other files that change. output: each line. agents: each one that starts. files: every file so far. pace: an even beat, for as long as the cue lasts",
               "type": "string",
               "enum": [
                 "text",
@@ -315,8 +315,16 @@
                 "also",
                 "output",
                 "agents",
-                "files"
+                "files",
+                "pace"
               ]
+            },
+            "pace": {
+              "default": 0.8,
+              "description": "Seconds between two beats of `follow: pace`, stretched a little to come out even",
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
             },
             "into": {
               "default": 0,

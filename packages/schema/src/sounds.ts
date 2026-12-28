@@ -51,9 +51,10 @@ export const Cue = z.strictObject({
   from: share.default(0),
   to: share.default(1),
   follow: z
-    .enum(["text", "paths", "also", "output", "agents", "files"])
+    .enum(["text", "paths", "also", "output", "agents", "files", "pace"])
     .optional()
-    .describe("text: the typing of the prompt, command, query, or code. paths: each file visited. also: other files that change. output: each line. agents: each one that starts. files: every file so far"),
+    .describe("text: the typing of the prompt, command, query, or code. paths: each file visited. also: other files that change. output: each line. agents: each one that starts. files: every file so far. pace: an even beat, for as long as the cue lasts"),
+  pace: z.number().min(0.1).max(10).default(0.8).describe("Seconds between two beats of `follow: pace`, stretched a little to come out even"),
   into: share.default(0).describe("How far into each path, agent, or whatever it follows the voice starts"),
   stretch: z.boolean().default(false).describe("Hold the voice from `from` to `to`, or for as long as each path takes"),
   every: z.number().min(0.02).max(2).default(0.06).describe("Least seconds between two hits of this cue"),

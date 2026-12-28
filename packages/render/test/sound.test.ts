@@ -31,6 +31,11 @@ describe("cues", () => {
   });
 });
 
+test("a cue with a pace of its own keeps an even beat", () => {
+  const list = hits(sampleBoards("core").tiny, sounds({ prompt: [{ voice: "a", follow: "pace", pace: 0.6 }] }));
+  expect(list.map((hit) => Number(hit.at.toFixed(3)))).toEqual([0, 0.667, 1.333]);
+});
+
 test("a cue can start partway into each file", () => {
   const at = (into: number) => hits(full, sounds({ read: [{ voice: "a", follow: "paths", stretch: true, into }] }))[0];
   expect((at(0.5)?.at ?? 0) - (at(0)?.at ?? 0)).toBeCloseTo(1.4 / 6 / 2);

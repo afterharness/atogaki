@@ -52,7 +52,7 @@ function textBeats(step: Step): Beat[] {
 const evenly = (count: number): Beat[] => Array.from({ length: count }, (_, index) => ({ k: index / count, kind: "key", span: 1 / count }));
 
 /** What a cue follows. Without anything to follow, it plays once. */
-function beats(cue: Cue, step: Step, known: number): Beat[] {
+function beats(cue: Cue, step: Step, known: number, length: number): Beat[] {
   switch (cue.follow) {
     case undefined:
       return [{ k: 0, kind: "key", span: 1 }];
@@ -71,6 +71,8 @@ function beats(cue: Cue, step: Step, known: number): Beat[] {
       return evenly(step.action === "spawn" ? step.data.agents.length : 0);
     case "files":
       return evenly(known);
+    case "pace":
+      return evenly(Math.max(1, Math.floor(length / cue.pace + 0.001)));
   }
 }
 
@@ -111,7 +113,7 @@ export function hits(board: Storyboard, sounds: Sounds): Hit[] {
       const found: Hit[] = [];
       let free = -1;
       let last: string | undefined;
-      for (const { k, kind, span } of beats(cue, step, known.size)) {
+      for (const { k, kind, span } of beats(cue, step, known.size, length)) {
         const at = from + length * clamp(k + span * cue.into);
         const special = kind === "key" ? undefined : cue[kind];
         // The end of a line is always heard; the keys around it make room.
