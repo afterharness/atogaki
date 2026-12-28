@@ -1,0 +1,303 @@
+{
+  "v": 2,
+  "title": "Install a reel command into each harness",
+  "source": {
+    "harness": "claude-code",
+    "session": "72d82af5-bda9-4e27-b237-b4c5265c502e",
+    "commit": "eca9b77"
+  },
+  "mode": "public",
+  "score": 28,
+  "tier": "build",
+  "cut": "standard",
+  "seed": 63814,
+  "pack": "arcade",
+  "repo": [
+    {
+      "path": "packages/pack-arcade/src/scenes.ts",
+      "lines": 369
+    },
+    {
+      "path": "packages/pack-blueprint/src/scenes.ts",
+      "lines": 358
+    },
+    {
+      "path": "packages/adapters/src/opencode/index.ts",
+      "lines": 302
+    },
+    {
+      "path": "packages/cli/src/index.ts",
+      "lines": 290
+    },
+    {
+      "path": "packages/adapters/src/claude-code/index.ts",
+      "lines": 270
+    },
+    {
+      "path": "packages/director/src/direct.ts",
+      "lines": 264
+    },
+    {
+      "path": "packages/adapters/src/codex/index.ts",
+      "lines": 256
+    },
+    {
+      "path": "packages/adapters/src/shell.ts",
+      "lines": 229
+    },
+    {
+      "path": "packages/director/src/candidates.ts",
+      "lines": 229
+    },
+    {
+      "path": "packages/stage/src/play.ts",
+      "lines": 187
+    },
+    {
+      "path": "packages/schema/src/event.ts",
+      "lines": 164
+    },
+    {
+      "path": "packages/schema/src/storyboard.ts",
+      "lines": 161
+    },
+    {
+      "path": "packages/adapters/src/pi/index.ts",
+      "lines": 157
+    },
+    {
+      "path": "packages/adapters/src/util.ts",
+      "lines": 152
+    },
+    {
+      "path": "packages/render/src/engine.ts",
+      "lines": 147
+    },
+    {
+      "path": "packages/pack-core/src/edit.ts",
+      "lines": 143
+    },
+    {
+      "path": "packages/cli/src/policy.ts",
+      "lines": 139
+    },
+    {
+      "path": "packages/pack-core/src/shell.ts",
+      "lines": 137
+    },
+    {
+      "path": "packages/adapters/src/redact.ts",
+      "lines": 132
+    },
+    {
+      "path": "packages/director/src/captions.ts",
+      "lines": 132
+    },
+    {
+      "path": "packages/director/test/direct.test.ts",
+      "lines": 132
+    },
+    {
+      "path": "packages/pack-core/src/read.ts",
+      "lines": 124
+    },
+    {
+      "path": "packages/director/src/text.ts",
+      "lines": 122
+    },
+    {
+      "path": "packages/cli/test/cli.test.ts",
+      "lines": 115
+    },
+    {
+      "path": "packages/pack-core/src/search.ts",
+      "lines": 109
+    },
+    {
+      "path": "packages/adapters/src/capture.ts",
+      "lines": 105
+    },
+    {
+      "path": "packages/pack-core/src/prompt.ts",
+      "lines": 104
+    },
+    {
+      "path": "packages/pack-core/src/payoff.ts",
+      "lines": 102
+    },
+    {
+      "path": "packages/stage/src/theme.ts",
+      "lines": 100
+    },
+    {
+      "path": "packages/stage/src/scene.ts",
+      "lines": 99
+    },
+    {
+      "path": "packages/render/src/check-pack.ts",
+      "lines": 95
+    },
+    {
+      "path": "packages/adapters/test/redact.test.ts",
+      "lines": 93
+    },
+    {
+      "path": "packages/render/src/compose.ts",
+      "lines": 91
+    },
+    {
+      "path": "packages/cli/src/store.ts",
+      "lines": 91
+    },
+    {
+      "path": "packages/pack-core/src/agents.ts",
+      "lines": 88
+    },
+    {
+      "path": "packages/render/src/pack.ts",
+      "lines": 87
+    },
+    {
+      "path": "packages/director/src/abstract.ts",
+      "lines": 86
+    },
+    {
+      "path": "packages/director/test/score.test.ts",
+      "lines": 85
+    },
+    {
+      "path": "packages/director/src/score.ts",
+      "lines": 84
+    },
+    {
+      "path": "packages/adapters/test/shell.test.ts",
+      "lines": 81
+    },
+    {
+      "path": "packages/stage/test/select.test.ts",
+      "lines": 81
+    },
+    {
+      "path": "packages/director/test/helpers.ts",
+      "lines": 74
+    },
+    {
+      "path": "packages/pack-core/src/net.ts",
+      "lines": 72
+    },
+    {
+      "path": "packages/render/src/samples.ts",
+      "lines": 72
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "action": "prompt",
+      "agent": "main",
+      "seconds": 2,
+      "data": {
+        "text": "feat: install a reel command into each harness",
+        "commit": "eca9b77"
+      }
+    },
+    {
+      "id": "s2",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.89,
+      "data": {
+        "path": "packages/cli/src/reel.ts",
+        "added": 72,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const config = () => process.env.XDG_CONFIG_HOME ??…"
+          },
+          {
+            "op": "+",
+            "text": "const HARNESSES: Record<string, { name: string; fil…"
+          },
+          {
+            "op": "+",
+            "text": "  \"claude-code\": {"
+          },
+          {
+            "op": "+",
+            "text": "    name: \"Claude Code\","
+          },
+          {
+            "op": "+",
+            "text": "    file: () => join(process.env.CLAUDE_CONFIG_DIR …"
+          },
+          {
+            "op": "+",
+            "text": "    call: \"/reel\","
+          },
+          {
+            "op": "+",
+            "text": "  },"
+          },
+          {
+            "op": "+",
+            "text": "  codex: { name: \"Codex\", file: () => join(homedir(…"
+          }
+        ]
+      },
+      "from": [
+        "toolu_011uTENKi3nTEgDR4JtCbmpn.w1"
+      ]
+    },
+    {
+      "id": "s3",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.85,
+      "data": {
+        "command": "vitest run",
+        "class": "test",
+        "ok": false,
+        "exit": null,
+        "output": [
+          "AssertionError: expected false to be true // Object…",
+          "Tests  1 failed | 131 passed (132)"
+        ]
+      },
+      "from": [
+        "toolu_011uTENKi3nTEgDR4JtCbmpn"
+      ]
+    },
+    {
+      "id": "s4",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.85,
+      "data": {
+        "command": "vitest run",
+        "class": "test",
+        "ok": true,
+        "exit": 0,
+        "output": [
+          "Tests  132 passed (132)"
+        ]
+      },
+      "from": [
+        "toolu_01QV4XhSLnzEicw6iVrBdVbs"
+      ]
+    },
+    {
+      "id": "s5",
+      "action": "end",
+      "agent": "main",
+      "seconds": 2.6,
+      "data": {
+        "ok": true,
+        "files": 1,
+        "added": 72,
+        "removed": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,566 @@
+{
+  "v": 2,
+  "title": "Rebuild the arcade pack as one side scrolling level",
+  "source": {
+    "harness": "claude-code",
+    "session": "72d82af5-bda9-4e27-b237-b4c5265c502e",
+    "commit": "0c6b3b8"
+  },
+  "mode": "public",
+  "score": 36,
+  "tier": "build",
+  "cut": "standard",
+  "seed": 87147,
+  "pack": "arcade",
+  "repo": [
+    {
+      "path": "packages/pack-core/src/signal.ts",
+      "lines": 375
+    },
+    {
+      "path": "packages/pack-arcade/src/scenes.ts",
+      "lines": 369
+    },
+    {
+      "path": "packages/stage/src/film.ts",
+      "lines": 359
+    },
+    {
+      "path": "packages/pack-blueprint/src/scenes.ts",
+      "lines": 358
+    },
+    {
+      "path": "packages/adapters/src/opencode/index.ts",
+      "lines": 302
+    },
+    {
+      "path": "packages/cli/src/index.ts",
+      "lines": 290
+    },
+    {
+      "path": "packages/adapters/src/claude-code/index.ts",
+      "lines": 270
+    },
+    {
+      "path": "packages/adapters/src/codex/index.ts",
+      "lines": 256
+    },
+    {
+      "path": "packages/pack-core/src/city.ts",
+      "lines": 252
+    },
+    {
+      "path": "packages/stage/src/draw.ts",
+      "lines": 236
+    },
+    {
+      "path": "packages/adapters/src/shell.ts",
+      "lines": 229
+    },
+    {
+      "path": "packages/director/src/candidates.ts",
+      "lines": 229
+    },
+    {
+      "path": "packages/director/src/moments.ts",
+      "lines": 205
+    },
+    {
+      "path": "packages/director/src/direct.ts",
+      "lines": 190
+    },
+    {
+      "path": "packages/stage/src/scene.ts",
+      "lines": 189
+    },
+    {
+      "path": "packages/pack-core/src/change.ts",
+      "lines": 185
+    },
+    {
+      "path": "packages/pack-core/src/look.ts",
+      "lines": 178
+    },
+    {
+      "path": "packages/schema/src/event.ts",
+      "lines": 164
+    },
+    {
+      "path": "packages/schema/src/storyboard.ts",
+      "lines": 163
+    },
+    {
+      "path": "packages/adapters/src/pi/index.ts",
+      "lines": 157
+    },
+    {
+      "path": "packages/render/src/samples.ts",
+      "lines": 155
+    },
+    {
+      "path": "packages/adapters/src/util.ts",
+      "lines": 152
+    },
+    {
+      "path": "packages/director/test/direct.test.ts.new",
+      "lines": 150
+    },
+    {
+      "path": "packages/render/src/engine.ts",
+      "lines": 147
+    },
+    {
+      "path": "packages/pack-core/src/edit.ts",
+      "lines": 143
+    },
+    {
+      "path": "packages/stage/src/play.ts",
+      "lines": 139
+    },
+    {
+      "path": "packages/cli/src/policy.ts",
+      "lines": 139
+    },
+    {
+      "path": "packages/pack-core/src/shell.ts",
+      "lines": 137
+    },
+    {
+      "path": "packages/adapters/src/redact.ts",
+      "lines": 132
+    },
+    {
+      "path": "packages/director/src/captions.ts",
+      "lines": 132
+    },
+    {
+      "path": "packages/director/test/direct.test.ts",
+      "lines": 132
+    },
+    {
+      "path": "packages/pack-core/src/read.ts",
+      "lines": 124
+    },
+    {
+      "path": "packages/director/src/text.ts",
+      "lines": 122
+    },
+    {
+      "path": "packages/cli/test/cli.test.ts",
+      "lines": 115
+    },
+    {
+      "path": "packages/pack-core/src/search.ts",
+      "lines": 109
+    },
+    {
+      "path": "docs/packs.md",
+      "lines": 108
+    },
+    {
+      "path": "packages/adapters/src/capture.ts",
+      "lines": 105
+    },
+    {
+      "path": "packages/pack-core/src/prompt.ts",
+      "lines": 104
+    },
+    {
+      "path": "packages/pack-core/src/payoff.ts",
+      "lines": 102
+    },
+    {
+      "path": "packages/director/src/abstract.ts",
+      "lines": 95
+    },
+    {
+      "path": "packages/render/src/check-pack.ts",
+      "lines": 95
+    },
+    {
+      "path": "README.md",
+      "lines": 95
+    },
+    {
+      "path": "packages/adapters/test/redact.test.ts",
+      "lines": 93
+    },
+    {
+      "path": "packages/render/src/compose.ts",
+      "lines": 91
+    },
+    {
+      "path": "packages/pack-blueprint/src/index.ts",
+      "lines": 17
+    },
+    {
+      "path": "packages/pack-arcade/src/index.ts",
+      "lines": 16
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "action": "prompt",
+      "agent": "main",
+      "seconds": 2,
+      "data": {
+        "text": "feat: rebuild the arcade pack as one side scrolling level",
+        "commit": "0c6b3b8"
+      }
+    },
+    {
+      "id": "s2",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.97,
+      "data": {
+        "path": "packages/pack-arcade/src/level.ts",
+        "added": 179,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const rows = (lines: number) => (lines <= 0 ? 0 : c…"
+          },
+          {
+            "op": "+",
+            "text": "const height = (lines: number) => rows(lines) * BRI…"
+          },
+          {
+            "op": "+",
+            "text": "const across = (count: number, wide: boolean) => (w…"
+          },
+          {
+            "op": "+",
+            "text": "const GAP = 12;"
+          },
+          {
+            "op": "+",
+            "text": "const STORY = 500;"
+          },
+          {
+            "op": "+",
+            "text": "function layout(files: FileInfo[], wide: boolean): …"
+          },
+          {
+            "op": "+",
+            "text": "  const places: Box[] = [];"
+          },
+          {
+            "op": "+",
+            "text": "  const line = [...files].sort((a, b) => a.group - …"
+          }
+        ]
+      },
+      "from": [
+        "toolu_011U4mFvnPN3tv9VgEJL6PVU.w1"
+      ]
+    },
+    {
+      "id": "s3",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 1.03,
+      "data": {
+        "path": "packages/pack-arcade/src/moves.ts",
+        "added": 367,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const snap = (value: number, grid = 6) => Math.roun…"
+          },
+          {
+            "op": "+",
+            "text": "function sign(g: Brush, scene: Scene, text: string,…"
+          },
+          {
+            "op": "+",
+            "text": "  const font = scene.theme.fonts.display;"
+          },
+          {
+            "op": "+",
+            "text": "  write(g, scene, text, x + size / 10, y + size / 1…"
+          },
+          {
+            "op": "+",
+            "text": "  write(g, scene, text, x, y, { size, color, align,…"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "function burst(g: Brush, rng: Shot[\"rng\"], x: numbe…"
+          },
+          {
+            "op": "+",
+            "text": "  for (let index = 0; index < count; index++) {"
+          }
+        ]
+      },
+      "from": [
+        "toolu_011U4mFvnPN3tv9VgEJL6PVU.w2"
+      ]
+    },
+    {
+      "id": "s4",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.76,
+      "data": {
+        "path": "packages/pack-arcade/src/index.ts",
+        "added": 18,
+        "removed": 0,
+        "lines": [
+          {
+            "op": "+",
+            "text": "export default definePack({"
+          },
+          {
+            "op": "+",
+            "text": "  id: \"arcade\","
+          },
+          {
+            "op": "+",
+            "text": "  name: \"Arcade\","
+          },
+          {
+            "op": "+",
+            "text": "  world: level,"
+          },
+          {
+            "op": "+",
+            "text": "  animations: ["
+          },
+          {
+            "op": "+",
+            "text": "    moves.quest,"
+          },
+          {
+            "op": "+",
+            "text": "    moves.coin, moves.chest,"
+          },
+          {
+            "op": "+",
+            "text": "    moves.scout,"
+          }
+        ]
+      },
+      "from": [
+        "toolu_011U4mFvnPN3tv9VgEJL6PVU.w3"
+      ]
+    },
+    {
+      "id": "s5",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.97,
+      "data": {
+        "path": "packages/pack-blueprint/src/plan.ts",
+        "added": 186,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const weight = (file: FileInfo) => 4 + Math.sqrt(Ma…"
+          },
+          {
+            "op": "+",
+            "text": "function divide<T>(items: { item: T; weight: number…"
+          },
+          {
+            "op": "+",
+            "text": "  if (items.length <= 1) return items.map(({ item }…"
+          },
+          {
+            "op": "+",
+            "text": "  const total = items.reduce((sum, item) => sum + i…"
+          },
+          {
+            "op": "+",
+            "text": "  let [at, sum] = [0, 0];"
+          },
+          {
+            "op": "+",
+            "text": "  do sum += (items[at++] as { weight: number }).wei…"
+          },
+          {
+            "op": "+",
+            "text": "  while (at < items.length - 1 && sum + (items[at] …"
+          },
+          {
+            "op": "+",
+            "text": "  const share = sum / total;"
+          }
+        ]
+      },
+      "from": [
+        "toolu_01S4j1RWY8H72DgVwuQ26Hxx.w1"
+      ]
+    },
+    {
+      "id": "s6",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 1.05,
+      "data": {
+        "path": "packages/pack-blueprint/src/marks.ts",
+        "added": 463,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "function pen(g: Brush, length: number, p: number, w…"
+          },
+          {
+            "op": "+",
+            "text": "  if (p <= 0) return;"
+          },
+          {
+            "op": "+",
+            "text": "  g.setLineDash([length * clamp(p), length * 2]);"
+          },
+          {
+            "op": "+",
+            "text": "  g.lineWidth = width;"
+          },
+          {
+            "op": "+",
+            "text": "  g.lineCap = \"round\";"
+          },
+          {
+            "op": "+",
+            "text": "  g.lineJoin = \"round\";"
+          },
+          {
+            "op": "+",
+            "text": "  g.strokeStyle = color;"
+          },
+          {
+            "op": "+",
+            "text": "  g.stroke();"
+          }
+        ]
+      },
+      "from": [
+        "toolu_01S4j1RWY8H72DgVwuQ26Hxx.w2"
+      ]
+    },
+    {
+      "id": "s7",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.76,
+      "data": {
+        "path": "packages/pack-blueprint/src/index.ts",
+        "added": 18,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "export default definePack({"
+          },
+          {
+            "op": "+",
+            "text": "  id: \"blueprint\","
+          },
+          {
+            "op": "+",
+            "text": "  name: \"Blueprint\","
+          },
+          {
+            "op": "+",
+            "text": "  world: plan,"
+          },
+          {
+            "op": "+",
+            "text": "  animations: ["
+          },
+          {
+            "op": "+",
+            "text": "    marks.brief,"
+          },
+          {
+            "op": "+",
+            "text": "    marks.measure, marks.lens,"
+          },
+          {
+            "op": "+",
+            "text": "    marks.sweep,"
+          }
+        ]
+      },
+      "from": [
+        "toolu_01S4j1RWY8H72DgVwuQ26Hxx.w3"
+      ]
+    },
+    {
+      "id": "s8",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.85,
+      "data": {
+        "command": "tsc -b",
+        "class": "build",
+        "ok": true,
+        "exit": 0,
+        "output": []
+      },
+      "from": [
+        "toolu_01S4j1RWY8H72DgVwuQ26Hxx"
+      ]
+    },
+    {
+      "id": "s9",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.85,
+      "data": {
+        "command": "vitest run",
+        "class": "test",
+        "ok": false,
+        "exit": null,
+        "output": []
+      },
+      "from": [
+        "toolu_017iWok6uuq6xppUSqqvUC6h"
+      ]
+    },
+    {
+      "id": "s10",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.85,
+      "data": {
+        "command": "tsc -b",
+        "class": "build",
+        "ok": false,
+        "exit": null,
+        "output": []
+      },
+      "from": [
+        "toolu_01Y6vYyUDf6TpTwsL3E8xd2b"
+      ]
+    },
+    {
+      "id": "s11",
+      "action": "end",
+      "agent": "main",
+      "seconds": 2.6,
+      "data": {
+        "ok": true,
+        "files": 6,
+        "added": 1231,
+        "removed": 0
+      }
+    }
+  ]
+}

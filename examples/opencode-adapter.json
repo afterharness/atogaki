@@ -1,0 +1,439 @@
+{
+  "v": 2,
+  "title": "Add opencode adapter",
+  "source": {
+    "harness": "claude-code",
+    "session": "72d82af5-bda9-4e27-b237-b4c5265c502e",
+    "commit": "aef5301"
+  },
+  "mode": "public",
+  "score": 40,
+  "tier": "build",
+  "cut": "standard",
+  "seed": 3851,
+  "pack": "core",
+  "repo": [
+    {
+      "path": "packages/cli/src/index.ts",
+      "lines": 290
+    },
+    {
+      "path": "packages/adapters/src/claude-code/index.ts",
+      "lines": 270
+    },
+    {
+      "path": "packages/director/src/direct.ts",
+      "lines": 264
+    },
+    {
+      "path": "packages/adapters/src/codex/index.ts",
+      "lines": 256
+    },
+    {
+      "path": "packages/adapters/src/shell.ts",
+      "lines": 229
+    },
+    {
+      "path": "packages/director/src/candidates.ts",
+      "lines": 229
+    },
+    {
+      "path": "packages/stage/src/play.ts",
+      "lines": 187
+    },
+    {
+      "path": "packages/schema/src/event.ts",
+      "lines": 164
+    },
+    {
+      "path": "packages/schema/src/storyboard.ts",
+      "lines": 161
+    },
+    {
+      "path": "packages/adapters/src/util.ts",
+      "lines": 152
+    },
+    {
+      "path": "packages/render/src/engine.ts",
+      "lines": 147
+    },
+    {
+      "path": "packages/pack-core/src/edit.ts",
+      "lines": 143
+    },
+    {
+      "path": "packages/cli/src/policy.ts",
+      "lines": 139
+    },
+    {
+      "path": "packages/pack-core/src/shell.ts",
+      "lines": 137
+    },
+    {
+      "path": "packages/adapters/src/redact.ts",
+      "lines": 132
+    },
+    {
+      "path": "packages/director/src/captions.ts",
+      "lines": 132
+    },
+    {
+      "path": "packages/director/test/direct.test.ts",
+      "lines": 132
+    },
+    {
+      "path": "packages/pack-core/src/read.ts",
+      "lines": 124
+    },
+    {
+      "path": "packages/director/src/text.ts",
+      "lines": 122
+    },
+    {
+      "path": "packages/cli/test/cli.test.ts",
+      "lines": 115
+    },
+    {
+      "path": "packages/pack-core/src/search.ts",
+      "lines": 109
+    },
+    {
+      "path": "packages/adapters/src/capture.ts",
+      "lines": 105
+    },
+    {
+      "path": "packages/pack-core/src/prompt.ts",
+      "lines": 104
+    },
+    {
+      "path": "packages/pack-core/src/payoff.ts",
+      "lines": 102
+    },
+    {
+      "path": "packages/stage/src/theme.ts",
+      "lines": 100
+    },
+    {
+      "path": "packages/stage/src/scene.ts",
+      "lines": 99
+    },
+    {
+      "path": "packages/adapters/test/redact.test.ts",
+      "lines": 93
+    },
+    {
+      "path": "packages/render/src/compose.ts",
+      "lines": 91
+    },
+    {
+      "path": "packages/cli/src/store.ts",
+      "lines": 91
+    },
+    {
+      "path": "packages/pack-core/src/agents.ts",
+      "lines": 88
+    },
+    {
+      "path": "packages/render/src/pack.ts",
+      "lines": 87
+    },
+    {
+      "path": "packages/director/src/abstract.ts",
+      "lines": 86
+    },
+    {
+      "path": "packages/director/test/score.test.ts",
+      "lines": 85
+    },
+    {
+      "path": "packages/director/src/score.ts",
+      "lines": 84
+    },
+    {
+      "path": "packages/adapters/test/shell.test.ts",
+      "lines": 81
+    },
+    {
+      "path": "packages/stage/test/select.test.ts",
+      "lines": 81
+    },
+    {
+      "path": "packages/director/test/helpers.ts",
+      "lines": 74
+    },
+    {
+      "path": "packages/pack-core/src/net.ts",
+      "lines": 72
+    },
+    {
+      "path": "packages/render/src/samples.ts",
+      "lines": 72
+    },
+    {
+      "path": "packages/cli/src/sessions.ts",
+      "lines": 72
+    },
+    {
+      "path": "proof/index.html",
+      "lines": 70
+    },
+    {
+      "path": "packages/stage/src/frame.ts",
+      "lines": 66
+    },
+    {
+      "path": "packages/stage/src/select.ts",
+      "lines": 64
+    },
+    {
+      "path": "packages/pack-core/src/shared.ts",
+      "lines": 64
+    },
+    {
+      "path": "packages/adapters/src/index.ts",
+      "lines": 3
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "action": "prompt",
+      "agent": "main",
+      "seconds": 2,
+      "data": {
+        "text": "feat: add opencode adapter",
+        "commit": "aef5301"
+      }
+    },
+    {
+      "id": "s2",
+      "action": "read",
+      "agent": "main",
+      "seconds": 0.5,
+      "data": {
+        "paths": [
+          "packages/adapters/test/adapters.test.ts"
+        ],
+        "total": 1
+      },
+      "from": [
+        "toolu_01C8U7cpQ2z5iSyjB9fGSgdK.1"
+      ]
+    },
+    {
+      "id": "s3",
+      "action": "search",
+      "agent": "main",
+      "seconds": 0.8,
+      "data": {
+        "query": "packages/adapters/test/fixtures",
+        "hits": null,
+        "paths": []
+      },
+      "from": [
+        "toolu_01C8U7cpQ2z5iSyjB9fGSgdK.2"
+      ]
+    },
+    {
+      "id": "s4",
+      "action": "read",
+      "agent": "main",
+      "seconds": 0.65,
+      "data": {
+        "paths": [
+          "packages/adapters/src/index.ts",
+          "packages/schema/src/event.ts"
+        ],
+        "total": 2
+      },
+      "from": [
+        "toolu_01C8U7cpQ2z5iSyjB9fGSgdK.3",
+        "toolu_01C8U7cpQ2z5iSyjB9fGSgdK.4"
+      ]
+    },
+    {
+      "id": "s5",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.5,
+      "data": {
+        "command": "node -e \"require('node:sqlite')\"",
+        "class": "run",
+        "ok": true,
+        "exit": 0,
+        "output": []
+      },
+      "from": [
+        "toolu_01X9eTFh5K1G2qgyB9FrGATo"
+      ]
+    },
+    {
+      "id": "s6",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.6,
+      "data": {
+        "path": "packages/adapters/src/index.ts",
+        "added": 2,
+        "removed": 0,
+        "lines": [
+          {
+            "op": "+",
+            "text": "export { opencode } from \"./opencode/index.js\";"
+          },
+          {
+            "op": "+",
+            "text": "export { pi } from \"./pi/index.js\";"
+          }
+        ]
+      },
+      "from": [
+        "toolu_01WGDKW5nXmG8Hd5TxvAmPLU.w1"
+      ]
+    },
+    {
+      "id": "s7",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 1.01,
+      "data": {
+        "path": "packages/adapters/src/opencode/index.ts",
+        "added": 302,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const database = () =>"
+          },
+          {
+            "op": "+",
+            "text": "  join(process.env.XDG_DATA_HOME ?? join(homedir(),…"
+          },
+          {
+            "op": "+",
+            "text": "function withDatabase<T>(path: string, use: (db: Da…"
+          },
+          {
+            "op": "+",
+            "text": "  const { DatabaseSync } = createRequire(import.met…"
+          },
+          {
+            "op": "+",
+            "text": "  const db = new DatabaseSync(path, { readOnly: tru…"
+          },
+          {
+            "op": "+",
+            "text": "  try {"
+          },
+          {
+            "op": "+",
+            "text": "    return use(db);"
+          },
+          {
+            "op": "+",
+            "text": "  } finally {"
+          }
+        ]
+      },
+      "from": [
+        "toolu_01WGDKW5nXmG8Hd5TxvAmPLU.w2"
+      ]
+    },
+    {
+      "id": "s8",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.96,
+      "data": {
+        "path": "packages/adapters/src/pi/index.ts",
+        "added": 157,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const sessions = () => join(process.env.PI_CODING_A…"
+          },
+          {
+            "op": "+",
+            "text": "const textOf = (content: unknown): string =>"
+          },
+          {
+            "op": "+",
+            "text": "  typeof content === \"string\""
+          },
+          {
+            "op": "+",
+            "text": "    ? content"
+          },
+          {
+            "op": "+",
+            "text": "    : Array.isArray(content)"
+          },
+          {
+            "op": "+",
+            "text": "      ? content.flatMap((part: Json) => (part?.type…"
+          },
+          {
+            "op": "+",
+            "text": "      : \"\";"
+          },
+          {
+            "op": "+",
+            "text": "function activeBranch(entries: Json[]): Json[] {"
+          }
+        ]
+      },
+      "from": [
+        "toolu_01WGDKW5nXmG8Hd5TxvAmPLU.w3"
+      ]
+    },
+    {
+      "id": "s9",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.85,
+      "data": {
+        "command": "vitest run",
+        "class": "test",
+        "ok": false,
+        "exit": null,
+        "output": []
+      },
+      "from": [
+        "toolu_01WGDKW5nXmG8Hd5TxvAmPLU"
+      ]
+    },
+    {
+      "id": "s10",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.85,
+      "data": {
+        "command": "vitest run",
+        "class": "test",
+        "ok": true,
+        "exit": 0,
+        "output": [
+          "Tests  131 passed (131)"
+        ]
+      },
+      "from": [
+        "toolu_01TX2BBYPGYUBkJABngqp7Md"
+      ]
+    },
+    {
+      "id": "s11",
+      "action": "end",
+      "agent": "main",
+      "seconds": 2.6,
+      "data": {
+        "ok": true,
+        "files": 3,
+        "added": 461,
+        "removed": 0
+      }
+    }
+  ]
+}

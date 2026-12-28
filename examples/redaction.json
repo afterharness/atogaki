@@ -1,0 +1,207 @@
+{
+  "v": 2,
+  "title": "Redact secrets and private names on ingest",
+  "source": {
+    "harness": "claude-code",
+    "session": "72d82af5-bda9-4e27-b237-b4c5265c502e",
+    "commit": "dc41e51"
+  },
+  "mode": "public",
+  "score": 21,
+  "tier": "spark",
+  "cut": "standard",
+  "seed": 68773,
+  "pack": "blueprint",
+  "repo": [
+    {
+      "path": "packages/adapters/src/shell.ts",
+      "lines": 229
+    },
+    {
+      "path": "packages/schema/src/event.ts",
+      "lines": 164
+    },
+    {
+      "path": "packages/schema/src/storyboard.ts",
+      "lines": 161
+    },
+    {
+      "path": "packages/adapters/test/shell.test.ts",
+      "lines": 81
+    },
+    {
+      "path": "proof/index.html",
+      "lines": 70
+    },
+    {
+      "path": "proof/render.mjs",
+      "lines": 38
+    },
+    {
+      "path": "packages/schema/test/schema.test.ts",
+      "lines": 35
+    },
+    {
+      "path": "vitest.config.ts",
+      "lines": 18
+    },
+    {
+      "path": "tsconfig.base.json",
+      "lines": 16
+    },
+    {
+      "path": "packages/schema/src/json-schema.ts",
+      "lines": 15
+    },
+    {
+      "path": "package.json",
+      "lines": 12
+    },
+    {
+      "path": "tsconfig.json",
+      "lines": 12
+    },
+    {
+      "path": ".gitignore",
+      "lines": 5
+    },
+    {
+      "path": "packages/schema/src/index.ts",
+      "lines": 3
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "action": "prompt",
+      "agent": "main",
+      "seconds": 2,
+      "data": {
+        "text": "feat: redact secrets and private names on ingest",
+        "commit": "dc41e51"
+      }
+    },
+    {
+      "id": "s2",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.94,
+      "data": {
+        "path": "packages/adapters/src/redact.ts",
+        "added": 132,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const perLine = (label: string) => (match: string) …"
+          },
+          {
+            "op": "+",
+            "text": "const PATTERNS: [RegExp, string | ((match: string, …"
+          },
+          {
+            "op": "+",
+            "text": "  [/-----BEGIN [A-Z0-9 ]*(?:PRIVATE KEY|CERTIFICATE…"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b[a-z][a-z0-9+.-]*:\\/\\/[^\\s/:@\"'`]*:[^\\s@\"'`]+…"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b(?:postgres(?:ql)?|mysql|mongodb(?:\\+srv)?|re…"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\beyJ[\\w-]{8,}\\.[\\w-]{8,}\\.[\\w-]*/g, \"[token]\"],"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\b(?:AKIA|ASIA|AROA|AIDA)[A-Z0-9]{16}\\b/g, \"[ke…"
+          },
+          {
+            "op": "+",
+            "text": "  [/\\bAIza[\\w-]{30,}/g, \"[key]\"],"
+          }
+        ]
+      },
+      "from": [
+        "toolu_014w6VXwpm9bnNzKxPdooDhU.w1"
+      ]
+    },
+    {
+      "id": "s3",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.91,
+      "data": {
+        "path": "packages/adapters/test/redact.test.ts",
+        "added": 93,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const clean = redactor({ home: \"~\", blocklist: [\"Ac…"
+          },
+          {
+            "op": "+",
+            "text": "const SECRETS = ["
+          },
+          {
+            "op": "+",
+            "text": "  \"AKIA\" + \"IOSFODNN7EXAMPLE\","
+          },
+          {
+            "op": "+",
+            "text": "  \"ghp_\" + \"[secret]\","
+          },
+          {
+            "op": "+",
+            "text": "  \"sk-\" + \"proj-abc123DEF456ghi789JKL012\","
+          },
+          {
+            "op": "+",
+            "text": "  \"xoxb-\" + \"1234567890-abcdefghij\","
+          },
+          {
+            "op": "+",
+            "text": "  \"eyJhbGciOiJIUzI1NiJ9.\" + \"eyJzdWIiOiIxMjM0In0.do…"
+          },
+          {
+            "op": "+",
+            "text": "  \"[connection string]\","
+          }
+        ]
+      },
+      "from": [
+        "toolu_014w6VXwpm9bnNzKxPdooDhU.w2"
+      ]
+    },
+    {
+      "id": "s4",
+      "action": "commit",
+      "agent": "main",
+      "seconds": 0.7,
+      "data": {
+        "subject": "feat: redact secrets and private names on ingest"
+      },
+      "from": [
+        "toolu_01NwpjmArp5aJUwzGsA37DBN"
+      ]
+    },
+    {
+      "id": "s5",
+      "action": "end",
+      "agent": "main",
+      "seconds": 2.6,
+      "data": {
+        "ok": true,
+        "files": 2,
+        "added": 225,
+        "removed": 0
+      }
+    }
+  ]
+}

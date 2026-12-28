@@ -1,0 +1,688 @@
+{
+  "v": 2,
+  "title": "Add blueprint pack",
+  "source": {
+    "harness": "claude-code",
+    "session": "72d82af5-bda9-4e27-b237-b4c5265c502e",
+    "commit": "d423cab"
+  },
+  "mode": "public",
+  "score": 57,
+  "tier": "saga",
+  "cut": "standard",
+  "seed": 19173,
+  "pack": "core",
+  "repo": [
+    {
+      "path": "packages/adapters/src/opencode/index.ts",
+      "lines": 302
+    },
+    {
+      "path": "packages/cli/src/index.ts",
+      "lines": 290
+    },
+    {
+      "path": "packages/adapters/src/claude-code/index.ts",
+      "lines": 270
+    },
+    {
+      "path": "packages/director/src/direct.ts",
+      "lines": 264
+    },
+    {
+      "path": "packages/adapters/src/codex/index.ts",
+      "lines": 256
+    },
+    {
+      "path": "packages/adapters/src/shell.ts",
+      "lines": 229
+    },
+    {
+      "path": "packages/director/src/candidates.ts",
+      "lines": 229
+    },
+    {
+      "path": "packages/stage/src/play.ts",
+      "lines": 187
+    },
+    {
+      "path": "packages/schema/src/event.ts",
+      "lines": 164
+    },
+    {
+      "path": "packages/schema/src/storyboard.ts",
+      "lines": 161
+    },
+    {
+      "path": "packages/adapters/src/pi/index.ts",
+      "lines": 157
+    },
+    {
+      "path": "packages/adapters/src/util.ts",
+      "lines": 152
+    },
+    {
+      "path": "packages/render/src/engine.ts",
+      "lines": 147
+    },
+    {
+      "path": "packages/pack-core/src/edit.ts",
+      "lines": 143
+    },
+    {
+      "path": "packages/cli/src/policy.ts",
+      "lines": 139
+    },
+    {
+      "path": "packages/pack-core/src/shell.ts",
+      "lines": 137
+    },
+    {
+      "path": "packages/adapters/src/redact.ts",
+      "lines": 132
+    },
+    {
+      "path": "packages/director/src/captions.ts",
+      "lines": 132
+    },
+    {
+      "path": "packages/director/test/direct.test.ts",
+      "lines": 132
+    },
+    {
+      "path": "packages/pack-core/src/read.ts",
+      "lines": 124
+    },
+    {
+      "path": "packages/director/src/text.ts",
+      "lines": 122
+    },
+    {
+      "path": "packages/cli/test/cli.test.ts",
+      "lines": 115
+    },
+    {
+      "path": "packages/pack-core/src/search.ts",
+      "lines": 109
+    },
+    {
+      "path": "packages/adapters/src/capture.ts",
+      "lines": 105
+    },
+    {
+      "path": "packages/pack-core/src/prompt.ts",
+      "lines": 104
+    },
+    {
+      "path": "packages/pack-core/src/payoff.ts",
+      "lines": 102
+    },
+    {
+      "path": "packages/stage/src/theme.ts",
+      "lines": 100
+    },
+    {
+      "path": "packages/stage/src/scene.ts",
+      "lines": 99
+    },
+    {
+      "path": "packages/render/src/check-pack.ts",
+      "lines": 95
+    },
+    {
+      "path": "packages/adapters/test/redact.test.ts",
+      "lines": 93
+    },
+    {
+      "path": "packages/render/src/compose.ts",
+      "lines": 91
+    },
+    {
+      "path": "packages/cli/src/store.ts",
+      "lines": 91
+    },
+    {
+      "path": "packages/pack-core/src/agents.ts",
+      "lines": 88
+    },
+    {
+      "path": "packages/render/src/pack.ts",
+      "lines": 87
+    },
+    {
+      "path": "packages/director/src/abstract.ts",
+      "lines": 86
+    },
+    {
+      "path": "packages/director/test/score.test.ts",
+      "lines": 85
+    },
+    {
+      "path": "packages/director/src/score.ts",
+      "lines": 84
+    },
+    {
+      "path": "packages/adapters/test/shell.test.ts",
+      "lines": 81
+    },
+    {
+      "path": "packages/stage/test/select.test.ts",
+      "lines": 81
+    },
+    {
+      "path": "packages/director/test/helpers.ts",
+      "lines": 74
+    },
+    {
+      "path": "packages/pack-core/src/net.ts",
+      "lines": 72
+    },
+    {
+      "path": "packages/render/src/samples.ts",
+      "lines": 72
+    },
+    {
+      "path": "packages/cli/src/sessions.ts",
+      "lines": 72
+    },
+    {
+      "path": "proof/index.html",
+      "lines": 70
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "action": "prompt",
+      "agent": "main",
+      "seconds": 2,
+      "data": {
+        "text": "feat: add blueprint pack",
+        "commit": "d423cab"
+      }
+    },
+    {
+      "id": "s2",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.88,
+      "data": {
+        "path": "packages/pack-arcade/src/sprites.ts",
+        "added": 64,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "export function sprite(rows: string[], width: numbe…"
+          },
+          {
+            "op": "+",
+            "text": "  const columns = Math.max(...rows.map((row) => row…"
+          },
+          {
+            "op": "+",
+            "text": "  const pixels = rows.flatMap((row, y) =>"
+          },
+          {
+            "op": "+",
+            "text": "    [...row].flatMap((ink, x) => (INKS[ink] ? [`<re…"
+          },
+          {
+            "op": "+",
+            "text": "  );"
+          },
+          {
+            "op": "+",
+            "text": "  return `<svg class=\"sprite ${className}\" viewBox=…"
+          },
+          {
+            "op": "+",
+            "text": "}"
+          },
+          {
+            "op": "+",
+            "text": "export const HERO = ["
+          }
+        ]
+      },
+      "from": [
+        "toolu_012hLBcvemzGYmrFayfisBog.w1"
+      ]
+    },
+    {
+      "id": "s3",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.86,
+      "data": {
+        "path": "packages/pack-arcade/src/world.ts",
+        "added": 53,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const worth = (seconds: number, spotlight: boolean)…"
+          },
+          {
+            "op": "+",
+            "text": "export function cabinetWorld({ frame, rng, beats }:…"
+          },
+          {
+            "op": "+",
+            "text": "  const stars = Array.from({ length: 60 }, () => ({…"
+          },
+          {
+            "op": "+",
+            "text": "  return {"
+          },
+          {
+            "op": "+",
+            "text": "    backdrop: each(stars, (star) => `<i class=\"star…"
+          },
+          {
+            "op": "+",
+            "text": "    move(tl, camera, index, at) {"
+          },
+          {
+            "op": "+",
+            "text": "      tl.to(camera, { x: -frame.step.x * index, y: …"
+          },
+          {
+            "op": "+",
+            "text": "    },"
+          }
+        ]
+      },
+      "from": [
+        "toolu_012hLBcvemzGYmrFayfisBog.w2"
+      ]
+    },
+    {
+      "id": "s4",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 1.03,
+      "data": {
+        "path": "packages/pack-arcade/src/scenes.ts",
+        "added": 369,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const blink = (tl: Timeline, targets: HTMLElement[]…"
+          },
+          {
+            "op": "+",
+            "text": "  tl.fromTo(targets, { opacity: 0 }, { opacity: 1, …"
+          },
+          {
+            "op": "+",
+            "text": "function explode(tl: Timeline, bits: HTMLElement[],…"
+          },
+          {
+            "op": "+",
+            "text": "  tl.set(bits, { opacity: 0 }, 0);"
+          },
+          {
+            "op": "+",
+            "text": "  for (const bit of bits) {"
+          },
+          {
+            "op": "+",
+            "text": "    const angle = rng.between(0, Math.PI * 2);"
+          },
+          {
+            "op": "+",
+            "text": "    const reach = rng.between(90, 420);"
+          },
+          {
+            "op": "+",
+            "text": "    tl.set(bit, { opacity: 1 }, at);"
+          }
+        ]
+      },
+      "from": [
+        "toolu_012hLBcvemzGYmrFayfisBog.w3"
+      ]
+    },
+    {
+      "id": "s5",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.75,
+      "data": {
+        "path": "packages/pack-arcade/src/index.ts",
+        "added": 16,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "export default definePack({"
+          },
+          {
+            "op": "+",
+            "text": "  id: \"arcade\","
+          },
+          {
+            "op": "+",
+            "text": "  name: \"Arcade\","
+          },
+          {
+            "op": "+",
+            "text": "  world: cabinetWorld,"
+          },
+          {
+            "op": "+",
+            "text": "  css: WORLD_CSS + scenes.SCENES_CSS,"
+          },
+          {
+            "op": "+",
+            "text": "  scenes: ["
+          },
+          {
+            "op": "+",
+            "text": "    scenes.title, scenes.quest, scenes.collect, sce…"
+          },
+          {
+            "op": "+",
+            "text": "    scenes.stack, scenes.wall, scenes.powerup,"
+          }
+        ]
+      },
+      "from": [
+        "toolu_012hLBcvemzGYmrFayfisBog.w4"
+      ]
+    },
+    {
+      "id": "s6",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.85,
+      "data": {
+        "command": "tsc -b",
+        "class": "build",
+        "ok": true,
+        "exit": 0,
+        "output": []
+      },
+      "from": [
+        "toolu_016rK9VZCbSR94EeTWa4shdY"
+      ]
+    },
+    {
+      "id": "s7",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.85,
+      "data": {
+        "command": "tsc -b",
+        "class": "build",
+        "ok": false,
+        "exit": null,
+        "output": []
+      },
+      "from": [
+        "toolu_01KDcXnW8s6iCKvoLCsJRGoi"
+      ]
+    },
+    {
+      "id": "s8",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.83,
+      "data": {
+        "path": "packages/pack-blueprint/src/draw.ts",
+        "added": 39,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "export const drawing = (content: string, className …"
+          },
+          {
+            "op": "+",
+            "text": "  `<svg class=\"ink ${className}\" viewBox=\"0 0 764 5…"
+          },
+          {
+            "op": "+",
+            "text": "export const stroke = (d: string, className = \"\") =…"
+          },
+          {
+            "op": "+",
+            "text": "export function dimension(x1: number, y1: number, x…"
+          },
+          {
+            "op": "+",
+            "text": "  const across = y1 === y2;"
+          },
+          {
+            "op": "+",
+            "text": "  const head = (x: number, y: number, way: number) …"
+          },
+          {
+            "op": "+",
+            "text": "    across ? `M${x + 14 * way} ${y - 8}L${x} ${y}L$…"
+          },
+          {
+            "op": "+",
+            "text": "  const tick = (x: number, y: number) => (across ? …"
+          }
+        ]
+      },
+      "from": [
+        "toolu_01KDcXnW8s6iCKvoLCsJRGoi.w1"
+      ]
+    },
+    {
+      "id": "s9",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.87,
+      "data": {
+        "path": "packages/pack-blueprint/src/world.ts",
+        "added": 59,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "export function draftingWorld({ frame, beats }: Fil…"
+          },
+          {
+            "op": "+",
+            "text": "  const { panel } = frame;"
+          },
+          {
+            "op": "+",
+            "text": "  return {"
+          },
+          {
+            "op": "+",
+            "text": "    backdrop: '<div class=\"grid fill\"></div>',"
+          },
+          {
+            "op": "+",
+            "text": "    move(tl, camera, index, at) {"
+          },
+          {
+            "op": "+",
+            "text": "      const back = 0.8;"
+          },
+          {
+            "op": "+",
+            "text": "      const go = (place: number, scale: number) => …"
+          },
+          {
+            "op": "+",
+            "text": "      tl.set(camera, { transformOrigin: `${frame.wi…"
+          }
+        ]
+      },
+      "from": [
+        "toolu_01KDcXnW8s6iCKvoLCsJRGoi.w2"
+      ]
+    },
+    {
+      "id": "s10",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 1.03,
+      "data": {
+        "path": "packages/pack-blueprint/src/scenes.ts",
+        "added": 358,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "const fileName = (path: string) => path.split(\"/\").…"
+          },
+          {
+            "op": "+",
+            "text": "export const titleblock = defineScene<\"open\">({"
+          },
+          {
+            "op": "+",
+            "text": "  id: \"blueprint/titleblock\","
+          },
+          {
+            "op": "+",
+            "text": "  handles: \"open\","
+          },
+          {
+            "op": "+",
+            "text": "  level: \"quiet\","
+          },
+          {
+            "op": "+",
+            "text": "  seconds: { min: 1.5, ideal: 3, max: 5 },"
+          },
+          {
+            "op": "+",
+            "text": "  build: ({ data }, { seconds }) => ({"
+          },
+          {
+            "op": "+",
+            "text": "    html: `${drawing(stroke(\"M0 120H764\") + stroke(…"
+          }
+        ]
+      },
+      "from": [
+        "toolu_01KDcXnW8s6iCKvoLCsJRGoi.w3"
+      ]
+    },
+    {
+      "id": "s11",
+      "action": "edit",
+      "agent": "main",
+      "seconds": 0.76,
+      "data": {
+        "path": "packages/pack-blueprint/src/index.ts",
+        "added": 17,
+        "removed": 0,
+        "created": true,
+        "lines": [
+          {
+            "op": "+",
+            "text": "export default definePack({"
+          },
+          {
+            "op": "+",
+            "text": "  id: \"blueprint\","
+          },
+          {
+            "op": "+",
+            "text": "  name: \"Blueprint\","
+          },
+          {
+            "op": "+",
+            "text": "  world: draftingWorld,"
+          },
+          {
+            "op": "+",
+            "text": "  css: WORLD_CSS,"
+          },
+          {
+            "op": "+",
+            "text": "  sceneCss: scenes.SCENES_CSS,"
+          },
+          {
+            "op": "+",
+            "text": "  scenes: ["
+          },
+          {
+            "op": "+",
+            "text": "    scenes.titleblock, scenes.brief, scenes.survey,…"
+          }
+        ]
+      },
+      "from": [
+        "toolu_01KDcXnW8s6iCKvoLCsJRGoi.w4"
+      ]
+    },
+    {
+      "id": "s12",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.85,
+      "data": {
+        "command": "tsc -b",
+        "class": "build",
+        "ok": false,
+        "exit": null,
+        "output": []
+      },
+      "from": [
+        "toolu_01QiT6yHi9d9frpuekqB6SCM"
+      ]
+    },
+    {
+      "id": "s13",
+      "action": "run",
+      "agent": "main",
+      "seconds": 0.85,
+      "data": {
+        "command": "tsc -b",
+        "class": "build",
+        "ok": true,
+        "exit": 0,
+        "output": []
+      },
+      "from": [
+        "toolu_01VW1VGV14uqSdyRTSDdgvoa"
+      ]
+    },
+    {
+      "id": "s14",
+      "action": "commit",
+      "agent": "main",
+      "seconds": 0.7,
+      "data": {
+        "subject": "feat: add blueprint pack"
+      },
+      "from": [
+        "toolu_01DNC1dv1w9HZ1UhA1GN6eqd"
+      ]
+    },
+    {
+      "id": "s15",
+      "action": "end",
+      "agent": "main",
+      "seconds": 2.6,
+      "data": {
+        "ok": true,
+        "files": 8,
+        "added": 975,
+        "removed": 0
+      }
+    }
+  ],
+  "with": [
+    "arcade"
+  ]
+}
