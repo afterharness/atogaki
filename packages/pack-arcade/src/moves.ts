@@ -1,8 +1,6 @@
 import { arc, besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, middle, panel, part, roomySide, shortName, tag, terminal, top, wrap, write, type Brush, type Scene, type Shot } from "@ekonte/stage";
-import { BIRD, BIRD_DOWN, BOSS, CHEST, COIN, HEART, sprite, STAR } from "./sprites.js";
-
-/** Rounds to the grid, so that things move in steps like on an old screen. */
-const snap = (value: number, grid = 6) => Math.round(value / grid) * grid;
+import { levelOf } from "./level.js";
+import { BIRD, BIRD_DOWN, BOSS, burst, CHEST, COIN, HEART, snap, sprite, STAR } from "./sprites.js";
 
 /** Text in the game's own lettering, with a hard shadow. */
 function sign(g: Brush, scene: Scene, text: string, x: number, y: number, size: number, color: string, align: "left" | "center" = "center"): void {
@@ -11,23 +9,21 @@ function sign(g: Brush, scene: Scene, text: string, x: number, y: number, size: 
   write(g, scene, text, x, y, { size, color, align, font, weight: 500 });
 }
 
-/** Square sparks flying apart. */
-function burst(g: Brush, rng: Shot["rng"], x: number, y: number, k: number, colors: string[], count = 18, reach = 220): void {
-  for (let index = 0; index < count; index++) {
-    const [angle, far, size, color] = [rng.between(0, Math.PI * 2), rng.between(0.35, 1) * reach, rng.pick([8, 12, 16]), rng.pick(colors)];
-    if (k <= 0 || k >= 1) continue;
-    const away = easeOut(k) * far;
-    g.fillStyle = fade(color, 1 - k * k);
-    g.fillRect(snap(x + Math.cos(angle) * away), snap(y + Math.sin(angle) * away + 160 * k * k), size, size);
-  }
-}
+/** A number for the sparks of this step, the same in every frame. */
+const seedOf = (rng: Shot["rng"]) => Math.floor(rng() * 10000);
+
+/**
+ * How far to raise the name of a file, so that the names of blocks close to
+ * each other do not cover one another. In other worlds files have more room.
+ */
+const stagger = (scene: Scene, index: number, count: number) => (levelOf(scene) && count > 1 ? (index % 4) * 46 : 0);
 
 /** The hero lands and a coin jumps out of the file. */
 export const coin = defineAnimation<"read">({
   id: "arcade/coin",
   handles: "read",
   draw(g, { visits, scene, theme, out, rng }) {
-    for (const { file, p } of visits) {
+    for (const [index, { file, p }] of visits.entries()) {
       const k = part(p, 0.45, 1.25);
       const at = top(file.view);
       if (k > 0 && k < 1) {
@@ -39,9 +35,11 @@ export const coin = defineAnimation<"read">({
         sprite(g, theme, COIN, 0, snap(y), 6);
         g.restore();
       }
-      burst(g, rng, at.x, at.y - 60, part(p, 0.95, 1.5), [theme.colors.agent, theme.colors.onPanel], 8, 90);
+      burst(g, seedOf(rng), at.x, at.y - 60, part(p, 0.95, 1.5), [theme.colors.agent, theme.colors.onPanel], 8, 90);
       const alpha = Math.min(part(p, 0.3, 0.45), 1 - part(p, 1.9, 2.6)) * (1 - out);
-      if (alpha > 0) tag(g, scene, shortName(file.path), { x: at.x, y: file.view.y + file.view.h + 8 }, { size: 22, anchor: "top", alpha });
+      if (alpha <= 0) continue;
+      if (levelOf(scene)) tag(g, scene, shortName(file.path), { x: at.x, y: at.y - 20 - stagger(scene, index, visits.length) }, { size: 22, alpha });
+      else tag(g, scene, shortName(file.path), { x: at.x, y: file.view.y + file.view.h + 8 }, { size: 22, anchor: "top", alpha });
     }
   },
 });
@@ -52,16 +50,17 @@ export const chest = defineAnimation<"read">({
   handles: "read",
   min: 0.45,
   draw(g, { visits, scene, theme, out, rng }) {
-    for (const { file, p } of visits) {
+    for (const [index, { file, p }] of visits.entries()) {
       const show = Math.min(easeBack(part(p, 0.2, 0.5)), 1 - part(p, 1.2, 1.5));
       if (show <= 0) continue;
       const at = top(file.view);
       const side = at.x > scene.frame.width / 2 ? -1 : 1;
-      const x = at.x + side * file.view.w * 1.15;
+      // In the level the block itself has the chest on top; elsewhere there is room beside the file.
+      const x = levelOf(scene) ? at.x : at.x + side * file.view.w * 1.15;
       sprite(g, theme, CHEST, x, snap(at.y - 10), 7 * show);
       const k = part(p, 0.5, 1.2);
-      burst(g, rng, x, at.y - 60, k, [theme.colors.look, theme.colors.agent], 10, 110);
-      if (k > 0) tag(g, scene, shortName(file.path), { x, y: at.y - 70 - 40 * easeOut(k) }, { size: 24, alpha: 1 - out, color: theme.colors.look });
+      burst(g, seedOf(rng), x, at.y - 60, k, [theme.colors.look, theme.colors.agent], 10, 110);
+      if (k > 0) tag(g, scene, shortName(file.path), { x, y: at.y - 70 - 40 * easeOut(k) - stagger(scene, index, visits.length) }, { size: 24, alpha: 1 - out, color: theme.colors.look });
     }
   },
 });
@@ -75,7 +74,7 @@ export const scout = defineAnimation<"search">({
     const y = snap(frame.height * 0.2 + Math.sin(p * 9) * 36);
     const beam = fade(theme.colors.look, 0.22 * (1 - out));
     g.fillStyle = beam;
-    for (let step = 0; step < 14; step++) {
+    for (let step = 0; step < (levelOf(scene) ? 11 : 14); step++) {
       const half = 26 + step * 13;
       g.fillRect(x - half, y + step * 54, half * 2, 54);
     }
@@ -84,6 +83,15 @@ export const scout = defineAnimation<"search">({
     terminal(g, scene, data.query, part(p, 0, 0.35), { from: "/", mark: theme.colors.look, lines: found, alpha: 1 - out });
   },
 });
+
+/** A thick pixel border around a panel. */
+function frameOf(g: Brush, color: string, box: { x: number; y: number; w: number; h: number }, alpha: number): void {
+  g.fillStyle = fade(color, alpha);
+  g.fillRect(box.x, box.y - 6, box.w, 6);
+  g.fillRect(box.x, box.y + box.h, box.w, 6);
+  g.fillRect(box.x - 6, box.y, 6, box.h);
+  g.fillRect(box.x + box.w, box.y, 6, box.h);
+}
 
 /** Bricks fall out of the sky and the tower grows under the hero. */
 export const bricks = defineAnimation<"edit">({
@@ -94,6 +102,12 @@ export const bricks = defineAnimation<"edit">({
     const file = visits[0]?.file;
     if (!file) return;
     const { view } = file;
+    // In the level, the bricks are what the hero runs on, and the level draws them.
+    if (levelOf(scene)) {
+      const box = codeBeside(g, shot);
+      if (box) frameOf(g, theme.colors.onPanel, box, Math.min(1, p / 0.12) * (1 - out));
+      return;
+    }
     const count = clamp(Math.round(Math.sqrt(data.added + data.removed)), 3, 14);
     for (let index = 0; index < count; index++) {
       const [dx, begin] = [rng.pick([0.02, 0.51]) * view.w, 0.05 + (index / count) * 0.6];
@@ -107,11 +121,11 @@ export const bricks = defineAnimation<"edit">({
       g.fillStyle = fade("#ffffff", 0.45);
       g.fillRect(view.x + dx, y, view.w * 0.47, 6);
     }
-    burst(g, rng, middle(view).x, view.y, part(p, 0.7, 1), [theme.colors.good, theme.colors.onPanel], 14, 150);
+    burst(g, seedOf(rng), middle(view).x, view.y, part(p, 0.7, 1), [theme.colors.good, theme.colors.onPanel], 14, 150);
     const at = { x: middle(view).x, y: view.y + view.h + 8 };
     if (!codeBeside(g, shot)) tag(g, scene, `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}`, at, { size: 22, anchor: "top", alpha: part(p, 0.05, 0.2) * (1 - out) });
   },
-  affect: ({ p, out }) => ({ shake: out ? 0 : 5 * part(p, 0.2, 0.3) }),
+  affect: ({ p, out, scene }) => ({ shake: out || levelOf(scene) ? 0 : 5 * part(p, 0.2, 0.3) }),
 });
 
 /** The new code scrolls in on a screen next to the tower. */
@@ -164,13 +178,13 @@ export const powerUp = defineAnimation<"edit">({
     }
     const fall = part(p, 0, 0.22);
     sprite(g, theme, STAR, agent.x, agent.y - 120 - (1 - fall * fall) * 500, 9 + Math.sin(scene.t * 12));
-    burst(g, rng, center.x, center.y - 60, part(p, 0.2, 0.7), [theme.colors.agent, theme.colors.good, theme.colors.onPanel], 26, 330);
+    burst(g, seedOf(rng), center.x, center.y - 60, part(p, 0.2, 0.7), [theme.colors.agent, theme.colors.good, theme.colors.onPanel], 26, 330);
     const show = easeBack(part(p, 0.18, 0.34));
     if (show <= 0) return;
     const style = { wide: frame.width * 0.6, high: frame.height * 0.6, least: 24, most: 44, title: `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}` };
     const { w, h } = panel(scene, data.lines, style);
-    const x = roomySide(scene, file) > 0 ? frame.width - 70 - w : 70;
-    const box = diff(g, scene, data.lines, { x, y: Math.min(frame.height * 0.56, frame.height - 60 - h) + 50 * (1 - show) }, part(p, 0.28, 0.8), { ...style, alpha });
+    const place = scene.board ? besideFile(scene, file, { w, h }) : { x: roomySide(scene, file) > 0 ? frame.width - 70 - w : 70, y: Math.min(frame.height * 0.56, frame.height - 60 - h) };
+    const box = diff(g, scene, data.lines, { x: place.x, y: place.y + 50 * (1 - show) }, part(p, 0.28, 0.8), { ...style, alpha });
     g.globalAlpha = alpha;
     g.lineWidth = 6;
     g.strokeStyle = theme.colors.agent;
@@ -185,7 +199,7 @@ function command(g: Brush, { data, p, out, scene, theme }: Pick<Shot<"run">, "da
   terminal(g, scene, data.command, part(p, 0, 0.3), { alpha: 1 - out, ...(p > 0.42 ? { mark: color, lines: said.map((text) => ({ text, color })) } : {}) });
 }
 
-/** A bug drops into the level and a heart breaks. */
+/** The boss drops in and a heart breaks. The level has a boss and hearts of its own, which stay. */
 export const boss = defineAnimation<"run">({
   id: "arcade/boss",
   handles: "run",
@@ -198,11 +212,12 @@ export const boss = defineAnimation<"run">({
     const x = clamp(at.x, 220, frame.width - 220);
     const y = clamp(at.y - 60, 300, frame.height - 260);
     const gone = part(p + out, 0.95, 1.25);
-    if (fall > 0 && gone < 1) sprite(g, theme, BOSS, x + Math.sin(scene.t * 40) * 5 * (1 - gone), snap(y - (1 - fall * fall) * 900), 20 * (1 - gone), Math.floor(scene.t * 5) % 2 === 0);
-    burst(g, rng, x, y, part(p, 0.46, 0.95), [theme.colors.bad, theme.colors.agent], 22, 420);
+    const inLevel = levelOf(scene) !== undefined;
+    if (!inLevel && fall > 0 && gone < 1) sprite(g, theme, BOSS, x + Math.sin(scene.t * 40) * 5 * (1 - gone), snap(y - (1 - fall * fall) * 900), 12 * (1 - gone), { flip: Math.floor(scene.t * 5) % 2 === 0 });
+    if (!inLevel) burst(g, seedOf(rng), x, y, part(p, 0.46, 0.95), [theme.colors.bad, theme.colors.agent], 22, 420);
     g.fillStyle = fade(theme.colors.bad, 0.35 * part(p, 0.44, 0.47) * (1 - part(p, 0.5, 0.75)));
     g.fillRect(0, 0, frame.width, frame.height);
-    for (let heart = 0; heart < 3; heart++) {
+    for (let heart = 0; heart < 3 && !inLevel; heart++) {
       const breaks = heart === 2 && p > 0.46;
       g.globalAlpha = (breaks ? 1 - part(p, 0.6, 0.9) : 1) * part(p, 0, 0.1) * (1 - out);
       sprite(g, theme, HEART, 90 + heart * 74, 100 + (breaks ? 60 * part(p, 0.5, 0.9) ** 2 : 0), 8);
@@ -213,27 +228,30 @@ export const boss = defineAnimation<"run">({
   affect: ({ p }) => ({ shake: 26 * part(p, 0.45, 0.47) * (1 - part(p, 0.52, 0.95)) }),
 });
 
-/** Every bug in the level bursts, and stars go up from the towers. */
+/** Every bug bursts, and stars go up from the files. */
 export const clear = defineAnimation<"run">({
   id: "arcade/clear",
   handles: "run",
   when: { ok: true },
   draw(g, shot) {
     const { p, out, scene, theme, rng, data, agent } = shot;
-    if (["test", "build", "lint"].includes(data.class)) {
+    if (levelOf(scene)) {
+      // The gate that opens, or the boss that goes down, is part of the level.
+    } else if (["test", "build", "lint"].includes(data.class)) {
       const files = scene.files.filter((file) => file.born > 0.5).sort((a, b) => a.view.x - b.view.x);
       for (const [index, file] of files.entries()) {
         const begin = 0.4 + (index / files.length) * 0.3;
         const k = part(p + out * 0.4, begin, begin + 0.5);
         const { x, y } = top(file.view);
         if (k > 0 && k < 1) sprite(g, theme, STAR, x, snap(y - 20 - 90 * easeOut(k)), clamp(file.view.w / 16, 2.5, 6) * Math.min(1, 2.5 * (1 - k)));
-        if (index % 3 === 0) burst(g, rng, x, y - 30, k, [theme.colors.good, theme.colors.agent], 7, 110);
+        if (index % 3 === 0) burst(g, seedOf(rng), x, y - 30, k, [theme.colors.good, theme.colors.agent], 7, 110);
       }
     } else {
-      burst(g, rng, agent.x, agent.y - 30, part(p, 0.2, 0.9), [theme.colors.agent, theme.colors.onPanel], 12, 130);
+      burst(g, seedOf(rng), agent.x, agent.y - 30, part(p, 0.2, 0.9), [theme.colors.agent, theme.colors.onPanel], 12, 130);
     }
     command(g, shot);
   },
+  affect: ({ p, data, scene }) => ({ shake: levelOf(scene) && ["test", "build", "lint"].includes(data.class) ? 18 * part(p, 0.42, 0.44) * (1 - part(p, 0.5, 0.9)) : 0 }),
 });
 
 /** A pipe rises next to the hero; the request goes in and the answer pops out. */
@@ -241,6 +259,11 @@ export const pipe = defineAnimation<"web">({
   id: "arcade/pipe",
   handles: "web",
   draw(g, { data, p, out, scene, theme, agent, frame }) {
+    if (levelOf(scene)) {
+      // The hero goes through pipes of the level itself.
+      tag(g, scene, data.host, { x: agent.x, y: frame.height * 0.78 - 330 }, { size: 28, alpha: part(p, 0.1, 0.25) * (1 - out), color: theme.colors.look });
+      return;
+    }
     const up = Math.min(easeOut(part(p, 0, 0.2)), 1 - out);
     const side = agent.x > frame.width / 2 ? -1 : 1;
     const x = snap(agent.x + side * 260);
@@ -269,6 +292,8 @@ export const flag = defineAnimation<"commit">({
   id: "arcade/flag",
   handles: "commit",
   draw(g, { data, p, out, scene, theme, agent, rng }) {
+    const words = () => terminal(g, scene, data.subject, part(p, 0, 0.35), { alpha: 1 - out, from: "●", mark: theme.colors.agent });
+    if (levelOf(scene)) return void words();
     const x = snap(agent.x + 90);
     const foot = agent.y + 60;
     const tall = 330 * easeOut(part(p, 0, 0.2));
@@ -285,8 +310,8 @@ export const flag = defineAnimation<"commit">({
       g.fillRect(x + 5 + column * 12, snap(y) + wave, 12.5, 78);
     }
     g.globalAlpha = 1;
-    burst(g, rng, x, foot - tall, part(p + out * 0.3, 0.6, 1.2), [theme.colors.agent, theme.colors.good, theme.colors.look], 20, 260);
-    terminal(g, scene, data.subject, part(p, 0, 0.35), { alpha: 1 - out, from: "●", mark: theme.colors.agent });
+    burst(g, seedOf(rng), x, foot - tall, part(p + out * 0.3, 0.6, 1.2), [theme.colors.agent, theme.colors.good, theme.colors.look], 20, 260);
+    words();
   },
 });
 
@@ -298,11 +323,12 @@ export const party = defineAnimation<"spawn">({
     for (const [index, item] of data.agents.entries()) {
       const begin = 0.05 + (index / data.agents.length) * 0.4;
       const k = part(p, begin, begin + 0.35);
-      const x = clamp(agent.x + (index - (data.agents.length - 1) / 2) * 300, 180, frame.width - 180);
-      const at = arc(agent, { x, y: agent.y + 40 }, k, 0.6);
-      burst(g, rng, x, agent.y, part(p, begin + 0.3, begin + 0.7), [theme.colors.look, theme.colors.onPanel], 10, 120);
+      const own = levelOf(scene) && scene.agents.find((other) => other.id === item.id);
+      const x = own ? own.x : clamp(agent.x + (index - (data.agents.length - 1) / 2) * 300, 180, frame.width - 180);
+      const at = arc(agent, { x, y: agent.y + (own ? -40 : 40) }, k, 0.6);
+      burst(g, seedOf(rng), x, agent.y, part(p, begin + 0.3, begin + 0.7), [theme.colors.look, theme.colors.onPanel], 10, 120);
       if (k > 0) sprite(g, theme, STAR, at.x, at.y, 6 * (1 - part(p, begin + 0.3, begin + 0.5)));
-      if (item.name && k > 0) tag(g, scene, item.name, { x, y: agent.y - 90 - (index % 2) * 56 }, { size: 24, alpha: k * (1 - out), color: theme.colors.look });
+      if (item.name && k > 0) tag(g, scene, item.name, { x, y: agent.y - (own ? 150 + (index % 5) * 52 : 90 + (index % 2) * 56) }, { size: 24, alpha: k * (1 - out), color: theme.colors.look });
     }
   },
 });
@@ -315,7 +341,7 @@ export const finish = defineAnimation<"end">({
     if (data.ok) {
       for (let index = 0; index < 7; index++) {
         const [x, y, begin] = [rng.between(0.12, 0.88) * frame.width, rng.between(0.12, 0.42) * frame.height, 0.3 + index * 0.27];
-        burst(g, rng, x, y, part(age, begin, begin + 0.9), [theme.colors.agent, theme.colors.good, theme.colors.look, theme.colors.bad], 24, 230);
+        burst(g, seedOf(rng), x, y, part(age, begin, begin + 0.9), [theme.colors.agent, theme.colors.good, theme.colors.look, theme.colors.bad], 24, 230);
       }
     }
     const text = `${data.files.toLocaleString("en-US")} ${data.files === 1 ? "file" : "files"}  +${data.added.toLocaleString("en-US")}${data.removed ? ` −${data.removed.toLocaleString("en-US")}` : ""}`;
@@ -339,7 +365,7 @@ export const quest = defineAnimation<"prompt">({
     const high = lines.length * row + size * 1.8 + head;
     const show = first ? 1 : easeOut(part(p, 0, 0.12));
     const x = (frame.width - wide) / 2;
-    const y = snap(first ? frame.height * 0.5 - high / 2 + out * frame.height * 0.7 : 50 - (1 - show) * (high + 80) - out * (high + 90));
+    const y = snap(first ? frame.height * (levelOf(scene) ? 0.4 : 0.5) - high / 2 + out * frame.height * 0.7 : 50 - (1 - show) * (high + 80) - out * (high + 90));
     g.fillStyle = fade(colors.panel, first ? 0.4 * (1 - out) : 0);
     g.fillRect(0, 0, frame.width, frame.height);
     g.fillStyle = colors.onPanel;

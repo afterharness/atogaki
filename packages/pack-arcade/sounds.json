@@ -29,6 +29,13 @@
     "jump": { "vary": { "pitch": 0.04, "gain": 0.2 }, "layers": [
       { "wave": "square", "hz": 196, "to": 560, "hold": 0.05, "decay": 0.07, "gain": 0.075, "filter": { "kind": "low", "hz": 6500, "q": 0.7 } }
     ] },
+    "leap": { "vary": { "pitch": 0.05, "gain": 0.2 }, "layers": [
+      { "wave": "square", "hz": 262, "to": 659, "hold": 0.04, "decay": 0.06, "gain": 0.06, "filter": { "kind": "low", "hz": 5000, "q": 0.7 } }
+    ] },
+    "pow": { "vary": { "pitch": 0.08, "gain": 0.2 }, "layers": [
+      { "wave": "noise", "hold": 0.01, "decay": 0.09, "gain": 0.24, "filter": { "kind": "low", "hz": 4200, "to": 600, "q": 0.8 } },
+      { "wave": "square", "hz": 740, "to": 185, "decay": 0.09, "gain": 0.06, "filter": { "kind": "low", "hz": 5000, "q": 0.7 } }
+    ] },
     "coin": { "vary": { "gain": 0.15 }, "room": 0.12, "layers": [
       { "wave": "square", "hz": 988, "hold": 0.05, "decay": 0.02, "gain": 0.085, "filter": { "kind": "low", "hz": 6500, "q": 0.7 } },
       { "wave": "square", "hz": 1319, "at": 0.065, "hold": 0.02, "decay": 0.24, "gain": 0.085, "filter": { "kind": "low", "hz": 6500, "q": 0.7 } }
@@ -135,10 +142,13 @@
     ],
     "search": [
       { "voice": ["blip", "blip-low"], "enter": "ok", "follow": "text", "from": 0, "to": 0.35, "every": 0.07, "gain": 0.6 },
+      { "voice": "leap", "follow": "pace", "from": 0.08, "to": 0.92, "into": 0.2, "gain": 0.7 },
       { "voice": "flap", "from": 0, "to": 1, "stretch": true },
       { "voice": "find", "follow": "paths", "from": 0.4, "to": 1, "into": 0.2, "climb": [0, 2, 4, 7, 9, 12], "every": 0.09 }
     ],
     "edit": [
+      { "voice": "leap", "follow": "pace", "from": 0.08, "to": 0.92, "into": 0.2, "climb": [0, 2, 0, 4], "gain": 0.8 },
+      { "voice": "pow", "follow": "pace", "from": 0.08, "to": 0.92, "into": 0.5, "climb": [0, -2, 3, 1], "gain": 0.7 },
       { "voice": "fall", "spotlight": true, "from": 0, "to": 0.22, "stretch": true },
       { "voice": "star", "spotlight": true, "from": 0.22 },
       { "voice": ["blip", "blip-low", "blip-high"], "spotlight": false, "enter": "brick", "erase": "crumble", "follow": "text", "from": 0.13, "to": 0.83, "every": 0.1, "gain": 0.55 },
