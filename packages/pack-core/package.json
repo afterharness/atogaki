@@ -10,7 +10,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "sounds.json"
   ],
   "dependencies": {
     "@ekonte/stage": "*",
@@ -18,6 +19,7 @@
   },
   "ekonte": {
     "entry": "dist/index.js",
+    "sounds": "sounds.json",
     "animations": {
       "prompt": ["prompt"],
       "read": ["scan", "pages", "lock"],

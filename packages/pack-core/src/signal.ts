@@ -253,8 +253,8 @@ export const gatherUp = defineAnimation<"commit">({
     const { p, scene, theme, agent, out } = shot;
     const files = scene.files.filter((file) => file.touch === "edit");
     for (const [index, file] of files.entries()) {
-      const begin = 0.05 + (index / files.length) * 0.3;
-      const k = easeInOut(part(p, begin, begin + 0.45));
+      const begin = 0.02 + (index / files.length) * 0.14;
+      const k = easeInOut(part(p, begin, begin + 0.26));
       if (k <= 0 || k >= 1) continue;
       const at = arc(top(file.view), agent, k, 0.25);
       glow(g, at, 42, theme.colors.agent);
@@ -263,8 +263,8 @@ export const gatherUp = defineAnimation<"commit">({
       g.arc(at.x, at.y, 6, 0, Math.PI * 2);
       g.fill();
     }
-    const flash = part(p, 0.7, 0.8) * (1 - out);
-    ring(g, agent, 40 + 260 * easeOut(part(p + out * 0.3, 0.72, 1.3)), 10 * flash, fade(theme.colors.agent, flash));
+    const flash = part(p, 0.4, 0.46) * (1 - out);
+    ring(g, agent, 40 + 260 * easeOut(part(p + out * 0.3, 0.42, 1)), 10 * flash, fade(theme.colors.agent, flash));
     glow(g, agent, 200, theme.colors.agent, flash);
     subject(g, shot);
   },
@@ -357,7 +357,7 @@ export const entry = defineAnimation<"prompt">({
     if (commit) write(g, scene, `git show ${commit}`, left, from, { size: size * 0.8, color: colors.mutedOnPanel });
     write(g, scene, commit ? "●" : ">", left, from + head, { size, color: colors.agent, weight: 800 });
     const total = lines.reduce((sum, line) => sum + line.length, 0);
-    let typed = Math.round(total * clamp(0.12 + part(p, 0, first ? 0.72 : 0.5)));
+    let typed = Math.round(total * clamp(0.12 + part(p, 0, 0.72)));
     for (const [index, line] of lines.entries()) {
       const shown = line.slice(0, Math.max(0, typed));
       const y = from + head + index * row;

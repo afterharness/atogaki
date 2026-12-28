@@ -1,0 +1,214 @@
+{
+  "bed": { "voice": "air", "gain": 1 },
+  "voices": {
+    "air": { "layers": [
+      { "wave": "noise", "attack": 1.5, "decay": 0.5, "gain": 0.07, "filter": { "kind": "low", "hz": 380, "q": 0.6 }, "tremolo": { "hz": 0.11, "depth": 0.5 } },
+      { "wave": "noise", "attack": 2, "decay": 0.5, "gain": 0.018, "filter": { "kind": "band", "hz": 900, "q": 0.8 }, "tremolo": { "hz": 0.07, "depth": 0.8 } },
+      { "wave": "sine", "hz": 65, "attack": 2, "decay": 0.5, "gain": 0.014, "tremolo": { "hz": 0.17, "depth": 0.5 } }
+    ] },
+    "key": { "vary": { "pitch": 0.05, "gain": 0.45 }, "takes": [
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.447, "seconds": 0.075, "speed": 0.94 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.542, "seconds": 0.055, "speed": 0.94 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.607, "seconds": 0.034, "speed": 0.94 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.712, "seconds": 0.07, "speed": 0.94 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.797, "seconds": 0.09, "speed": 0.94 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.922, "seconds": 0.09, "speed": 0.94 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 1.022, "seconds": 0.1, "speed": 0.94 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 1.167, "seconds": 0.07, "speed": 0.94 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 1.247, "seconds": 0.09, "speed": 0.94 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 1.357, "seconds": 0.09, "speed": 0.94 }
+    ] },
+    "space": { "vary": { "pitch": 0.04, "gain": 0.3 }, "takes": [
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.797, "seconds": 0.09, "speed": 0.75 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.922, "seconds": 0.09, "speed": 0.75 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 1.022, "seconds": 0.1, "speed": 0.75 }
+    ] },
+    "enter": { "vary": { "pitch": 0.03, "gain": 0.15 }, "takes": [
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/key-press.mp3", "from": 0.075, "seconds": 0.16, "speed": 0.85 }
+    ] },
+    "erase": { "vary": { "pitch": 0.04, "gain": 0.2 }, "takes": [
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.447, "seconds": 0.075, "speed": 0.8 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.712, "seconds": 0.07, "speed": 0.8 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 1.247, "seconds": 0.09, "speed": 0.8 }
+    ] },
+    "block": { "vary": { "pitch": 0.05, "gain": 0.25 }, "room": 0.18, "layers": [
+      { "wave": "sine", "hz": 150, "to": 72, "decay": 0.12, "gain": 0.34 },
+      { "wave": "noise", "decay": 0.03, "gain": 0.4, "filter": { "kind": "band", "hz": 620, "q": 1.2 } },
+      { "wave": "sine", "hz": 392, "decay": 0.16, "gain": 0.05 },
+      { "wave": "sine", "hz": 1568, "decay": 0.04, "gain": 0.014 }
+    ] },
+    "fly": { "vary": { "pitch": 0.12, "gain": 0.3 }, "room": 0.2, "layers": [
+      { "wave": "noise", "attack": 0.09, "decay": 0.2, "gain": 0.42, "filter": { "kind": "band", "hz": 420, "to": 1500, "q": 1.3 } }
+    ] },
+    "glint": { "vary": { "pitch": 0.004, "gain": 0.2 }, "room": 0.4, "layers": [
+      { "wave": "sine", "hz": 523.25, "decay": 0.32, "gain": 0.17 },
+      { "wave": "sine", "hz": 2093.0, "decay": 0.08, "gain": 0.048 }
+    ] },
+    "beam": { "vary": { "pitch": 0.06, "gain": 0.25 }, "room": 0.3, "layers": [
+      { "wave": "noise", "attack": 0.05, "decay": 0.08, "gain": 0.26, "filter": { "kind": "band", "hz": 1500, "to": 3200, "q": 4 } },
+      { "wave": "sine", "hz": 392, "to": 523, "attack": 0.05, "decay": 0.08, "gain": 0.035, "tremolo": { "hz": 9, "depth": 0.5 } }
+    ] },
+    "sweep": { "room": 0.35, "layers": [
+      { "wave": "noise", "attack": 0.18, "decay": 0.25, "gain": 0.4, "filter": { "kind": "band", "hz": 500, "to": 2200, "q": 2.2 }, "tremolo": { "hz": 2.2, "depth": 0.5 } },
+      { "wave": "sine", "hz": 196, "to": 294, "attack": 0.2, "decay": 0.25, "gain": 0.06 }
+    ] },
+    "found": { "vary": { "gain": 0.15 }, "room": 0.45, "layers": [
+      { "wave": "sine", "hz": 783.99, "decay": 0.22, "gain": 0.14 },
+      { "wave": "sine", "hz": 3135.96, "decay": 0.055, "gain": 0.039 }
+    ] },
+    "grow": { "vary": { "pitch": 0.06 }, "room": 0.15, "layers": [
+      { "wave": "triangle", "hz": 98, "to": 147, "attack": 0.15, "decay": 0.2, "gain": 0.075, "filter": { "kind": "low", "hz": 420, "to": 1100, "q": 0.8 } },
+      { "wave": "noise", "attack": 0.15, "decay": 0.2, "gain": 0.11, "filter": { "kind": "band", "hz": 240, "to": 900, "q": 1.4 }, "tremolo": { "hz": 7, "depth": 0.6 } }
+    ] },
+    "ground": { "vary": { "pitch": 0.04 }, "room": 0.3, "layers": [
+      { "wave": "sine", "hz": 98, "to": 49, "decay": 0.42, "gain": 0.4 },
+      { "wave": "noise", "attack": 0.004, "decay": 0.14, "gain": 0.3, "filter": { "kind": "low", "hz": 700, "to": 160, "q": 0.7 } }
+    ] },
+    "hush": { "room": 0.55, "layers": [
+      { "wave": "sine", "hz": 82, "to": 37, "decay": 1.2, "gain": 0.5 },
+      { "wave": "noise", "attack": 0.02, "decay": 0.7, "gain": 0.3, "filter": { "kind": "low", "hz": 1100, "to": 110, "q": 0.7 } },
+      { "wave": "sine", "hz": 523.25, "at": 0.12, "decay": 0.9, "gain": 0.06 },
+      { "wave": "sine", "hz": 2093.0, "at": 0.12, "decay": 0.225, "gain": 0.017 }
+    ] },
+    "done": { "room": 0.4, "layers": [
+      { "wave": "sine", "hz": 659.26, "decay": 0.2, "gain": 0.13 },
+      { "wave": "sine", "hz": 2637.04, "decay": 0.05, "gain": 0.036 },
+      { "wave": "sine", "hz": 783.99, "at": 0.07, "decay": 0.3, "gain": 0.12 },
+      { "wave": "sine", "hz": 3135.96, "at": 0.07, "decay": 0.075, "gain": 0.034 }
+    ] },
+    "work": { "vary": { "pitch": 0.08 }, "room": 0.15, "layers": [
+      { "wave": "noise", "attack": 0.03, "decay": 0.05, "gain": 0.36, "filter": { "kind": "band", "hz": 480, "to": 900, "q": 2.5 }, "tremolo": { "hz": 11, "depth": 0.9 } },
+      { "wave": "triangle", "hz": 110, "to": 131, "attack": 0.03, "decay": 0.05, "gain": 0.07 }
+    ] },
+    "wave": { "room": 0.4, "layers": [
+      { "wave": "noise", "attack": 0.12, "hold": 0.05, "decay": 0.75, "gain": 0.4, "filter": { "kind": "band", "hz": 380, "to": 2600, "q": 1 } },
+      { "wave": "sine", "hz": 130.81, "to": 196, "attack": 0.05, "decay": 0.7, "gain": 0.13 }
+    ] },
+    "lamp": { "vary": { "gain": 0.3 }, "room": 0.4, "layers": [
+      { "wave": "sine", "hz": 1046.5, "decay": 0.16, "gain": 0.075 },
+      { "wave": "sine", "hz": 4186.0, "decay": 0.04, "gain": 0.021 }
+    ] },
+    "pass": { "room": 0.5, "layers": [
+      { "wave": "sine", "hz": 523.25, "decay": 0.7, "gain": 0.15 },
+      { "wave": "sine", "hz": 2093.0, "decay": 0.175, "gain": 0.042 },
+      { "wave": "sine", "hz": 659.26, "at": 0.07, "decay": 0.7, "gain": 0.13 },
+      { "wave": "sine", "hz": 2637.04, "at": 0.07, "decay": 0.175, "gain": 0.036 },
+      { "wave": "sine", "hz": 783.99, "at": 0.14, "decay": 0.8, "gain": 0.13 },
+      { "wave": "sine", "hz": 3135.96, "at": 0.14, "decay": 0.2, "gain": 0.036 },
+      { "wave": "sine", "hz": 1046.5, "at": 0.21, "decay": 0.9, "gain": 0.09 }
+    ] },
+    "thunder": { "room": 0.45, "layers": [
+      { "wave": "noise", "decay": 0.09, "gain": 0.5, "filter": { "kind": "high", "hz": 1400, "q": 0.7 } },
+      { "wave": "noise", "at": 0.02, "attack": 0.01, "hold": 0.12, "decay": 1.1, "gain": 0.7, "filter": { "kind": "low", "hz": 900, "to": 90, "q": 0.8 }, "tremolo": { "hz": 9, "depth": 0.45 } },
+      { "wave": "sine", "hz": 78, "to": 34, "decay": 0.9, "gain": 0.45 },
+      { "wave": "saw", "hz": 139, "to": 117, "at": 0.05, "decay": 0.45, "gain": 0.09, "filter": { "kind": "low", "hz": 800, "to": 240, "q": 1 } }
+    ] },
+    "powerdown": { "room": 0.35, "layers": [
+      { "wave": "triangle", "hz": 330, "to": 82, "at": 0.12, "attack": 0.02, "decay": 0.8, "gain": 0.13, "filter": { "kind": "low", "hz": 1500, "to": 300, "q": 0.9 } }
+    ] },
+    "parcel": { "vary": { "pitch": 0.12, "gain": 0.2 }, "room": 0.25, "layers": [
+      { "wave": "sine", "hz": 190, "to": 85, "decay": 0.12, "gain": 0.3 },
+      { "wave": "noise", "decay": 0.045, "gain": 0.4, "filter": { "kind": "band", "hz": 900, "q": 1 } }
+    ] },
+    "send": { "room": 0.45, "layers": [
+      { "wave": "noise", "attack": 0.12, "decay": 0.24, "gain": 0.36, "filter": { "kind": "band", "hz": 700, "to": 3600, "q": 2 } },
+      { "wave": "sine", "hz": 392, "to": 988, "attack": 0.03, "decay": 0.3, "gain": 0.1 }
+    ] },
+    "reply": { "room": 0.45, "layers": [
+      { "wave": "sine", "hz": 987.77, "decay": 0.2, "gain": 0.12 },
+      { "wave": "sine", "hz": 3951.08, "decay": 0.05, "gain": 0.034 },
+      { "wave": "sine", "hz": 783.99, "at": 0.09, "decay": 0.22, "gain": 0.12 },
+      { "wave": "sine", "hz": 3135.96, "at": 0.09, "decay": 0.055, "gain": 0.034 },
+      { "wave": "sine", "hz": 1174.66, "at": 0.18, "decay": 0.4, "gain": 0.12 },
+      { "wave": "sine", "hz": 4698.64, "at": 0.18, "decay": 0.1, "gain": 0.034 }
+    ] },
+    "gather": { "room": 0.3, "layers": [
+      { "wave": "noise", "attack": 0.22, "decay": 0.06, "gain": 0.36, "filter": { "kind": "band", "hz": 600, "to": 3400, "q": 2.4 } },
+      { "wave": "sine", "hz": 262, "to": 523, "attack": 0.2, "decay": 0.06, "gain": 0.09 }
+    ] },
+    "keep": { "room": 0.4, "layers": [
+      { "wave": "noise", "decay": 0.018, "gain": 0.55, "filter": { "kind": "band", "hz": 2600, "q": 1 } },
+      { "wave": "noise", "at": 0.055, "decay": 0.03, "gain": 0.42, "filter": { "kind": "band", "hz": 1500, "q": 1 } },
+      { "wave": "sine", "hz": 131, "to": 65, "at": 0.05, "decay": 0.35, "gain": 0.38 },
+      { "wave": "sine", "hz": 659.26, "at": 0.07, "decay": 0.6, "gain": 0.1 },
+      { "wave": "sine", "hz": 2637.04, "at": 0.07, "decay": 0.15, "gain": 0.028 },
+      { "wave": "sine", "hz": 987.77, "at": 0.14, "decay": 0.7, "gain": 0.08 },
+      { "wave": "sine", "hz": 3951.08, "at": 0.14, "decay": 0.175, "gain": 0.022 }
+    ] },
+    "part": { "vary": { "gain": 0.1 }, "room": 0.45, "layers": [
+      { "wave": "noise", "attack": 0.05, "decay": 0.2, "gain": 0.24, "filter": { "kind": "band", "hz": 700, "to": 2600, "q": 2 } },
+      { "wave": "sine", "hz": 329.63, "decay": 0.4, "gain": 0.15 },
+      { "wave": "sine", "hz": 1318.52, "decay": 0.1, "gain": 0.042 }
+    ] },
+    "finale": { "room": 0.6, "layers": [
+      { "wave": "sine", "hz": 65.4, "attack": 0.02, "decay": 1.9, "gain": 0.3 },
+      { "wave": "sine", "hz": 261.63, "decay": 1.8, "gain": 0.12 },
+      { "wave": "sine", "hz": 1046.52, "decay": 0.45, "gain": 0.034 },
+      { "wave": "sine", "hz": 392, "at": 0.09, "decay": 1.9, "gain": 0.1 },
+      { "wave": "sine", "hz": 1568, "at": 0.09, "decay": 0.475, "gain": 0.028 },
+      { "wave": "sine", "hz": 659.26, "at": 0.18, "decay": 2, "gain": 0.1 },
+      { "wave": "sine", "hz": 2637.04, "at": 0.18, "decay": 0.5, "gain": 0.028 },
+      { "wave": "sine", "hz": 1174.66, "at": 0.27, "decay": 2, "gain": 0.06 }
+    ] }
+  },
+  "cues": {
+    "prompt": [
+      { "voice": "key", "space": "space", "enter": "enter", "follow": "text", "from": 0, "to": 0.63, "every": 0.075, "gain": 0.8 },
+      { "voice": "fly", "from": 0.96, "gain": 0.7 }
+    ],
+    "read": [
+      { "voice": "fly", "follow": "paths", "every": 0.2, "gain": 0.55 },
+      { "voice": "glint", "follow": "paths", "into": 0.25, "every": 0.09, "climb": [0, 4, 7, 9, 12, 9, 7, 4] },
+      { "voice": "beam", "follow": "paths", "into": 0.3, "stretch": true, "every": 0.24 }
+    ],
+    "search": [
+      { "voice": "key", "space": "space", "enter": "enter", "follow": "text", "from": 0, "to": 0.35, "every": 0.055, "gain": 0.7 },
+      { "voice": "sweep", "from": 0.05, "to": 0.9, "stretch": true },
+      { "voice": "found", "follow": "paths", "from": 0.4, "to": 1, "into": 0.2, "climb": [0, 2, 4, 7, 9, 12], "every": 0.08 }
+    ],
+    "edit": [
+      { "voice": "hush", "spotlight": true },
+      { "voice": "ground", "when": { "created": true }, "from": 0.2, "gain": 0.8 },
+      { "voice": "grow", "from": 0.2, "to": 0.9, "stretch": true },
+      { "voice": "key", "spotlight": false, "space": "space", "enter": "block", "erase": "erase", "follow": "text", "from": 0.12, "to": 0.83, "every": 0.09, "gain": 0.6 },
+      { "voice": "key", "spotlight": true, "space": "space", "enter": "block", "erase": "erase", "follow": "text", "from": 0.16, "to": 0.8, "every": 0.09, "lines": 6, "gain": 0.65 },
+      { "voice": "lamp", "follow": "also", "from": 0.1, "to": 0.6, "climb": [0, 2, 4, 7, 9, 12, 14, 16], "every": 0.08, "gain": 1.2 },
+      { "voice": "done", "from": 0.86, "gain": 0.8 }
+    ],
+    "run": [
+      { "voice": "key", "space": "space", "enter": "enter", "follow": "text", "from": 0, "to": 0.3, "every": 0.055, "gain": 0.7 },
+      { "voice": "work", "from": 0.31, "to": 0.41, "stretch": true },
+      { "voice": "wave", "when": { "ok": true, "class": ["test", "build", "lint"] }, "from": 0.42 },
+      { "voice": "pass", "when": { "ok": true, "class": ["test", "build", "lint"] }, "from": 0.44 },
+      { "voice": "lamp", "when": { "ok": true, "class": ["test", "build", "lint"] }, "follow": "files", "from": 0.44, "to": 0.78, "climb": [0, 2, 4, 7, 9, 12, 14, 16], "every": 0.045 },
+      { "voice": "done", "when": { "ok": true, "class": ["format", "git", "run", "other"] }, "from": 0.42 },
+      { "voice": "parcel", "when": { "ok": true, "class": "install" }, "from": 0.36, "pan": -0.5 },
+      { "voice": "parcel", "when": { "ok": true, "class": "install" }, "from": 0.55, "pan": 0.4 },
+      { "voice": "parcel", "when": { "ok": true, "class": "install" }, "from": 0.68, "pan": -0.15 },
+      { "voice": "parcel", "when": { "ok": true, "class": "install" }, "from": 0.84, "pan": 0.6 },
+      { "voice": "done", "when": { "ok": true, "class": "install" }, "from": 0.88 },
+      { "voice": "thunder", "when": { "ok": false }, "from": 0.42, "gain": 0.72 },
+      { "voice": "powerdown", "when": { "ok": false }, "from": 0.44 }
+    ],
+    "web": [
+      { "voice": "send", "from": 0.05, "pan": 0.3 },
+      { "voice": "reply", "from": 0.72, "pan": 0.2 }
+    ],
+    "commit": [
+      { "voice": "key", "space": "space", "enter": "enter", "follow": "text", "from": 0, "to": 0.35, "every": 0.055, "gain": 0.7 },
+      { "voice": "gather", "from": 0.1, "to": 0.36, "stretch": true, "gain": 0.8 },
+      { "voice": "keep", "from": 0.4 }
+    ],
+    "spawn": [
+      { "voice": "fly", "from": 0.12, "gain": 0.8 },
+      { "voice": "part", "follow": "agents", "from": 0.15, "to": 0.55, "climb": [0, 3, 7, 10, 12, 15, 19, 22] }
+    ],
+    "end": [
+      { "voice": "sweep", "from": 0, "to": 0.28, "stretch": true, "gain": 0.5 },
+      { "voice": "lamp", "when": { "ok": true }, "follow": "files", "from": 0.12, "to": 0.5, "climb": [0, 2, 4, 7, 9, 12, 14, 16], "every": 0.06, "gain": 0.8 },
+      { "voice": "finale", "when": { "ok": true }, "from": 0.3 },
+      { "voice": "powerdown", "when": { "ok": false }, "from": 0.28, "gain": 1.4 },
+      { "voice": "ground", "when": { "ok": false }, "from": 0.3 }
+    ]
+  }
+}
