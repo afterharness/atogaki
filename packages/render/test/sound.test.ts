@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { duration, parseSounds, type Sounds } from "@ekonte/schema";
-import { hits, mix, RATE, resolvePack, sampleBoards, wav } from "@ekonte/render";
+import { hits, loadRecordings, mix, RATE, resolvePack, sampleBoards, wav } from "@ekonte/render";
 
 const { full, bare, tiny } = sampleBoards("terminal");
 const beep = { layers: [{ wave: "sine", hz: 440, decay: 0.05 }] };
@@ -33,9 +33,11 @@ describe("cues", () => {
 
 describe("the mix", () => {
   test("has the film's length, is never too loud, and is the same every time", async () => {
-    const pack = (await resolvePack("terminal")).sounds as Sounds;
+    const ref = await resolvePack("terminal");
+    const pack = ref.sounds as Sounds;
+    const recordings = await loadRecordings(pack, ref);
     for (const board of [full, bare, tiny]) {
-      const make = () => mix(hits(board, pack), pack, duration(board));
+      const make = () => mix(hits(board, pack), pack, duration(board), recordings);
       const [left, right] = make();
       expect(left.length).toBe(Math.ceil(duration(board) * RATE));
       const peak = [left, right].reduce((most, side) => side.reduce((max, x) => Math.max(max, Math.abs(x)), most), 0);
@@ -48,5 +50,6 @@ describe("the mix", () => {
 
 test("sounds that name a missing voice are refused", () => {
   expect(() => sounds({ run: [{ voice: "nope" }] })).toThrow(/no voice "nope"/);
+  expect(() => sounds({}, { voices: { a: {} } })).toThrow(/no layers and no takes/);
   expect(() => sounds({}, { bed: { voice: "gone" } })).toThrow(/no voice "gone"/);
 });

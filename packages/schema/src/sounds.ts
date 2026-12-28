@@ -21,9 +21,19 @@ export const Layer = z.strictObject({
 });
 export type Layer = z.infer<typeof Layer>;
 
+/** A moment cut out of a recording. */
+export const Take = z.strictObject({
+  file: z.string().describe("An npm path or a path inside the pack, as for fonts"),
+  from: z.number().min(0).max(600).default(0).describe("Second at which it starts"),
+  seconds: z.number().min(0.005).max(10).describe("Its length"),
+  speed: z.number().min(0.25).max(4).default(1).describe("Lower is slower and deeper"),
+});
+export type Take = z.infer<typeof Take>;
+
 /** A sound that can be played many times without being the same twice. */
 export const Voice = z.strictObject({
-  layers: z.array(Layer).min(1).max(8),
+  layers: z.array(Layer).max(8).default([]),
+  takes: z.array(Take).max(32).default([]).describe("Recordings of the same thing, all brought to the same level. Every hit plays another one"),
   vary: z.strictObject({ pitch: share.default(0), gain: share.default(0) }).optional().describe("How far each hit may be off, as a share"),
   room: share.default(0).describe("How much of it echoes in the room"),
 });
@@ -56,8 +66,8 @@ export const Cue = z.strictObject({
 export type Cue = z.infer<typeof Cue>;
 
 /**
- * How a pack sounds. Voices are synthesized from this description when a film
- * is composed, so a pack ships neither recordings nor code for it.
+ * How a pack sounds. Voices are made from this description when a film is
+ * composed: synthesized, cut from recordings, or both. It holds no code.
  */
 export const Sounds = z
   .strictObject({
@@ -69,6 +79,9 @@ export const Sounds = z
     const used = Object.values(cues).flat().flatMap((cue) => [cue.voice, cue.space, cue.enter, cue.erase].flat());
     for (const name of new Set([bed?.voice, ...used])) {
       if (name !== undefined && !Object.hasOwn(voices, name)) context.addIssue({ code: "custom", message: `there is no voice "${name}"` });
+    }
+    for (const [name, voice] of Object.entries(voices)) {
+      if (voice.layers.length + voice.takes.length === 0) context.addIssue({ code: "custom", message: `the voice "${name}" has no layers and no takes` });
     }
   });
 export type Sounds = z.infer<typeof Sounds>;

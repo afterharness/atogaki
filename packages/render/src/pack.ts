@@ -92,8 +92,8 @@ export function resolveTheme(name: string | undefined, pack: PackRef): Theme {
   return theme;
 }
 
-/** Resolves a theme's font files, from the pack first and the core second. */
-export function fontPath(file: string, pack: PackRef): string {
+/** Resolves a font or recording that a pack names, from the pack first and this package second. */
+export function filePath(file: string, pack: PackRef): string {
   const [scope = "", name = "", ...rest] = file.split("/");
   const isScoped = scope.startsWith("@");
   const packageName = isScoped ? `${scope}/${name}` : scope;
@@ -103,7 +103,7 @@ export function fontPath(file: string, pack: PackRef): string {
     const path = local && join(local, file.startsWith("./") ? file : inside);
     if (path && existsSync(path)) return path;
   }
-  throw new Error(`font file ${file} not found`);
+  throw new Error(`file ${file} not found`);
 }
 
 /** Folder of a package this one depends on. */

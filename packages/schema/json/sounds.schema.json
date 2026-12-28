@@ -30,7 +30,7 @@
         "type": "object",
         "properties": {
           "layers": {
-            "minItems": 1,
+            "default": [],
             "maxItems": 8,
             "type": "array",
             "items": {
@@ -155,6 +155,46 @@
               "additionalProperties": false
             }
           },
+          "takes": {
+            "default": [],
+            "description": "Recordings of the same thing, all brought to the same level. Every hit plays another one",
+            "maxItems": 32,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "description": "An npm path or a path inside the pack, as for fonts"
+                },
+                "from": {
+                  "default": 0,
+                  "description": "Second at which it starts",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 600
+                },
+                "seconds": {
+                  "type": "number",
+                  "minimum": 0.005,
+                  "maximum": 10,
+                  "description": "Its length"
+                },
+                "speed": {
+                  "default": 1,
+                  "description": "Lower is slower and deeper",
+                  "type": "number",
+                  "minimum": 0.25,
+                  "maximum": 4
+                }
+              },
+              "required": [
+                "file",
+                "seconds"
+              ],
+              "additionalProperties": false
+            }
+          },
           "vary": {
             "description": "How far each hit may be off, as a share",
             "type": "object",
@@ -182,9 +222,6 @@
             "maximum": 1
           }
         },
-        "required": [
-          "layers"
-        ],
         "additionalProperties": false
       }
     },

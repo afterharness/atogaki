@@ -4,7 +4,8 @@ import { duration, type Size, type Storyboard } from "@ekonte/schema";
 import { FRAMES, type FilmData } from "@ekonte/stage";
 import { build } from "esbuild";
 import { hits } from "./cues.js";
-import { checkPatterns, fontPath, packageDir, resolvePack, resolveTheme } from "./pack.js";
+import { checkPatterns, filePath, packageDir, resolvePack, resolveTheme } from "./pack.js";
+import { loadRecordings } from "./recordings.js";
 import { mix, wav } from "./synth.js";
 
 export interface ComposeOptions {
@@ -47,7 +48,7 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
 
   const fonts = await Promise.all(
     theme.files.map(async (font) => {
-      const source = fontPath(font.file, pack);
+      const source = filePath(font.file, pack);
       await cp(source, join(assets, basename(source)));
       return `@font-face{font-family:"${font.family}";font-weight:${font.weight};src:url("assets/${basename(source)}")}`;
     }),
@@ -81,7 +82,7 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
     ...(options.strict ? { strict: Object.fromEntries(packs.map((item) => [item.id, item.animations])) } : {}),
   };
   const sounds = options.mute ? undefined : pack.sounds;
-  if (sounds) await writeFile(join(assets, "sound.wav"), wav(mix(hits(board, sounds), sounds, duration(board))));
+  if (sounds) await writeFile(join(assets, "sound.wav"), wav(mix(hits(board, sounds), sounds, duration(board), await loadRecordings(sounds, pack))));
   const audio = sounds ? `<audio id="sound" src="assets/sound.wav" data-start="0" data-duration="${duration(board)}" data-volume="1"></audio>` : "";
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
   await writeFile(

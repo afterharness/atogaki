@@ -5,37 +5,30 @@
       { "wave": "noise", "attack": 1.2, "decay": 0.5, "gain": 0.05, "filter": { "kind": "low", "hz": 210, "q": 0.6 }, "tremolo": { "hz": 0.13, "depth": 0.35 } },
       { "wave": "sine", "hz": 58, "attack": 1.5, "decay": 0.5, "gain": 0.012, "tremolo": { "hz": 0.21, "depth": 0.5 } }
     ] },
-    "key": { "vary": { "pitch": 0.07, "gain": 0.4 }, "room": 0.07, "layers": [
-      { "wave": "noise", "decay": 0.026, "gain": 0.5, "filter": { "kind": "band", "hz": 3400, "q": 1.1 } },
-      { "wave": "noise", "decay": 0.08, "gain": 0.55, "filter": { "kind": "band", "hz": 950, "q": 2.2 } },
-      { "wave": "sine", "hz": 210, "to": 130, "decay": 0.072, "gain": 0.3 },
-      { "wave": "noise", "at": 0.052, "decay": 0.022, "gain": 0.16, "filter": { "kind": "band", "hz": 4600, "q": 1.4 } }
+    "key": { "vary": { "pitch": 0.05, "gain": 0.45 }, "takes": [
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.447, "seconds": 0.075 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.542, "seconds": 0.055 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.607, "seconds": 0.034 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.712, "seconds": 0.07 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.797, "seconds": 0.09 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.922, "seconds": 0.09 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 1.022, "seconds": 0.1 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 1.167, "seconds": 0.07 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 1.247, "seconds": 0.09 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 1.357, "seconds": 0.09 }
     ] },
-    "key-soft": { "vary": { "pitch": 0.09, "gain": 0.4 }, "room": 0.07, "layers": [
-      { "wave": "noise", "decay": 0.032, "gain": 0.36, "filter": { "kind": "band", "hz": 2300, "q": 0.9 } },
-      { "wave": "noise", "decay": 0.096, "gain": 0.6, "filter": { "kind": "band", "hz": 640, "q": 2 } },
-      { "wave": "sine", "hz": 170, "to": 110, "decay": 0.088, "gain": 0.32 }
+    "space": { "vary": { "pitch": 0.04, "gain": 0.3 }, "takes": [
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.797, "seconds": 0.09, "speed": 0.8 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.922, "seconds": 0.09, "speed": 0.8 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 1.022, "seconds": 0.1, "speed": 0.8 }
     ] },
-    "key-sharp": { "vary": { "pitch": 0.08, "gain": 0.45 }, "room": 0.07, "layers": [
-      { "wave": "noise", "decay": 0.018, "gain": 0.6, "filter": { "kind": "band", "hz": 4300, "q": 1.3 } },
-      { "wave": "noise", "decay": 0.058, "gain": 0.5, "filter": { "kind": "band", "hz": 1350, "q": 2.6 } },
-      { "wave": "sine", "hz": 260, "to": 170, "decay": 0.048, "gain": 0.22 },
-      { "wave": "noise", "at": 0.044, "decay": 0.019, "gain": 0.2, "filter": { "kind": "band", "hz": 5200, "q": 1.6 } }
+    "enter": { "vary": { "pitch": 0.03, "gain": 0.15 }, "takes": [
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/key-press.mp3", "from": 0.075, "seconds": 0.16, "speed": 0.9 }
     ] },
-    "space": { "vary": { "pitch": 0.05, "gain": 0.3 }, "room": 0.08, "layers": [
-      { "wave": "noise", "decay": 0.036, "gain": 0.323, "filter": { "kind": "band", "hz": 1500, "q": 0.9 } },
-      { "wave": "noise", "decay": 0.111, "gain": 0.712, "filter": { "kind": "band", "hz": 380, "q": 1.8 } },
-      { "wave": "sine", "hz": 130, "to": 88, "decay": 0.104, "gain": 0.399 }
-    ] },
-    "enter": { "vary": { "pitch": 0.04, "gain": 0.15 }, "room": 0.14, "layers": [
-      { "wave": "noise", "decay": 0.029, "gain": 0.372, "filter": { "kind": "band", "hz": 2700, "q": 0.9 } },
-      { "wave": "noise", "decay": 0.12, "gain": 0.496, "filter": { "kind": "band", "hz": 520, "q": 1.6 } },
-      { "wave": "sine", "hz": 155, "to": 82, "decay": 0.132, "gain": 0.341 },
-      { "wave": "noise", "at": 0.075, "decay": 0.024, "gain": 0.186, "filter": { "kind": "band", "hz": 3600, "q": 1.3 } }
-    ] },
-    "erase": { "vary": { "pitch": 0.06, "gain": 0.2 }, "room": 0.1, "layers": [
-      { "wave": "noise", "attack": 0.01, "decay": 0.14, "gain": 0.4, "filter": { "kind": "band", "hz": 3200, "to": 500, "q": 1.6 } },
-      { "wave": "triangle", "hz": 420, "to": 160, "decay": 0.1, "gain": 0.14 }
+    "erase": { "vary": { "pitch": 0.04, "gain": 0.2 }, "takes": [
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.447, "seconds": 0.075, "speed": 0.88 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 0.712, "seconds": 0.07, "speed": 0.88 },
+      { "file": "hyperframes/dist/skills/media-use/audio/assets/sfx/typing.mp3", "from": 1.247, "seconds": 0.09, "speed": 0.88 }
     ] },
     "open": { "vary": { "pitch": 0.01, "gain": 0.2 }, "room": 0.3, "layers": [
       { "wave": "sine", "hz": 784, "decay": 0.13, "gain": 0.16 },
@@ -130,7 +123,7 @@
   "cues": {
     "prompt": [
       { "voice": "window", "from": 0 },
-      { "voice": ["key", "key-soft", "key-sharp"], "space": "space", "enter": "enter", "follow": "text", "from": 0.03, "to": 0.72, "every": 0.075 }
+      { "voice": "key", "space": "space", "enter": "enter", "follow": "text", "from": 0.03, "to": 0.72, "every": 0.075 }
     ],
     "read": [
       { "voice": "open", "follow": "paths", "climb": [0, 3, 5, 7, 10, 7, 5, 3], "every": 0.1, "pan": -0.45 },
@@ -138,19 +131,19 @@
     ],
     "search": [
       { "voice": "window", "gain": 0.6 },
-      { "voice": ["key", "key-soft", "key-sharp"], "space": "space", "enter": "enter", "follow": "text", "from": 0.05, "to": 0.35, "every": 0.055 },
+      { "voice": "key", "space": "space", "enter": "enter", "follow": "text", "from": 0.05, "to": 0.35, "every": 0.055 },
       { "voice": "ping", "from": 0.4, "pan": -0.3 },
       { "voice": "scan", "from": 0.4, "to": 0.85, "stretch": true, "gain": 0.8, "pan": -0.4 },
       { "voice": "found", "follow": "paths", "from": 0.42, "to": 0.9, "climb": [0, 2, 4, 7, 9, 12], "pan": -0.4 }
     ],
     "edit": [
       { "voice": "deep", "spotlight": true },
-      { "voice": ["key", "key-soft", "key-sharp"], "space": "space", "enter": "enter", "erase": "erase", "follow": "text", "from": 0.1, "to": 0.84, "every": 0.07, "pan": 0.15 },
+      { "voice": "key", "space": "space", "enter": "enter", "erase": "erase", "follow": "text", "from": 0.1, "to": 0.84, "every": 0.085, "pan": 0.15 },
       { "voice": "pop", "follow": "also", "from": 0.1, "to": 0.6, "climb": [0, 3, 5, 7, 10, 12], "every": 0.08, "gain": 0.7, "pan": -0.5 },
       { "voice": "done", "from": 0.86, "gain": 0.7, "pan": 0.15 }
     ],
     "run": [
-      { "voice": ["key", "key-soft", "key-sharp"], "space": "space", "enter": "enter", "follow": "text", "from": 0, "to": 0.28, "every": 0.055, "pan": 0.1 },
+      { "voice": "key", "space": "space", "enter": "enter", "follow": "text", "from": 0, "to": 0.28, "every": 0.055, "pan": 0.1 },
       { "voice": "churn", "from": 0.29, "to": 0.43, "stretch": true, "pan": 0.1 },
       { "voice": "print", "follow": "output", "from": 0.46, "to": 0.7 },
       { "voice": "tick", "when": { "ok": true, "class": ["test", "build", "lint"] }, "follow": "files", "from": 0.42, "to": 0.76, "every": 0.035, "climb": [0, 2, 4, 5, 7, 9, 11, 12], "gain": 0.7, "pan": -0.5 },
@@ -163,7 +156,7 @@
       { "voice": "reply", "from": 0.5, "pan": 0.5 }
     ],
     "commit": [
-      { "voice": ["key", "key-soft", "key-sharp"], "space": "space", "enter": "enter", "follow": "text", "from": 0, "to": 0.35, "every": 0.055, "pan": 0.1 },
+      { "voice": "key", "space": "space", "enter": "enter", "follow": "text", "from": 0, "to": 0.35, "every": 0.055, "pan": 0.1 },
       { "voice": "stamp", "from": 0.4 }
     ],
     "spawn": [

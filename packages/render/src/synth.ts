@@ -1,4 +1,4 @@
-import type { Layer, Sounds, Voice } from "@ekonte/schema";
+import type { Layer, Sounds, Take, Voice } from "@ekonte/schema";
 import { clamp, createRng, type Rng } from "@ekonte/stage";
 import type { Hit } from "./cues.js";
 
@@ -7,6 +7,9 @@ export const RATE = 48000;
 
 /** Two channels of samples, nominally from −1 to 1. */
 export type Stereo = [Float32Array, Float32Array];
+
+/** Recordings by the file name that takes use, as one channel of samples. */
+export type Recordings = Map<string, Float32Array>;
 
 /** Samples between two updates of a filter that moves. */
 const BLOCK = 32;
@@ -68,11 +71,36 @@ function playLayer(out: Float32Array, layer: Layer, hold: number, bend: number, 
   }
 }
 
-/** Synthesizes one hit of a voice. */
-function playVoice(voice: Voice, shift: number, hold: number | undefined, rng: Rng): Float32Array {
+/** Loudest sample of a take, whatever the level it was recorded at. */
+const TAKE_LEVEL = 0.6;
+
+/** Cuts a take out of its recording, at another speed if need be, without clicks at the ends. */
+function playTake(take: Take, recording: Float32Array, bend: number): Float32Array {
+  const speed = take.speed * bend;
+  const from = take.from * RATE;
+  const out = new Float32Array(Math.ceil((take.seconds * RATE) / speed));
+  const [rise, fall] = [0.0008 * RATE, Math.min(out.length * 0.4, 0.018 * RATE)];
+  let peak = 1e-6;
+  for (let i = 0; i < out.length; i++) {
+    const at = from + i * speed;
+    const [a, b] = [recording[Math.floor(at)] ?? 0, recording[Math.floor(at) + 1] ?? 0];
+    const sample = (a + (b - a) * (at % 1)) * Math.min(1, i / rise, (out.length - i) / fall);
+    out[i] = sample;
+    peak = Math.max(peak, Math.abs(sample));
+  }
+  return out.map((sample) => (sample / peak) * TAKE_LEVEL);
+}
+
+/** Plays one hit of a voice. */
+function playVoice(voice: Voice, shift: number, hold: number | undefined, rng: Rng, recordings: Recordings): Float32Array {
   const lasts = (layer: Layer) => layer.at + layer.attack + (hold ?? layer.hold) + layer.decay;
-  const out = new Float32Array(Math.ceil(Math.max(...voice.layers.map(lasts)) * RATE) + 1);
   const bend = 2 ** (shift / 12) * (1 + (voice.vary?.pitch ?? 0) * rng.between(-1, 1));
+  const take = voice.takes.length > 0 ? rng.pick(voice.takes) : undefined;
+  const recording = take && recordings.get(take.file);
+  if (take && !recording) throw new Error(`the recording ${take.file} was not loaded`);
+  const cut = take && recording ? playTake(take, recording, bend) : new Float32Array(0);
+  const out = new Float32Array(Math.max(cut.length, Math.ceil(Math.max(0, ...voice.layers.map(lasts)) * RATE) + 1));
+  out.set(cut);
   for (const layer of voice.layers) playLayer(out, layer, hold ?? layer.hold, bend, rng);
   return out;
 }
@@ -108,9 +136,10 @@ const limit = (x: number) => (Math.abs(x) <= 0.6 ? x : Math.sign(x) * (0.6 + 0.3
  * Plays all hits into one soundtrack of the film's length. The same hits
  * always give the same samples.
  *
+ * @param recordings every file that a take is cut from; see `loadRecordings`.
  * @param seconds length of the film. What still rings then fades out before it.
  */
-export function mix(hits: Hit[], sounds: Sounds, seconds: number): Stereo {
+export function mix(hits: Hit[], sounds: Sounds, seconds: number, recordings: Recordings = new Map()): Stereo {
   const length = Math.ceil(seconds * RATE);
   const [left, right, room] = [new Float32Array(length), new Float32Array(length), new Float32Array(length)];
   const bed: Hit[] = sounds.bed ? [{ at: 0, voice: sounds.bed.voice, gain: sounds.bed.gain, pan: 0, shift: 0, hold: seconds }] : [];
@@ -119,7 +148,7 @@ export function mix(hits: Hit[], sounds: Sounds, seconds: number): Stereo {
     if (!voice) continue;
     const rng = createRng(index, 4711);
     const gain = hit.gain * (1 - (voice.vary?.gain ?? 0) * rng());
-    const sound = playVoice(voice, hit.shift, hit.hold, rng);
+    const sound = playVoice(voice, hit.shift, hit.hold, rng, recordings);
     // Equal power, so a sound is as loud at the side as in the middle.
     const angle = ((hit.pan + 1) * Math.PI) / 4;
     const [l, r] = [Math.cos(angle) * Math.SQRT2 * gain, Math.sin(angle) * Math.SQRT2 * gain];
