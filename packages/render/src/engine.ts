@@ -92,10 +92,11 @@ export async function render(dir: string, options: RenderOptions): Promise<strin
  */
 export function restingPoints(board: Storyboard): number[] {
   let start = 0;
-  return board.beats.flatMap((beat) => {
+  return board.beats.flatMap((beat, index) => {
     const from = start;
+    const leaving = index === board.beats.length - 1 ? 0.55 : 0.3;
     start += beat.seconds;
-    return [0.82, 0.9].map((share) => Number((from + Math.min(beat.seconds * share, beat.seconds - 0.3)).toFixed(3)));
+    return [0.82, 0.9].map((share) => Number((from + Math.min(beat.seconds * share, beat.seconds - leaving)).toFixed(3)));
   });
 }
 
@@ -142,13 +143,13 @@ export async function audit(dir: string, options: { at?: number[] } = {}): Promi
 }
 
 /**
- * Starts the renderer's own live preview for a composition and keeps it in
- * the foreground until it exits.
+ * Opens the renderer's own live preview, which reloads when the composition
+ * changes, and keeps it in the foreground until it exits.
  */
 export function preview(dir: string, options: { port?: number } = {}): Promise<number> {
   return new Promise((done, fail) => {
     const bin = join(packageDir("hyperframes"), "bin", "hyperframes.mjs");
-    const args = [bin, "play", ...(options.port ? ["--port", String(options.port)] : [])];
+    const args = [bin, "preview", "--foreground", ...(options.port ? ["--port", String(options.port)] : [])];
     const child = spawn(process.execPath, args, {
       cwd: dir,
       env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: "1" },

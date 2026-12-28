@@ -14,6 +14,8 @@ export interface ComposeOptions {
   theme?: string;
   fps?: number;
   cwd?: string;
+  /** Overwrite files in place, so a preview that is watching them survives. */
+  inPlace?: boolean;
 }
 
 /**
@@ -33,7 +35,7 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
   const theme = resolveTheme(options.theme ?? board.theme, pack);
   const frame = FRAMES[size];
   const assets = join(dir, "assets");
-  await rm(dir, { recursive: true, force: true });
+  if (!options.inPlace) await rm(dir, { recursive: true, force: true });
   await mkdir(assets, { recursive: true });
 
   const fonts = await Promise.all(

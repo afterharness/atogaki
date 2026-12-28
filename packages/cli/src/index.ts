@@ -1,1 +1,291 @@
-export {};
+import { watch } from "node:fs";
+import { rm } from "node:fs/promises";
+import { basename, dirname, join, resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
+import { parseArgs } from "node:util";
+import { toAbstract } from "@ekonte/director";
+import { compose, preview, render } from "@ekonte/render";
+import { Cut, duration, onScreenText, Size, type Storyboard } from "@ekonte/schema";
+import { policyFor } from "./policy.js";
+import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
+import { approve, isApproved, openProject, textHash, type Project } from "./store.js";
+
+const HELP = `ekonte: turn a coding agent session into a short vertical video
+
+  ekonte                       pick a recent session and make a reel
+  ekonte plan [session]        write a storyboard; session is an id, a file, or "latest"
+  ekonte preview [storyboard]  open the cut in a browser, reloading on edits
+  ekonte review [storyboard]   list every string that will appear on screen
+  ekonte render [storyboard]   write the video
+  ekonte validate [storyboard] check a storyboard edited by hand or by a model
+
+Planning
+  --cut teaser|standard|deep   length and pacing (default: standard)
+  --commit <sha>               only the work behind one commit
+  --title <text>               title for the last card
+  --seed <number>              pick a different mix of scenes
+  --abstract                   hide all code, names, and text
+
+Style, for plan, preview, and render
+  --pack <name>                core, an npm package, or a folder
+  --theme <name>               sheet, night, or the pack's own
+
+Rendering
+  --size 9:16|1:1|16:9         frame shape (default: 9:16)
+  --out <file>                 output file; a .gif name makes a GIF
+  --fps 30|60                  frames per second
+  --draft                      faster and rougher
+  --docker                     identical files on every machine
+
+Review
+  --approve <code>             approve the text that "ekonte review" printed the code for
+`;
+
+const OPTIONS = {
+  cut: { type: "string" },
+  commit: { type: "string" },
+  title: { type: "string" },
+  seed: { type: "string" },
+  abstract: { type: "boolean" },
+  pack: { type: "string" },
+  theme: { type: "string" },
+  size: { type: "string" },
+  out: { type: "string", short: "o" },
+  fps: { type: "string" },
+  draft: { type: "boolean" },
+  docker: { type: "boolean" },
+  approve: { type: "string" },
+  port: { type: "string" },
+  help: { type: "boolean", short: "h" },
+} as const;
+
+type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>["values"];
+
+const say = (text = "") => void process.stdout.write(`${text}\n`);
+const isInteractive = () => process.stdin.isTTY === true && process.stdout.isTTY === true;
+
+async function ask(question: string): Promise<string> {
+  const prompt = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return (await prompt.question(question)).trim();
+  } finally {
+    prompt.close();
+  }
+}
+
+/** Parses a flag against a fixed list of values. */
+function oneOf<T extends string>(name: string, value: string | undefined, allowed: readonly T[]): T | undefined {
+  if (value === undefined) return undefined;
+  if (!allowed.includes(value as T)) throw new Error(`--${name} must be one of ${allowed.join(", ")}`);
+  return value as T;
+}
+
+function numberOf(name: string, value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < 0) throw new Error(`--${name} must be a whole number`);
+  return number;
+}
+
+function planOptions(values: Values): PlanOptions {
+  const cut = oneOf("cut", values.cut, Cut.options);
+  const seed = numberOf("seed", values.seed);
+  return {
+    ...(cut ? { cut } : {}),
+    ...(seed === undefined ? {} : { seed }),
+    ...(values.pack ? { pack: values.pack } : {}),
+    ...(values.title ? { title: values.title } : {}),
+    ...(values.commit ? { commit: values.commit } : {}),
+    ...(values.abstract ? { abstract: true } : {}),
+  };
+}
+
+/** Prints a storyboard as a shot list. */
+function describe(board: Storyboard): void {
+  say(`${board.title}  ·  ${board.tier}, score ${board.score}  ·  ${duration(board)} s  ·  ${board.mode}`);
+  let start = 0;
+  for (const beat of board.beats) {
+    const time = `${start}–${start + beat.seconds}`;
+    say(`  ${time.padEnd(11)} ${beat.action.padEnd(7)} ${beat.spotlight ? "★" : " "} ${beat.caption.text}`);
+    start += beat.seconds;
+  }
+}
+
+function listText(board: Storyboard): void {
+  say(`Everything "${board.title}" will show:`);
+  for (const { beat, text } of onScreenText(board)) say(`  ${beat.padEnd(12)} ${text}`);
+}
+
+/**
+ * Applies the repo's current policy to a storyboard about to be shown. This
+ * runs again at render time because the storyboard may have been edited, or
+ * the policy changed, since it was planned.
+ */
+async function applyPolicy(project: Project, abstract = false): Promise<Storyboard> {
+  const policy = await policyFor(project.cwd);
+  if (policy.level === "deny") throw new Error(`videos are not allowed here: ${policy.reason}`);
+  const mustHide = abstract || policy.level === "abstract" || project.board.mode === "abstract";
+  if (policy.level === "abstract" && project.board.mode === "public") say(`Abstract mode: ${policy.reason}.`);
+  return mustHide ? toAbstract(project.board) : project.board;
+}
+
+/** Shows all text and records approval. Returns whether it was given. */
+async function review(board: Storyboard, code?: string): Promise<boolean> {
+  const hash = textHash(board);
+  if (code !== undefined) {
+    if (code !== hash) throw new Error("that code does not match this storyboard; its text has changed, so review it again");
+    await approve(board);
+    say("Approved.");
+    return true;
+  }
+  listText(board);
+  if (await isApproved(board)) {
+    say("Already approved.");
+    return true;
+  }
+  if (!isInteractive()) {
+    say(`Not approved. Read the list, then run: ekonte review --approve ${hash}`);
+    return false;
+  }
+  const answer = await ask("Is all of this fine to publish? [y/N] ");
+  if (!/^y(es)?$/i.test(answer)) return false;
+  await approve(board);
+  return true;
+}
+
+const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "reel";
+
+async function renderProject(project: Project, values: Values): Promise<number> {
+  const board = await applyPolicy(project, values.abstract);
+  if (!(await isApproved(board)) && !(await review(board))) {
+    say("Nothing rendered: the text on screen has to be approved first.");
+    return 2;
+  }
+  const size = oneOf("size", values.size, Size.options) ?? "9:16";
+  const output = resolve(values.out ?? `${slug(board.title)}${size === "9:16" ? "" : `-${size.replace(":", "x")}`}.mp4`);
+  if (!/\.(mp4|gif)$/.test(output)) throw new Error("--out must end in .mp4 or .gif");
+  const format = output.endsWith(".gif") ? "gif" : "mp4";
+  const fps = numberOf("fps", values.fps);
+  const dir = join(project.dir, `composition-${process.pid}`);
+  await compose(board, {
+    size,
+    dir,
+    ...(values.pack ? { pack: values.pack } : {}),
+    ...(values.theme ? { theme: values.theme } : {}),
+    ...(fps ? { fps } : {}),
+  });
+  let shown = -1;
+  const started = performance.now();
+  try {
+    await render(dir, {
+      output,
+      format,
+      ...(fps ? { fps } : {}),
+      ...(values.draft ? { quality: "draft" as const } : {}),
+      ...(values.docker ? { docker: true } : {}),
+      onProgress(percent) {
+        if (!process.stdout.isTTY || percent <= shown) return;
+        shown = percent;
+        process.stdout.write(`\rRendering ${percent}%`);
+      },
+    });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+  if (shown >= 0) process.stdout.write("\r");
+  say(`${output}  ·  ${duration(board)} s of video in ${((performance.now() - started) / 1000).toFixed(1)} s`);
+  return 0;
+}
+
+
+
+async function previewProject(project: Project, target: string | undefined, values: Values): Promise<number> {
+  const size = oneOf("size", values.size, Size.options) ?? "9:16";
+  const dir = join(project.dir, "preview");
+  const write = async (current: Project) =>
+    compose(await applyPolicy(current, values.abstract), {
+      size,
+      dir,
+      inPlace: true,
+      ...(values.pack ? { pack: values.pack } : {}),
+      ...(values.theme ? { theme: values.theme } : {}),
+    });
+  await write(project);
+  let timer: NodeJS.Timeout | undefined;
+  const watcher = watch(dirname(project.file), (_event, name) => {
+    if (name !== basename(project.file)) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      openProject(target ?? project.file).then(write).then(
+        () => say("Reloaded."),
+        (error: Error) => say(error.message),
+      );
+    }, 150);
+  });
+  say(`Editing ${project.file} reloads the preview.`);
+  const port = numberOf("port", values.port);
+  try {
+    return await preview(dir, port ? { port } : {});
+  } finally {
+    watcher.close();
+  }
+}
+
+/** Lets the user choose among recent sessions. */
+async function pick() {
+  const recent = (await allSessions()).slice(0, 12);
+  if (recent.length === 0) throw new Error("no saved sessions found on this machine");
+  for (const [index, ref] of recent.entries()) {
+    const when = new Date(ref.updated).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    say(`${String(index + 1).padStart(3)}  ${(ref.title ?? ref.id).slice(0, 56).padEnd(57)} ${ref.harness.padEnd(12)} ${when}`);
+  }
+  const ref = recent[Number((await ask("Which session? [1] ")) || "1") - 1];
+  if (!ref) throw new Error("no such session in the list");
+  return ref;
+}
+
+async function plan(target: string | undefined, values: Values): Promise<Project> {
+  const ref = target || !isInteractive() ? await findSession(target ?? "latest") : await pick();
+  const { project, policy } = await planSession(ref, planOptions(values));
+  if (project.board.mode === "abstract" && !values.abstract) say(`Abstract mode: ${policy.reason}.`);
+  describe(project.board);
+  say(project.file);
+  return project;
+}
+
+async function run(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({ args, options: OPTIONS, allowPositionals: true });
+  const [command, target] = positionals;
+  if (values.help || command === "help" || (!command && !isInteractive())) {
+    say(HELP);
+    return 0;
+  }
+  switch (command) {
+    case undefined:
+      return renderProject(await plan(undefined, values), values);
+    case "plan":
+      await plan(target, values);
+      return 0;
+    case "preview":
+      return previewProject(await openProject(target), target, values);
+    case "review":
+      return (await review(await applyPolicy(await openProject(target), values.abstract), values.approve)) ? 0 : 2;
+    case "render":
+      return renderProject(await openProject(target), values);
+    case "validate":
+      describe((await openProject(target)).board);
+      return 0;
+    default:
+      throw new Error(`unknown command "${command}"; see ekonte --help`);
+  }
+}
+
+/** Runs the CLI and returns its exit code: 0 done, 1 failed, 2 not approved. */
+export async function main(args: string[]): Promise<number> {
+  try {
+    return await run(args);
+  } catch (error) {
+    process.stderr.write(`ekonte: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
+}

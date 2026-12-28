@@ -1,9 +1,21 @@
 {
-  "name": "@ekonte/cli",
+  "name": "ekonte",
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "files": ["dist"],
-  "dependencies": {"@ekonte/schema": "*", "@ekonte/adapters": "*", "@ekonte/director": "*", "@ekonte/render": "*"}
+  "files": [
+    "dist",
+    "bin",
+    "commands"
+  ],
+  "dependencies": {
+    "@ekonte/adapters": "*",
+    "@ekonte/director": "*",
+    "@ekonte/pack-core": "*",
+    "@ekonte/render": "*",
+    "@ekonte/schema": "*"
+  },
+  "bin": {
+    "ekonte": "bin/ekonte.js"
+  }
 }

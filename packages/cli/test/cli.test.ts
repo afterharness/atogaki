@@ -1,0 +1,115 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sampleBoards } from "@ekonte/render";
+import { parseRemote, policyFor } from "../src/policy.js";
+import { approve, isApproved, openProject, textHash } from "../src/store.js";
+
+let root: string;
+let repo: string;
+const saved = { ...process.env };
+
+/** Makes a throwaway repo, with Ekonte's and gh's settings in throwaway folders too. */
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "ekonte-"));
+  repo = join(root, "repo");
+  mkdirSync(join(repo, ".ekonte"), { recursive: true });
+  mkdirSync(join(root, "home"));
+  mkdirSync(join(root, "gh"));
+  process.env.EKONTE_HOME = join(root, "home");
+  process.env.GH_CONFIG_DIR = join(root, "gh");
+  execFileSync("git", ["init", "-q", repo]);
+  execFileSync("git", ["-C", repo, "config", "user.name", "Sam Sample"]);
+});
+
+afterEach(() => {
+  process.env = { ...saved };
+  rmSync(root, { recursive: true, force: true });
+});
+
+const remote = (name: string, url: string) => execFileSync("git", ["-C", repo, "remote", "add", name, url]);
+const repoPolicy = (value: unknown) => writeFileSync(join(repo, ".ekonte", "policy.json"), JSON.stringify(value));
+const userConfig = (value: unknown) => writeFileSync(join(root, "home", "config.json"), JSON.stringify(value));
+
+describe("policy", () => {
+  it("is abstract without a repo, a remote, or a policy", async () => {
+    expect((await policyFor(undefined)).level).toBe("abstract");
+    expect((await policyFor(repo)).level).toBe("abstract");
+  });
+
+  it("is public only when every remote is the user's own", async () => {
+    userConfig({ accounts: ["sam"] });
+    remote("origin", "git@github.com:Sam/thing.git");
+    expect((await policyFor(repo)).level).toBe("public");
+    remote("upstream", "https://github.com/bigcorp/thing.git");
+    expect((await policyFor(repo)).level).toBe("abstract");
+  });
+
+  it("knows accounts from the GitHub CLI, per host", async () => {
+    writeFileSync(join(root, "gh", "hosts.yml"), "github.com:\n    user: sam\n");
+    remote("origin", "https://github.com/sam/thing");
+    expect((await policyFor(repo)).level).toBe("public");
+    execFileSync("git", ["-C", repo, "remote", "set-url", "origin", "https://git.corp.example/sam/thing"]);
+    expect((await policyFor(repo)).level).toBe("abstract");
+  });
+
+  it("lets user settings tighten a repo's limit but never loosen it", async () => {
+    const levels = ["public", "abstract", "deny"] as const;
+    for (const [i, own] of levels.entries()) {
+      for (const [j, user] of levels.entries()) {
+        repoPolicy({ policy: own });
+        userConfig({ policy: user });
+        expect((await policyFor(repo)).level).toBe(levels[Math.max(i, j)]);
+      }
+    }
+  });
+
+  it("finds the repo's file from a subfolder and joins blocklists", async () => {
+    repoPolicy({ policy: "public", blocklist: ["Project Falcon"] });
+    userConfig({ blocklist: ["Acme"] });
+    mkdirSync(join(repo, "a", "b"), { recursive: true });
+    const policy = await policyFor(join(repo, "a", "b"));
+    expect(policy.level).toBe("public");
+    expect(policy.blocklist).toEqual(expect.arrayContaining(["Project Falcon", "Acme", "Sam Sample"]));
+  });
+
+  it("refuses to guess when a policy file is broken", async () => {
+    writeFileSync(join(repo, ".ekonte", "policy.json"), "{ policy: deny }");
+    await expect(policyFor(repo)).rejects.toThrow("not valid JSON");
+    repoPolicy({ policy: "none" });
+    await expect(policyFor(repo)).rejects.toThrow("must be public, abstract, or deny");
+  });
+
+  it("reads host and owner from every remote form", () => {
+    for (const url of ["git@github.com:sam/x.git", "https://github.com/sam/x", "ssh://git@github.com:22/sam/x.git", "https://t0k@github.com/Sam/x.git"]) {
+      expect(parseRemote(url)).toEqual({ host: "github.com", owner: "sam" });
+    }
+    expect(parseRemote("/srv/git/x.git")).toBeNull();
+  });
+});
+
+describe("approval", () => {
+  const board = sampleBoards("core")[0]!;
+
+  it("is voided by any change to the text, but not by timing", async () => {
+    await approve(board);
+    expect(await isApproved(board)).toBe(true);
+    const retimed = structuredClone(board);
+    retimed.beats[1]!.seconds += 0.5;
+    expect(await isApproved(retimed)).toBe(true);
+    const reworded = structuredClone(board);
+    reworded.beats[1]!.caption.text = "Something else";
+    expect(await isApproved(reworded)).toBe(false);
+    expect(textHash(reworded)).not.toBe(textHash(board));
+  });
+
+  it("opens a storyboard file and rejects a broken one", async () => {
+    const file = join(repo, "reel.json");
+    writeFileSync(file, JSON.stringify(board));
+    expect((await openProject(file)).cwd).toBe(repo);
+    writeFileSync(file, JSON.stringify({ ...board, beats: [] }));
+    await expect(openProject(file)).rejects.toThrow();
+  });
+});
