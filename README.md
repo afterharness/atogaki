@@ -49,9 +49,11 @@ A pack brings a world and a set of animations for each kind of action.
 | `core` | A city. Folders are blocks, files are buildings, and the sun rises as the work gets done |
 | `arcade` | A platform game. Files are towers of bricks, and failing tests let bugs loose |
 | `blueprint` | A floor plan. Files are rooms, filled in line by line |
-| `terminal` | An editor with a file tree, tabs, and a shell. Subagents get their own windows. Has sound: keystrokes, scans, and passing and failing checks |
+| `terminal` | An editor with a file tree, tabs, and a shell. Subagents get their own windows |
 
-Animations are chosen separately, and work in any world:
+Every pack has its own sounds. The city has mallets, wind, and thunder, the platform game has the beeps of an old console, the floor plan has pencil strokes and a rubber stamp, and the editor has keystrokes and scans. `--mute` leaves them out.
+
+Animations are chosen separately, and work in any world. The sounds stay those of the `--pack`:
 
 ```sh
 ekonte animations                                  # list them all, by action
@@ -125,4 +127,4 @@ just test                     # unit tests
 just test-packs               # renders every pack in every size and checks it
 ```
 
-Sounds are synthesized from a description in the pack, except for the keystrokes, which are cut from a recording that comes with HyperFrames ([Pixabay Content License](https://pixabay.com/service/license-summary/)). Only `terminal` has any so far; the other packs are silent. The timeline is driven by [GSAP](https://gsap.com/standard-license), which is free to use but not open source: read its terms before you redistribute this project.
+Sounds are synthesized from a description in the pack, except for the keystrokes, which are cut from a recording that comes with HyperFrames ([Pixabay Content License](https://pixabay.com/service/license-summary/)). The timeline is driven by [GSAP](https://gsap.com/standard-license), which is free to use but not open source: read its terms before you redistribute this project.
