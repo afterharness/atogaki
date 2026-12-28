@@ -1,10 +1,7 @@
 import type { DiffLine } from "@ekonte/schema";
 
-/** Characters of 36 px code that fit the safe area of a vertical frame. */
-export const CODE_WIDTH = 34;
-
-/** `3 files`, `1 file`. */
-export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** Characters of a code line that can be shown beside a file. */
+export const CODE_WIDTH = 52;
 
 /** Cuts text at a word boundary and marks the cut. */
 export function clip(text: string, max: number): string {
@@ -14,15 +11,12 @@ export function clip(text: string, max: number): string {
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
-/** The last path segment. */
-export const fileName = (path: string) => path.split("/").at(-1) || path;
-
 /**
  * Reduces a prompt to what fits on screen: its first meaningful sentences.
  * Code blocks, links, headings, and pasted material below the opening
- * paragraph are left behind, since a viewer needs the ask, not the spec.
+ * paragraph are left behind, since the opening is the request and the rest is detail.
  */
-export function shortenPrompt(text: string, max = 130): string {
+export function shortenPrompt(text: string, max = 220): string {
   const plain = text
     .replace(/```[\s\S]*?(```|$)/g, " ")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
@@ -40,28 +34,6 @@ export function shortenPrompt(text: string, max = 130): string {
     short += sentence;
   }
   return clip(short.trim(), max);
-}
-
-const STOP = new Set(
-  "about above after again against also been before being below between both could does doing down each from further have having here into itself just like make more most need only other ours please same should some such than that their them then there these they this those through under until very want were what when where which while will with would your implement when ready".split(" "),
-);
-
-/** Up to three words to emphasize: ones the session kept coming back to, then long ones. */
-export function keywords(text: string, vocabulary: string): string[] {
-  const seen = new Set<string>();
-  const known = vocabulary.toLowerCase();
-  return (text.match(/[\p{L}][\p{L}\p{N}-]{3,}/gu) ?? [])
-    .filter((word) => {
-      const key = word.toLowerCase();
-      if (STOP.has(key) || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .map((word, index) => ({ word, index, weight: word.length + (known.includes(word.toLowerCase()) ? 20 : 0) }))
-    .sort((a, b) => b.weight - a.weight || a.index - b.index)
-    .slice(0, 3)
-    .sort((a, b) => a.index - b.index)
-    .map(({ word }) => word);
 }
 
 /** Fits a line to the code width by sliding a window over `focus`. */
@@ -99,7 +71,7 @@ function hook(lines: DiffLine[]): number {
  * starting where it gets interesting, without shared indentation, each line
  * cropped around what changed.
  */
-export function excerpt(hunks: DiffLine[][], max = 9): DiffLine[] {
+export function excerpt(hunks: DiffLine[][], max = 8): DiffLine[] {
   const changed = (hunk: DiffLine[]) => hunk.filter((line) => line.op !== " " && !DULL.test(line.text)).length;
   const best = hunks.reduce<DiffLine[]>((top, hunk) => (changed(hunk) > changed(top) ? hunk : top), hunks[0] ?? []);
   const first = hook(best);
@@ -125,6 +97,9 @@ export function excerpt(hunks: DiffLine[][], max = 9): DiffLine[] {
 
 const GOOD = /\bpass(ed|es|ing)?\b|\btests?\b.*\d|\bsuccess|\bsucceeded\b|\bcompiled\b|\bbuilt\b|\bfinished\b|\b(0|no) (errors|problems|issues)\b|\bok\b|^\s*[✓✔]/i;
 const BAD = /\berror\b|\w(Error|Exception)\b|\bfail(ed|ure|ures|s|ing)?\b|\bpanic|\bassert|\bexpected\b|\bcannot\b|\bcan't\b|\bnot found\b|\bdenied\b|\bundefined\b|^\s*[×✗✘✕❯]/i;
+/** A test runner's own summary, the best evidence there is. */
+const SUMMARY = /^\s*(tests?|test files|test result|ran|=+)\b.*\d|^\s*\d+ (tests? )?(passed|failed|passing|failing)\b|^\s*(FAIL|--- FAIL)\b|AssertionError|\berror (TS|\[?E)\d+/i;
+const NOTE = /\bwarn(ing)?\b/i;
 const DATA = /[{[]"|"[:,]|\\"/;
 
 /**
@@ -139,8 +114,9 @@ export function outputLines(tail: string[], ok: boolean, max: number): string[] 
     .map((line) => line.replace(/\t/g, " ").replace(/[─-╿⎯═]{2,}/g, "").replace(/ {3,}/g, "  ").trim())
     .filter((line) => (line.match(/[\p{L}\p{N}]/gu) ?? []).length >= Math.max(2, line.length * 0.4));
   const plain = [...new Set(lines)].filter((line) => !DATA.test(line));
-  const evidence = plain.filter((line) => (ok ? GOOD.test(line) && !BAD.test(line) : BAD.test(line)));
-  return (evidence.length > 0 || ok ? evidence : plain).slice(0, max).map((line) => cropLine(line));
+  const evidence = plain.filter((line) => (ok ? GOOD.test(line) && !BAD.test(line) && !NOTE.test(line) : BAD.test(line)));
+  const best = evidence.filter((line) => SUMMARY.test(line));
+  return (best.length > 0 ? best : evidence.length > 0 || ok ? evidence : plain).slice(0, max).map((line) => cropLine(line));
 }
 
 /** FNV-1a, for a seed that depends only on the session. */

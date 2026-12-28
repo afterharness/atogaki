@@ -1,0 +1,362 @@
+import { duration, schedule, type Size, type Slot, type Step, type Storyboard } from "@ekonte/schema/browser";
+import { mix } from "./color.js";
+import { clamp, easeInOut, easeOut } from "./math.js";
+import { createRng } from "./rng.js";
+import { FRAMES, type AgentState, type Box, type FileInfo, type FileState, type Point, type Scene, type World } from "./scene.js";
+import type { Theme } from "./theme.js";
+
+/** What the renderer writes into the page next to the storyboard. */
+export interface FilmData {
+  board: Storyboard;
+  size: Size;
+  theme: Theme;
+  /**
+   * Set by pack tests: report hard to read text, and animations that differ
+   * from these lists, which are the ones in the packs' manifests.
+   */
+  strict?: Record<string, Record<string, string[]>>;
+}
+
+/** How often the camera's path is worked out, per second. */
+const CAMERA_RATE = 60;
+
+/** Everything that happens to one file. */
+interface FileTrack {
+  info: FileInfo;
+  place: Box;
+  changes: { start: number; end: number; added: number; removed: number }[];
+  touches: { start: number; end: number; kind: "read" | "edit" }[];
+  /** Spans during which a failing check points at it. */
+  bad: Slot[];
+}
+
+/** A place an agent heads for: a file, or a spot that is not a file. */
+interface Waypoint {
+  at: number;
+  arrive: number;
+  target: FileTrack | "home" | "main";
+}
+
+interface AgentTrack {
+  id: string;
+  name: string;
+  from: number;
+  until: number;
+  path: Waypoint[];
+}
+
+/** The paths a step visits, in order. */
+function pathsOf(step: Step): string[] {
+  if (step.action === "read" || step.action === "search") return step.data.paths;
+  return step.action === "edit" ? [step.data.path] : [];
+}
+
+/** A stable number from 0 to 1 for a string. */
+function fraction(text: string): number {
+  let value = 7;
+  for (let i = 0; i < text.length; i++) value = (Math.imul(value, 31) + text.charCodeAt(i)) >>> 0;
+  return (value % 997) / 997;
+}
+
+const union = (boxes: Box[]): Box => {
+  const x = Math.min(...boxes.map((box) => box.x));
+  const y = Math.min(...boxes.map((box) => box.y));
+  return { x, y, w: Math.max(...boxes.map((box) => box.x + box.w)) - x, h: Math.max(...boxes.map((box) => box.y + box.h)) - y };
+};
+
+/**
+ * The story as a function of time.
+ *
+ * Built once from the storyboard, it can then describe any moment on its
+ * own, in any order. That is what a renderer that jumps between frames
+ * needs, and it is why nothing here depends on the frame drawn before.
+ */
+export class Film {
+  readonly slots: Slot[];
+  readonly duration: number;
+  readonly board: Storyboard;
+  readonly theme: Theme;
+  private readonly frame;
+  private readonly files: FileTrack[];
+  private readonly byPath: Map<string, FileTrack>;
+  private readonly agents: AgentTrack[];
+  private readonly verdicts: { at: number; ok: boolean }[];
+  /** Bounds of all files at their largest, in world units. */
+  private readonly all: Box;
+  private readonly path: { x: number; y: number; zoom: number }[] = [];
+
+  constructor(data: FilmData, private readonly world: World) {
+    this.board = data.board;
+    this.theme = data.theme;
+    this.frame = FRAMES[data.size];
+    this.slots = schedule(data.board);
+    this.duration = duration(data.board);
+    this.files = this.trackFiles();
+    this.byPath = new Map(this.files.map((file) => [file.info.path, file]));
+    this.verdicts = this.judge();
+    this.agents = this.trackAgents();
+    this.all = this.files.length
+      ? union(this.files.map((file) => world.box(file.place, Math.max(file.info.before, file.info.after), file.info)))
+      : { x: -200, y: -200, w: 400, h: 400 };
+    this.planCamera();
+  }
+
+  /** When each visit of a step starts and ends: its time, shared evenly. */
+  visits(index: number): { track: FileTrack; start: number; end: number }[] {
+    const { start, end } = this.slots[index] as Slot;
+    const paths = pathsOf(this.board.steps[index] as Step);
+    // Matches of a search light up one after another in its second half.
+    const from = (this.board.steps[index] as Step).action === "search" ? start + (end - start) * 0.4 : start;
+    const each = (end - from) / Math.max(1, paths.length);
+    return paths.map((path, at) => ({ track: this.byPath.get(path) as FileTrack, start: from + at * each, end: from + (at + 1) * each }));
+  }
+
+  private trackFiles(): FileTrack[] {
+    const order: string[] = [];
+    const created = new Set<string>();
+    const changed = new Map<string, FileTrack["changes"]>();
+    const note = (path: string) => {
+      if (!order.includes(path)) order.push(path);
+    };
+    for (const [index, step] of this.board.steps.entries()) {
+      const { start, end } = this.slots[index] as Slot;
+      pathsOf(step).forEach(note);
+      const changes = [...(step.action === "edit" ? [step.data] : []), ...(step.also ?? [])];
+      for (const [nth, change] of changes.entries()) {
+        const known = order.includes(change.path) && changed.has(change.path);
+        note(change.path);
+        if (change.created && !known) created.add(change.path);
+        const late = nth === 0 && step.action === "edit" ? 0.2 : 0.1 + (0.5 * nth) / changes.length;
+        const span = { start: start + (end - start) * late, end: end + 0.1, added: change.added, removed: change.removed };
+        changed.set(change.path, [...(changed.get(change.path) ?? []), span]);
+      }
+    }
+    const folder = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
+    const groups = [...new Set(order.map(folder))];
+    const infos = order.map((path, index): FileInfo => {
+      const changes = changed.get(path) ?? [];
+      const added = changes.reduce((sum, change) => sum + change.added, 0);
+      const removed = changes.reduce((sum, change) => sum + change.removed, 0);
+      // The size of a file that was already there is not recorded, so it gets a plausible one.
+      const before = created.has(path) ? 0 : 12 + Math.round(fraction(path) ** 2 * 320) + removed;
+      const dir = folder(path);
+      const name = path.slice(path.lastIndexOf("/") + 1);
+      return { path, name, dir, index, group: groups.indexOf(dir), created: created.has(path), before, after: Math.max(4, before + added - removed) };
+    });
+    const places = this.world.layout(infos, { frame: this.frame, theme: this.theme, rng: createRng(this.board.seed, 501) });
+    const tracks = infos.map((info, index): FileTrack => ({ info, place: places[index] as Box, changes: changed.get(info.path) ?? [], touches: [], bad: [] }));
+    const find = new Map(tracks.map((track) => [track.info.path, track]));
+    for (const [index, step] of this.board.steps.entries()) {
+      const { start, end } = this.slots[index] as Slot;
+      const paths = pathsOf(step);
+      const from = step.action === "search" ? start + (end - start) * 0.4 : start;
+      const each = (end - from) / Math.max(1, paths.length);
+      for (const [at, path] of paths.entries()) {
+        find.get(path)?.touches.push({ start: from + at * each, end: from + (at + 1) * each, kind: step.action === "edit" ? "edit" : "read" });
+      }
+      for (const change of step.also ?? []) find.get(change.path)?.touches.push({ start: start + (end - start) * 0.3, end, kind: "edit" });
+    }
+    return tracks;
+  }
+
+  /**
+   * Finds when checks pass and fail, and marks the files a failure is about:
+   * those changed since the last pass. Each is cleared by its next edit, or
+   * by the pass that ends the trouble.
+   */
+  private judge(): { at: number; ok: boolean }[] {
+    const verdicts: { at: number; ok: boolean }[] = [];
+    let suspects: FileTrack[] = [];
+    const open = new Map<FileTrack, Slot>();
+    for (const [index, step] of this.board.steps.entries()) {
+      const { start, end } = this.slots[index] as Slot;
+      if (step.action === "edit") {
+        const track = this.byPath.get(step.data.path) as FileTrack;
+        const slot = open.get(track);
+        if (slot) slot.end = end;
+        open.delete(track);
+        suspects = [track, ...suspects.filter((other) => other !== track)].slice(0, 4);
+      }
+      if (step.action !== "run") continue;
+      const isCheck = ["test", "build", "lint"].includes(step.data.class);
+      const at = start + (end - start) * 0.45;
+      if (!step.data.ok) {
+        verdicts.push({ at, ok: false });
+        if (!isCheck) continue;
+        for (const track of suspects) {
+          if (open.has(track)) continue;
+          const slot = { start: at, end: this.duration };
+          track.bad.push(slot);
+          open.set(track, slot);
+        }
+      } else if (isCheck) {
+        verdicts.push({ at, ok: true });
+        for (const slot of open.values()) slot.end = at;
+        open.clear();
+        suspects = [];
+      }
+    }
+    return verdicts;
+  }
+
+  private trackAgents(): AgentTrack[] {
+    const opening = this.board.steps[0]?.action === "prompt" ? (this.slots[0] as Slot).end : 0.3;
+    const main: AgentTrack = { id: "main", name: "", from: opening - 0.15, until: this.duration + 1, path: [{ at: -1, arrive: 0, target: "home" }] };
+    const agents = new Map([["main", main]]);
+    for (const [index, step] of this.board.steps.entries()) {
+      const { end } = this.slots[index] as Slot;
+      if (step.action === "spawn") {
+        for (const { id, name } of step.data.agents) agents.set(id, { id, name, from: end - step.seconds * 0.5, until: end, path: [{ at: -1, arrive: 0, target: "main" }] });
+      }
+      const agent = agents.get(step.agent) ?? main;
+      // Search results light up without the agent going there.
+      const visits = step.action === "search" ? [] : this.visits(index);
+      for (const { track, start, end: leave } of visits) {
+        agent.path.push({ at: start, arrive: start + Math.min(0.32, (leave - start) * 0.55), target: track });
+      }
+      if (step.action === "end" || step.action === "commit") agent.path.push({ at: this.slots[index]?.start ?? 0, arrive: (this.slots[index]?.start ?? 0) + Math.min(0.6, step.seconds * 0.6), target: "home" });
+      if (agent !== main) agent.until = end;
+    }
+    for (const agent of agents.values()) {
+      if (agent === main) continue;
+      agent.path.push({ at: agent.until, arrive: agent.until + 0.45, target: "main" });
+      agent.until += 0.45;
+    }
+    return [...agents.values()];
+  }
+
+  private linesAt(track: FileTrack, t: number): number {
+    const lines = track.changes.reduce((sum, change) => sum + (change.added - change.removed) * easeInOut((t - change.start) / (change.end - change.start)), track.info.before);
+    return Math.max(track.info.before === 0 && lines < 0.5 ? 0 : 3, lines);
+  }
+
+  private boxAt(track: FileTrack, t: number): Box {
+    return this.world.box(track.place, this.linesAt(track, t), track.info);
+  }
+
+  /** Where an agent stands at a waypoint, in world units. */
+  private spot(target: Waypoint["target"], t: number): Point {
+    if (target === "main") return this.agentPoint(this.agents[0] as AgentTrack, t);
+    if (target === "home") return { x: this.all.x + this.all.w / 2, y: this.all.y + this.all.h * 0.12 };
+    const box = this.boxAt(target, t);
+    return { x: box.x + box.w / 2, y: box.y - (this.world.hover ?? 0) };
+  }
+
+  private agentPoint(agent: AgentTrack, t: number): Point {
+    const at = Math.max(0, agent.path.findLastIndex((point) => point.at <= t));
+    const point = agent.path[at] as Waypoint;
+    const to = this.spot(point.target, t);
+    const before = agent.path[at - 1];
+    if (!before || t >= point.arrive) return to;
+    const from = this.spot(before.target, t);
+    const k = easeInOut((t - point.at) / (point.arrive - point.at));
+    const lift = Math.min(180, Math.hypot(to.x - from.x, to.y - from.y) * (this.world.travel === "hop" ? 0.45 : 0.18));
+    return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k - Math.sin(k * Math.PI) * lift };
+  }
+
+  /** What the camera should have in view at a moment, and how close it may be. */
+  private aim(t: number): { x: number; y: number; zoom: number } {
+    const { width, height } = this.frame;
+    const { near, far } = this.world.zoom;
+    const fit = (box: Box, room: number) => Math.min((width * room) / box.w, (height * room) / box.h);
+    const wide = clamp(fit(this.all, 0.8), far, near);
+    const center = { x: this.all.x + this.all.w / 2, y: this.all.y + this.all.h / 2 };
+    const active = this.slots.flatMap((slot, index) => (slot.start <= t && t < slot.end ? [index] : []));
+    const boxes = active.flatMap((index) => (this.board.steps[index]?.action === "search" ? [] : this.visits(index).filter((visit) => visit.end > t).slice(0, 2).map((visit) => this.boxAt(visit.track, t))));
+    if (boxes.length === 0) return { ...center, zoom: wide };
+    const box = union(boxes);
+    const close = active.some((index) => this.board.steps[index]?.spotlight) ? near : near * 0.72;
+    // Never so close that the rest of the scene is out of sight.
+    const zoom = Math.max(wide, Math.min(close, fit({ ...box, w: box.w + 80, h: box.h + 80 }, 0.62)));
+    return { x: box.x + box.w / 2, y: box.y + box.h * 0.45, zoom };
+  }
+
+  /**
+   * Works out the camera's path ahead of time: a spring that chases whatever
+   * is going on, looking slightly ahead. Fast steps come out as one flowing
+   * move instead of a series of jumps.
+   */
+  private planCamera(): void {
+    const state = this.aim(0);
+    const speed = { x: 0, y: 0, zoom: 0 };
+    const step = 1 / CAMERA_RATE;
+    for (let at = 0; at <= Math.ceil((this.duration + 1) * CAMERA_RATE); at++) {
+      const goal = this.aim(Math.min(this.duration - 0.01, at * step + 0.12));
+      for (const [key, stiff] of [["x", 7.5], ["y", 7.5], ["zoom", 5]] as const) {
+        speed[key] += (stiff * stiff * (goal[key] - state[key]) - 2 * stiff * speed[key]) * step;
+        state[key] += speed[key] * step;
+      }
+      this.path.push({ ...state });
+    }
+  }
+
+  private cameraAt(t: number): { x: number; y: number; zoom: number } {
+    const at = clamp(t * CAMERA_RATE, 0, this.path.length - 1.001);
+    const [a, b] = [this.path[Math.floor(at)], this.path[Math.floor(at) + 1]] as [Scene["camera"], Scene["camera"]];
+    const k = at % 1;
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, zoom: a.zoom + (b.zoom - a.zoom) * k };
+  }
+
+  private fileAt(track: FileTrack, t: number, view: (box: Box) => Box): FileState {
+    const { info, place, changes, touches, bad } = track;
+    const lines = this.linesAt(track, t);
+    const box = this.world.box(place, lines, info);
+    const first = info.created ? changes[0]?.start ?? 0 : -1;
+    const past = touches.filter((touch) => touch.start <= t);
+    const last = past.at(-1);
+    const change = changes.findLast((item) => item.start <= t);
+    const trouble = bad.reduce((most, slot) => Math.max(most, easeOut((t - slot.start) / 0.25) * (1 - easeOut((t - slot.end) / 0.35))), 0);
+    return {
+      ...info,
+      place,
+      box,
+      view: view(box),
+      lines,
+      born: info.created ? easeOut((t - first) / 0.35) : 1,
+      seen: past.length === 0 ? 0 : easeOut((t - (past[0]?.start ?? 0)) / 0.4),
+      heat: !last ? 0 : t <= last.end ? easeOut((t - last.start) / 0.15) : Math.exp(-(t - last.end) / 0.9),
+      touch: last?.kind ?? "none",
+      fresh: !change ? 0 : change.added * easeInOut((t - change.start) / (change.end - change.start)) * (t <= change.end ? 1 : Math.exp(-(t - change.end) / 1.4)),
+      bad: trouble,
+    };
+  }
+
+  /** Describes one moment. `shake` moves the camera and `dark` dims the light. */
+  at(t: number, effect: { shake: Point; dark: number } = { shake: { x: 0, y: 0 }, dark: 0 }): Scene {
+    const { width, height } = this.frame;
+    const camera = this.cameraAt(t);
+    camera.x -= effect.shake.x / camera.zoom;
+    camera.y -= effect.shake.y / camera.zoom;
+    const toScreen = (point: Point) => ({ x: (point.x - camera.x) * camera.zoom + width / 2, y: (point.y - camera.y) * camera.zoom + height / 2 });
+    const view = (box: Box) => ({ ...toScreen(box), w: box.w * camera.zoom, h: box.h * camera.zoom });
+    const files = this.files.map((track) => this.fileAt(track, t, view));
+    const verdict = this.verdicts.findLast((item) => item.at <= t);
+    const mood = verdict ? (verdict.ok ? 1 : -1) * easeOut((t - verdict.at) / 0.2) * Math.exp(-Math.max(0, t - verdict.at - 0.3) / 0.9) : 0;
+    const progress = clamp(t / this.duration);
+    const trouble = files.reduce((most, file) => Math.max(most, file.bad), 0);
+    const light = clamp(easeInOut(progress) * (1 - 0.35 * trouble) - effect.dark);
+    const { start, finish } = this.theme;
+    const scenery = Object.fromEntries(Object.keys(start).map((key) => [key, mix(start[key as "sky"], finish[key as "sky"], light)])) as unknown as Scene["scenery"];
+    const agentAt = (agent: AgentTrack, time: number) => toScreen(this.agentPoint(agent, time));
+    const agents = this.agents.map((agent): AgentState => {
+      const here = agentAt(agent, t);
+      const past = agentAt(agent, t - 0.05);
+      const next = agent.path.findLast((point) => point.at <= t);
+      return {
+        id: agent.id,
+        name: agent.name,
+        ...here,
+        presence: easeOut((t - agent.from) / 0.3) * (1 - easeOut((t - agent.until + 0.2) / 0.2)),
+        vx: (here.x - past.x) / 0.05,
+        vy: (here.y - past.y) / 0.05,
+        moving: next !== undefined && t < next.arrive,
+      };
+    });
+    const index = new Map(files.map((file) => [file.path, file]));
+    return {
+      t, duration: this.duration, progress, frame: this.frame, theme: this.theme, scenery, light, mood, camera, files, agents,
+      file: (path) => index.get(path),
+      agentAt: (id, time) => agentAt(this.agents.find((agent) => agent.id === id) ?? (this.agents[0] as AgentTrack), time),
+    };
+  }
+}

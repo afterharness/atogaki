@@ -1,69 +1,71 @@
-import type { Beat, Level, Storyboard } from "@ekonte/schema";
+import type { Step, Storyboard } from "@ekonte/schema/browser";
 import { createRng } from "./rng.js";
-import type { Need, Pack, Scene } from "./scene.js";
+import type { Animation, Pack } from "./scene.js";
 
-const LEVELS: Level[] = ["quiet", "standard", "rich"];
-
-/** Whether a beat carries the data behind a need. */
-function has(beat: Beat, need: Need): boolean {
-  const data = beat.data as Record<string, unknown>;
-  const filled = (key: string) => Array.isArray(data[key]) && (data[key] as unknown[]).length > 0;
-  switch (need) {
-    case "hunks":
-      return filled("lines");
-    case "hits":
-    case "status":
-      return typeof data[need] === "number";
-    default:
-      return filled(need);
-  }
-}
-
-/** Whether a scene can play a beat at all. */
-export function fits(scene: Scene, beat: Beat): boolean {
-  const data = beat.data as Record<string, unknown>;
+/** Whether an animation can play a step. */
+export function fits(animation: Animation, step: Step): boolean {
+  const data = step.data as Record<string, unknown>;
   return (
-    scene.handles === beat.action &&
-    LEVELS.indexOf(scene.level) <= LEVELS.indexOf(beat.level) &&
-    scene.seconds.min <= beat.seconds &&
-    Object.entries(scene.when ?? {}).every(([key, value]) => data[key] === value) &&
-    (scene.needs ?? []).every((need) => has(beat, need))
+    animation.handles === step.action &&
+    (animation.min ?? 0) <= step.seconds &&
+    (!animation.spotlight || step.spotlight === true) &&
+    Object.entries(animation.when ?? {}).every(([key, value]) => data[key] === value) &&
+    (animation.needs ?? []).every((key) => Array.isArray(data[key]) && data[key].length > 0)
   );
 }
 
 /**
- * Picks a scene for every beat.
- *
- * For each beat, the first pack with any match supplies the scene. Among its
- * matches the choice is random but seeded, and weighted: scenes near the
- * ceiling are likelier, scenes with a more specific `when` are likelier, and
- * scenes already used become much less likely, most of all right after use.
- * A spotlight beat always gets the richest scene that fits, and among those
- * the one written most specifically for it.
- *
- * @throws when no pack can play a beat, which the core pack prevents.
+ * Whether a list of patterns lets an animation play. A pattern is an id or
+ * `pack/*`, and `!` in front leaves it out. Patterns only choose among
+ * animations of the same action that they mention: a list that names two
+ * ways to read says nothing about edits.
  */
-export function selectScenes(board: Storyboard, packs: Pack[]): Scene[] {
-  const used: Scene[] = [];
-  for (const [index, beat] of board.beats.entries()) {
-    const matches = packs.map((pack) => pack.scenes.filter((scene) => fits(scene, beat))).find((list) => list.length > 0);
-    if (!matches) throw new Error(`no scene can play beat ${beat.id} (${beat.action})`);
-    const rank = (scene: Scene) => LEVELS.indexOf(scene.level);
-    const best = Math.max(...matches.map(rank));
-    const detail = (scene: Scene) => Object.keys(scene.when ?? {}).length;
-    const richest = matches.filter((scene) => rank(scene) === best);
-    const pool = beat.spotlight
-      ? richest.filter((scene) => detail(scene) === Math.max(...richest.map(detail)))
-      : matches;
-    const weights = pool.map((scene) => {
-      const level = [1, 0.35, 0.1][best - rank(scene)] as number;
-      const specific = 1 + detail(scene);
-      const uses = used.filter((other) => other === scene).length;
-      return (level * specific * (used.at(-1) === scene ? 0.001 : 1)) / 4 ** uses;
+export function allowed(animation: Animation, patterns: string[], all: Animation[]): boolean {
+  const matches = (item: Animation, pattern: string) =>
+    pattern.endsWith("*") ? item.id.startsWith(pattern.slice(0, -1)) : item.id === pattern;
+  if (patterns.some((pattern) => pattern.startsWith("!") && matches(animation, pattern.slice(1)))) return false;
+  const wanted = patterns.filter((pattern) => !pattern.startsWith("!"));
+  const rivals = all.filter((item) => item.handles === animation.handles);
+  const speaks = wanted.some((pattern) => rivals.some((item) => matches(item, pattern)));
+  return !speaks || wanted.some((pattern) => matches(animation, pattern));
+}
+
+/**
+ * Picks an animation for every step, or none: the scene still changes by
+ * itself, so a step without an animation is only quieter.
+ *
+ * The chosen pack and the ones that join it form one pool, and the core pack
+ * steps in where the pool has nothing. Animations the list names count as
+ * part of the pool. Among those that fit, the choice is seeded, prefers the
+ * ones written most specifically for the step, and avoids repeats.
+ *
+ * @param packs the main pack first, and the core pack last.
+ * @param coreJoins whether the core pack is part of the pool from the start.
+ */
+export function selectAnimations(board: Storyboard, packs: Pack[], coreJoins = packs.length === 1): (Animation | null)[] {
+  const all = packs.flatMap((pack) => pack.animations);
+  const patterns = board.animations ?? [];
+  const usable = all.filter((item) => allowed(item, patterns, all));
+  const named = new Set(patterns.filter((pattern) => !pattern.startsWith("!")));
+  const core = new Set(coreJoins ? [] : packs.at(-1)?.animations);
+  const used: Animation[] = [];
+  return board.steps.map((step, index) => {
+    const matches = usable.filter((item) => fits(item, step));
+    const first = matches.filter((item) => !core.has(item) || named.has(item.id));
+    const wide = first.length > 0 ? first : matches;
+    // An animation made for the turning point always gets it.
+    const special = wide.filter((item) => item.spotlight);
+    const pool = special.length > 0 ? special : wide;
+    if (pool.length === 0) return null;
+    const weights = pool.map((item) => {
+      const uses = used.filter((other) => other === item).length;
+      const recent = used.findLast((other) => other.handles === item.handles) === item;
+      return ((1 + 2 * Object.keys(item.when ?? {}).length) * (recent ? 0.05 : 1)) / 2 ** uses;
     });
     let roll = createRng(board.seed, index)() * weights.reduce((sum, weight) => sum + weight, 0);
     const at = weights.findIndex((weight) => (roll -= weight) < 0);
-    used.push(pool[at < 0 ? pool.length - 1 : at] as Scene);
-  }
-  return used;
+    const picked = pool[at < 0 ? pool.length - 1 : at] as Animation;
+    used.push(picked);
+    return picked;
+  });
 }

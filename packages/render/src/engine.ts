@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import type { Storyboard } from "@ekonte/schema";
+import { schedule, type Storyboard } from "@ekonte/schema";
 import { packageDir } from "./pack.js";
 
 /**
@@ -53,7 +53,7 @@ export interface RenderOptions {
 }
 
 /** Width of GIFs. Full-size GIFs are too heavy for a pull request. */
-const GIF_WIDTH = 480;
+const GIF_WIDTH = 800;
 
 /**
  * Renders a composition folder to a video file.
@@ -86,19 +86,9 @@ export async function render(dir: string, options: RenderOptions): Promise<strin
   return output;
 }
 
-/**
- * Two moments in every beat when the camera is still and the scene has
- * settled. Auditing in between would only report things in motion.
- */
-export function restingPoints(board: Storyboard): number[] {
-  let start = 0;
-  return board.beats.flatMap((beat, index) => {
-    const from = start;
-    const leaving = index === board.beats.length - 1 ? 0.55 : 0.3;
-    start += beat.seconds;
-    return [0.82, 0.9].map((share) => Number((from + Math.min(beat.seconds * share, beat.seconds - leaving)).toFixed(3)));
-  });
-}
+/** One moment in the middle of every step, when its animation has the most to show. */
+export const highlights = (board: Storyboard): number[] =>
+  [...new Set(schedule(board).map(({ start, end }) => Number((start + (end - start) * 0.65).toFixed(3))))];
 
 /** One problem found while auditing a rendered page. */
 export interface Finding {
@@ -115,7 +105,7 @@ export interface Finding {
  * Audits a composition in a real browser: script errors, failed requests,
  * text outside its box or the safe area, and unreadable contrast.
  *
- * @param options.at moments to look at, in seconds. See `restingPoints`.
+ * @param options.at moments to look at, in seconds. See `highlights`.
  * @throws when the audit itself could not run.
  */
 export async function audit(dir: string, options: { at?: number[] } = {}): Promise<Finding[]> {
@@ -171,10 +161,7 @@ export function preview(dir: string, options: { port?: number } = {}): Promise<n
   });
 }
 
-/**
- * Findings that do not apply here. Reels are silent for now, and the next
- * panel is meant to run off the bottom edge.
- */
-const EXPECTED = new Set(["film_silent", "panel_out_of_canvas", "escaped_container"]);
+/** Findings that do not apply here: reels are silent for now, and the scene fills the whole frame. */
+const EXPECTED = new Set(["film_silent", "canvas_content_at_edge"]);
 
 const tail = (result: Run) => (result.stderr + result.stdout).trim().split("\n").filter((line) => !line.startsWith("@hf-progress")).slice(-15).join("\n");

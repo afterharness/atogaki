@@ -4,14 +4,14 @@ import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { toAbstract } from "@ekonte/director";
-import { checkPack, compose, preview, render } from "@ekonte/render";
-import { Cut, duration, onScreenText, Size, type Storyboard } from "@ekonte/schema";
+import { checkPack, compose, listAnimations, preview, render } from "@ekonte/render";
+import { Cut, duration, onScreenText, schedule, Size, type Step, type Storyboard } from "@ekonte/schema";
 import { policyFor } from "./policy.js";
 import { installReel } from "./reel.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
 import { approve, isApproved, openProject, textHash, type Project } from "./store.js";
 
-const HELP = `ekonte: turn a coding agent session into a short vertical video
+const HELP = `ekonte: turn a coding agent session into a short video
 
   ekonte                       pick a recent session and make a reel
   ekonte plan [session]        write a storyboard; session is an id, a file, or "latest"
@@ -21,21 +21,25 @@ const HELP = `ekonte: turn a coding agent session into a short vertical video
   ekonte validate [storyboard] check a storyboard edited by hand or by a model
   ekonte reel install <harness>
                                add a /reel command to claude-code, codex, opencode, or pi
-  ekonte pack test [pack]      test a scene pack; pack is a name or a folder
+  ekonte animations [pack...]  list the animations of these packs, or of all built-in ones
+  ekonte pack test [pack]      test a pack; pack is a name or a folder
 
 Planning
   --cut teaser|standard|deep   length and pacing (default: standard)
   --commit <sha>               only the work behind one commit
-  --title <text>               title for the last card
-  --seed <number>              pick a different mix of scenes
+  --title <text>               names the output file
+  --seed <number>              pick a different mix of animations
   --abstract                   hide all code, names, and text
 
 Style, for plan, preview, and render
-  --pack <name>                core, an npm package, or a folder
-  --theme <name>               sheet, night, or the pack's own
+  --pack <name>                the world it plays in, and its animations:
+                               core, arcade, blueprint, an npm package, or a folder
+  --with <pack,...>            let the animations of more packs join in
+  --animations <id,...>        choose animations: core/scan, core/*, or !core/scan
+  --theme <name>               dawn, night, or the pack's own
 
 Rendering
-  --size 9:16|1:1|16:9         frame shape (default: 9:16)
+  --size 16:9|1:1              frame shape (default: 16:9)
   --out <file>                 output file; a .gif name makes a GIF
   --fps 30|60                  frames per second
   --draft                      faster and rougher
@@ -52,6 +56,8 @@ const OPTIONS = {
   seed: { type: "string" },
   abstract: { type: "boolean" },
   pack: { type: "string" },
+  with: { type: "string", multiple: true },
+  animations: { type: "string", multiple: true },
   theme: { type: "string" },
   size: { type: "string" },
   out: { type: "string", short: "o" },
@@ -91,33 +97,69 @@ function numberOf(name: string, value: string | undefined): number | undefined {
   return number;
 }
 
+/** Splits a flag that takes several values, repeated or joined by commas. */
+const listOf = (values: string[] | undefined) => (values ?? []).flatMap((value) => value.split(",")).map((value) => value.trim()).filter(Boolean);
+
+/** Applies the style flags on top of what the storyboard says. */
+function restyle(board: Storyboard, values: Values): Storyboard {
+  const [joining, animations] = [listOf(values.with), listOf(values.animations)];
+  return {
+    ...board,
+    ...(values.pack ? { pack: values.pack } : {}),
+    ...(values.theme ? { theme: values.theme } : {}),
+    ...(joining.length ? { with: joining } : {}),
+    ...(animations.length ? { animations } : {}),
+  };
+}
+
 function planOptions(values: Values): PlanOptions {
   const cut = oneOf("cut", values.cut, Cut.options);
   const seed = numberOf("seed", values.seed);
   return {
     ...(cut ? { cut } : {}),
     ...(seed === undefined ? {} : { seed }),
-    ...(values.pack ? { pack: values.pack } : {}),
     ...(values.title ? { title: values.title } : {}),
-    ...(values.commit ? { commit: values.commit } : {}),
+    ...(values.commit ? { sha: values.commit } : {}),
     ...(values.abstract ? { abstract: true } : {}),
   };
 }
 
-/** Prints a storyboard as a shot list. */
+/** What a step does, in the words of the transcript. */
+function detail(step: Step): string {
+  switch (step.action) {
+    case "prompt":
+    case "commit":
+      return "text" in step.data ? step.data.text : step.data.subject;
+    case "read":
+      return step.data.paths.join("  ");
+    case "search":
+      return step.data.query;
+    case "edit":
+      return `${step.data.path}  +${step.data.added} −${step.data.removed}`;
+    case "run":
+      return `${step.data.ok ? "✓" : "✗"} ${step.data.command}`;
+    case "web":
+      return step.data.host;
+    case "spawn":
+      return step.data.agents.map((agent) => agent.name).join(", ");
+    case "end":
+      return `${step.data.files} files  +${step.data.added} −${step.data.removed}`;
+  }
+}
+
+/** Prints a storyboard as a list of its steps. */
 function describe(board: Storyboard): void {
   say(`${board.title}  ·  ${board.tier}, score ${board.score}  ·  ${duration(board)} s  ·  ${board.mode}`);
-  let start = 0;
-  for (const beat of board.beats) {
-    const time = `${start}–${start + beat.seconds}`;
-    say(`  ${time.padEnd(11)} ${beat.action.padEnd(7)} ${beat.spotlight ? "★" : " "} ${beat.caption.text}`);
-    start += beat.seconds;
+  const slots = schedule(board);
+  for (const [index, step] of board.steps.entries()) {
+    const who = step.agent === "main" ? " " : "↳";
+    say(`  ${(slots[index]?.start ?? 0).toFixed(1).padStart(5)}  ${who} ${step.action.padEnd(7)}${step.spotlight ? "★" : " "} ${detail(step).slice(0, 100)}`);
   }
 }
 
 function listText(board: Storyboard): void {
   say(`Everything "${board.title}" will show:`);
-  for (const { beat, text } of onScreenText(board)) say(`  ${beat.padEnd(12)} ${text}`);
+  for (const { step, text } of onScreenText(board)) say(`  ${step.padEnd(12)} ${text}`);
 }
 
 /**
@@ -165,17 +207,15 @@ async function renderProject(project: Project, values: Values): Promise<number> 
     say("Nothing rendered: the text on screen has to be approved first.");
     return 2;
   }
-  const size = oneOf("size", values.size, Size.options) ?? "9:16";
-  const output = resolve(values.out ?? `${slug(board.title)}${size === "9:16" ? "" : `-${size.replace(":", "x")}`}.mp4`);
+  const size = oneOf("size", values.size, Size.options) ?? "16:9";
+  const output = resolve(values.out ?? `${slug(board.title)}${size === "16:9" ? "" : `-${size.replace(":", "x")}`}.mp4`);
   if (!/\.(mp4|gif)$/.test(output)) throw new Error("--out must end in .mp4 or .gif");
   const format = output.endsWith(".gif") ? "gif" : "mp4";
   const fps = numberOf("fps", values.fps);
   const dir = join(project.dir, `composition-${process.pid}`);
-  await compose(board, {
+  await compose(restyle(board, values), {
     size,
     dir,
-    ...(values.pack ? { pack: values.pack } : {}),
-    ...(values.theme ? { theme: values.theme } : {}),
     ...(fps ? { fps } : {}),
   });
   let shown = -1;
@@ -201,19 +241,11 @@ async function renderProject(project: Project, values: Values): Promise<number> 
   return 0;
 }
 
-
-
 async function previewProject(project: Project, target: string | undefined, values: Values): Promise<number> {
-  const size = oneOf("size", values.size, Size.options) ?? "9:16";
+  const size = oneOf("size", values.size, Size.options) ?? "16:9";
   const dir = join(project.dir, "preview");
   const write = async (current: Project) =>
-    compose(await applyPolicy(current, values.abstract), {
-      size,
-      dir,
-      inPlace: true,
-      ...(values.pack ? { pack: values.pack } : {}),
-      ...(values.theme ? { theme: values.theme } : {}),
-    });
+    compose(restyle(await applyPolicy(current, values.abstract), values), { size, dir, inPlace: true });
   await write(project);
   let timer: NodeJS.Timeout | undefined;
   const watcher = watch(dirname(project.file), (_event, name) => {
@@ -250,7 +282,8 @@ async function pick() {
 
 async function plan(target: string | undefined, values: Values): Promise<Project> {
   const ref = target || !isInteractive() ? await findSession(target ?? "latest") : await pick();
-  const { project, policy } = await planSession(ref, planOptions(values));
+  const options = planOptions(values);
+  const { project, policy } = await planSession(ref, options, (board) => restyle(board, values));
   if (project.board.mode === "abstract" && !values.abstract) say(`Abstract mode: ${policy.reason}.`);
   describe(project.board);
   say(project.file);
@@ -310,6 +343,12 @@ async function run(args: string[]): Promise<number> {
       say(`Wrote ${file}. Call it with ${call} in ${name}.`);
       return 0;
     }
+    case "animations":
+      for (const { pack, animations } of await listAnimations(positionals.slice(1))) {
+        say(`${pack}`);
+        for (const [action, names] of Object.entries(animations)) say(`  ${action.padEnd(8)} ${names.map((name) => `${pack}/${name}`).join("  ")}`);
+      }
+      return 0;
     case "pack":
       if (target !== "test") throw new Error("the only pack command is `ekonte pack test`");
       return testPack(positionals[2] ?? ".", values);

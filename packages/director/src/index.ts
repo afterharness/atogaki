@@ -1,7 +1,7 @@
 export * from "./noise.js";
 export * from "./struggle.js";
 export * from "./score.js";
-export { direct, pace, choose, sliceCommit, plainTitle, TIERS, TEMPO, type DirectOptions } from "./direct.js";
+export * from "./slice.js";
+export { direct, choose, plainTitle, LONGEST, TIERS, type DirectOptions } from "./direct.js";
 export { toAbstract, BLOCK } from "./abstract.js";
-export { captionFor } from "./captions.js";
-export { gather } from "./candidates.js";
+export { gather } from "./moments.js";

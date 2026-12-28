@@ -1,125 +1,101 @@
 import { z } from "zod";
 import { DiffLine, ShellClass } from "./event.js";
 
-/** How elaborate a scene may be. */
-export const Level = z.enum(["quiet", "standard", "rich"]);
-export type Level = z.infer<typeof Level>;
-
 /** How much video a difficulty score earns. */
 export const Tier = z.enum(["spark", "build", "saga", "epic"]);
 export type Tier = z.infer<typeof Tier>;
 
 /** Output frame shapes. */
-export const Size = z.enum(["9:16", "1:1", "16:9"]);
+export const Size = z.enum(["16:9", "1:1"]);
 export type Size = z.infer<typeof Size>;
 
-/** Length and pacing presets. */
+/** Length presets. */
 export const Cut = z.enum(["teaser", "standard", "deep"]);
 export type Cut = z.infer<typeof Cut>;
 
-/** The emotional color of a line: themes map it to red, green, or ink. */
-export const Tone = z.enum(["plain", "bad", "good"]);
-export type Tone = z.infer<typeof Tone>;
-
-/** A file with its line counts, used for background edits and payoffs. */
+/** A file with the lines it gained and lost. */
 export const FileChange = z.object({
   path: z.string(),
-  added: z.number(),
-  removed: z.number(),
+  added: z.number().min(0),
+  removed: z.number().min(0),
+  created: z.boolean().optional().describe("The file did not exist before this change"),
 });
 export type FileChange = z.infer<typeof FileChange>;
 
 const base = {
   id: z.string(),
-  seconds: z.number().positive().max(20),
-  level: Level.describe("Richest scene this beat may use"),
-  spotlight: z.boolean().optional().describe("The one beat that plays bigger and slower"),
-  caption: z.object({ text: z.string().max(80), tone: Tone }),
-  from: z.array(z.string()).optional().describe("Ids of the events this beat was built from"),
+  agent: z.string().describe('Who does it: "main", or an id from an earlier spawn step'),
+  seconds: z.number().positive().max(10),
+  spotlight: z.boolean().optional().describe("The turning point: the camera moves in closer"),
+  also: z.array(FileChange).max(24).optional().describe("Other files that change meanwhile, without the agent visiting them"),
+  from: z.array(z.string()).optional().describe("Ids of the events this step was built from"),
 };
 
 /**
- * One shot of the video. `action` decides which scenes can play it, and
- * `data` holds everything those scenes may show.
+ * One thing the agent does. `action` decides which animations can play it,
+ * and `data` holds everything they may show. Nothing in a step describes or
+ * comments on the work: all of it is taken from the transcript.
  */
-export const Beat = z.discriminatedUnion("action", [
-  z.strictObject({
-    ...base,
-    action: z.literal("open"),
-    data: z.object({ stamp: z.string().max(16), line: z.string().max(60), tone: Tone }),
-  }),
+export const Step = z.discriminatedUnion("action", [
   z.strictObject({
     ...base,
     action: z.literal("prompt"),
-    data: z.object({ text: z.string().max(200), keywords: z.array(z.string()) }),
+    data: z.object({
+      text: z.string().max(400),
+      commit: z.string().optional().describe("Set when the text is a commit's subject instead of a prompt"),
+    }),
   }),
   z.strictObject({
     ...base,
     action: z.literal("read"),
-    data: z.object({ paths: z.array(z.string()).max(40), total: z.number() }),
+    data: z.object({ paths: z.array(z.string()).min(1).max(12), total: z.number() }),
   }),
   z.strictObject({
     ...base,
     action: z.literal("search"),
-    data: z.object({
-      query: z.string().max(60),
-      hits: z.number().nullable(),
-      paths: z.array(z.string()).max(40),
-    }),
+    data: z.object({ query: z.string().max(80), hits: z.number().nullable(), paths: z.array(z.string()).max(12) }),
   }),
   z.strictObject({
     ...base,
     action: z.literal("edit"),
-    data: z.object({
-      path: z.string(),
-      added: z.number(),
-      removed: z.number(),
-      lines: z.array(DiffLine).max(14),
-      others: z.array(FileChange).max(12),
-      fix: z.boolean().describe("This edit came right before a failure turned into a pass"),
-    }),
+    data: z.object({ ...FileChange.shape, lines: z.array(DiffLine).max(14) }),
   }),
   z.strictObject({
     ...base,
-    action: z.literal("shell"),
+    action: z.literal("run"),
     data: z.object({
       command: z.string().max(120),
       class: ShellClass,
       ok: z.boolean(),
       exit: z.number().nullable(),
-      tries: z.number().describe("Failed attempts this beat stands for"),
-      output: z.array(z.string()).max(10),
+      output: z.array(z.string()).max(6),
     }),
   }),
   z.strictObject({
     ...base,
-    action: z.literal("net"),
+    action: z.literal("web"),
     data: z.object({ method: z.string(), host: z.string(), status: z.number().nullable() }),
   }),
   z.strictObject({
     ...base,
-    action: z.literal("agents"),
-    data: z.object({
-      lanes: z
-        .array(z.object({ name: z.string().max(32), actions: z.number(), ok: z.boolean() }))
-        .min(1)
-        .max(6),
-      total: z.number(),
-    }),
+    action: z.literal("commit"),
+    data: z.object({ subject: z.string().max(100) }),
   }),
   z.strictObject({
     ...base,
-    action: z.literal("payoff"),
-    data: z.object({
-      ok: z.boolean(),
-      stats: z.array(z.object({ label: z.string().max(24), value: z.number() })).max(4),
-      files: z.array(FileChange).max(40),
-    }),
+    action: z.literal("spawn"),
+    data: z.object({ agents: z.array(z.object({ id: z.string(), name: z.string().max(40) })).min(1).max(8) }),
+  }),
+  z.strictObject({
+    ...base,
+    action: z.literal("end"),
+    data: z.object({ ok: z.boolean(), files: z.number(), added: z.number(), removed: z.number() }),
   }),
 ]);
-export type Beat = z.infer<typeof Beat>;
-export type Action = Beat["action"];
-export type BeatOf<A extends Action> = Extract<Beat, { action: A }>;
+export type Step = z.infer<typeof Step>;
+export type Action = Step["action"];
+export type StepOf<A extends Action> = Extract<Step, { action: A }>;
+export const ACTIONS: Action[] = ["prompt", "read", "search", "edit", "run", "web", "commit", "spawn", "end"];
 
 /**
  * The editable cut. Everything the video will show is in here, which is what
@@ -127,8 +103,8 @@ export type BeatOf<A extends Action> = Extract<Beat, { action: A }>;
  * original session.
  */
 export const Storyboard = z.object({
-  v: z.literal(1),
-  title: z.string().max(80),
+  v: z.literal(2),
+  title: z.string().max(80).describe("Names the output file; never shown"),
   source: z.object({
     harness: z.string(),
     session: z.string().optional(),
@@ -139,9 +115,14 @@ export const Storyboard = z.object({
   tier: Tier,
   cut: Cut,
   seed: z.number().int(),
-  pack: z.string(),
+  pack: z.string().describe("Supplies the world and the animations"),
+  with: z.array(z.string()).optional().describe("More packs whose animations join in"),
+  animations: z
+    .array(z.string())
+    .optional()
+    .describe('Which animations may play: ids such as "core/scan" or "core/*", or "!core/scan" to leave one out'),
   theme: z.string().optional().describe("Overrides the pack's own theme"),
-  beats: z.array(Beat).min(2).max(12),
+  steps: z.array(Step).min(2).max(160),
 });
 export type Storyboard = z.infer<typeof Storyboard>;
 
@@ -150,33 +131,33 @@ export type Storyboard = z.infer<typeof Storyboard>;
  * @throws with a readable list of problems.
  */
 export function parseStoryboard(text: string): Storyboard {
-  const result = Storyboard.safeParse(JSON.parse(text));
+  const value = JSON.parse(text);
+  if (value?.v === 1) throw new Error("this storyboard is from an older version of ekonte; run `ekonte plan` again");
+  const result = Storyboard.safeParse(value);
   if (!result.success) throw new Error(`invalid storyboard:\n${z.prettifyError(result.error)}`);
   return result.data;
 }
 
 /**
- * Every piece of text the video can show, in order and without repeats, with
- * the beat it belongs to. Scenes may add fixed words of their own, but
- * anything that came from the session is in this list.
+ * Every piece of session text the video can show, in order and without
+ * repeats, with the step it belongs to.
  */
-export function onScreenText(board: Storyboard): { beat: string; text: string }[] {
-  const found: { beat: string; text: string }[] = [];
+export function onScreenText(board: Storyboard): { step: string; text: string }[] {
+  const found: { step: string; text: string }[] = [];
   const seen = new Set<string>();
-  const visit = (beat: string, value: unknown): void => {
+  const visit = (step: string, value: unknown): void => {
     if (typeof value === "string") {
-      if (value.trim() !== "" && !seen.has(value)) found.push({ beat, text: value });
+      if (value.trim() !== "" && !seen.has(value)) found.push({ step, text: value });
       seen.add(value);
     } else if (typeof value === "object" && value !== null) {
       for (const [key, item] of Object.entries(value)) {
-        if (!["op", "tone", "class"].includes(key)) visit(beat, item);
+        if (!["op", "class", "id"].includes(key)) visit(step, item);
       }
     }
   };
-  visit("title", board.title);
-  for (const beat of board.beats) {
-    visit(`${beat.id} ${beat.action}`, beat.caption);
-    visit(`${beat.id} ${beat.action}`, beat.data);
+  for (const step of board.steps) {
+    visit(`${step.id} ${step.action}`, step.data);
+    visit(`${step.id} ${step.action}`, step.also);
   }
   return found;
 }

@@ -1,8 +1,6 @@
-import type { Beat, DiffLine, Storyboard } from "@ekonte/schema";
-import { captionFor, factsOf, opening } from "./captions.js";
-import { beatKey } from "./direct.js";
+import type { DiffLine, Step, Storyboard } from "@ekonte/schema";
 
-/** Stands for hidden text. Scenes draw it as a solid bar. */
+/** Stands for hidden text. The stage draws it as a solid bar. */
 export const BLOCK = "█";
 
 /** A repeatable stream of numbers in [0, 1), independent of the content it hides. */
@@ -16,73 +14,82 @@ function stream(seed: number): () => number {
   };
 }
 
-/** Stat names the director itself writes; anything else is not shown. */
-const LABELS = new Set(["files changed", "lines added", "lines removed", "failures fixed", "agents", "minutes", "tool calls"]);
-
 /**
  * Removes every piece of content from a storyboard and keeps its shape:
  * counts, file types, outcomes, and pacing.
  *
  * It rebuilds rather than filters. Every string in the result is a block, a
- * file extension, or a phrase from the director's own list, so nothing typed
- * into the storyboard by a person or a model can pass through. Block lengths
- * come from the seed, not from the text they replace.
+ * file extension, or a word from a fixed list, so nothing typed into the
+ * storyboard by a person or a model can pass through. Block lengths come
+ * from the seed, not from the text they replace. A file keeps one name
+ * throughout, and files that shared a folder still do.
  */
 export function toAbstract(board: Storyboard): Storyboard {
   const random = stream(board.seed);
   const word = (min = 2, max = 9) => BLOCK.repeat(min + Math.floor(random() * (max - min + 1)));
   const words = (n: number) => Array.from({ length: n }, () => word()).join(" ");
-  const path = (original: string) => `${word(4, 10)}${/\.[a-z]{1,5}$/.exec(original)?.[0] ?? ""}`;
+  const folders = new Map<string, string>();
+  const paths = new Map<string, string>();
+  const taken = new Set<string>();
+  const agents = new Map([["main", "main"]]);
+
+  const path = (original: string): string => {
+    const known = paths.get(original);
+    if (known) return known;
+    const dir = original.slice(0, Math.max(0, original.lastIndexOf("/")));
+    if (!folders.has(dir)) folders.set(dir, BLOCK.repeat(3 + folders.size));
+    const extension = /\.[a-z]{1,5}$/.exec(original)?.[0] ?? "";
+    const make = (longest: number) => `${folders.get(dir)}/${word(4, longest)}${extension}`;
+    let hidden = make(10);
+    for (let tries = 0; taken.has(hidden); tries++) hidden = make(10 + tries);
+    taken.add(hidden);
+    paths.set(original, hidden);
+    return hidden;
+  };
   const code = (line: DiffLine): DiffLine => ({
     op: line.op,
-    text: "  ".repeat(Math.floor(random() * 3)) + words(1 + Math.floor(random() * 3)).slice(0, 26),
+    text: "  ".repeat(Math.floor(random() * 3)) + words(1 + Math.floor(random() * 4)).slice(0, 40).trimEnd(),
   });
+  const agent = (id: string) => agents.get(id) ?? "main";
 
-  const hide = (beat: Beat): Beat => {
-    switch (beat.action) {
-      case "open":
-        return { ...beat, data: opening(factsOf(board)) };
+  const hide = (step: Step): Pick<Step, "action" | "data"> => {
+    switch (step.action) {
       case "prompt":
-        return { ...beat, data: { text: words(8), keywords: [] } };
+        return { action: "prompt", data: { text: words(12), ...(step.data.commit ? { commit: word(7, 7) } : {}) } };
       case "read":
-        return { ...beat, data: { paths: beat.data.paths.map(path), total: beat.data.total } };
+        return { action: "read", data: { paths: step.data.paths.map(path), total: step.data.total } };
       case "search":
-        return { ...beat, data: { query: word(5, 12), hits: beat.data.hits, paths: beat.data.paths.map(path) } };
-      case "edit": {
-        const others = beat.data.others.map((file) => ({ ...file, path: path(file.path) }));
-        return { ...beat, data: { ...beat.data, path: path(beat.data.path), lines: beat.data.lines.map(code), others } };
+        return { action: "search", data: { query: word(5, 12), hits: step.data.hits, paths: step.data.paths.map(path) } };
+      case "edit":
+        return { action: "edit", data: { ...step.data, path: path(step.data.path), lines: step.data.lines.map(code) } };
+      case "run":
+        return { action: "run", data: { ...step.data, command: step.data.class, output: step.data.output.map(() => words(3)) } };
+      case "web":
+        return { action: "web", data: { method: /^[A-Z]{3,7}$/.test(step.data.method) ? step.data.method : "GET", host: word(6, 12), status: step.data.status } };
+      case "commit":
+        return { action: "commit", data: { subject: words(4) } };
+      case "spawn": {
+        const hidden = step.data.agents.map(({ id }) => {
+          if (!agents.has(id)) agents.set(id, `a${agents.size}`);
+          return { id: agent(id), name: `agent ${agent(id).slice(1)}` };
+        });
+        return { action: "spawn", data: { agents: hidden } };
       }
-      case "shell": {
-        const output = beat.data.output.map(() => words(2 + Math.floor(random() * 2)).slice(0, 28));
-        return { ...beat, data: { ...beat.data, command: beat.data.class, output } };
-      }
-      case "net": {
-        const method = /^[A-Z]{3,7}$/.test(beat.data.method) ? beat.data.method : "GET";
-        return { ...beat, data: { method, host: word(6, 12), status: beat.data.status } };
-      }
-      case "agents": {
-        const lanes = beat.data.lanes.map((lane, index) => ({ ...lane, name: `Agent ${index + 1}` }));
-        return { ...beat, data: { ...beat.data, lanes } };
-      }
-      case "payoff":
-        return {
-          ...beat,
-          data: {
-            ok: beat.data.ok,
-            stats: beat.data.stats.filter((stat) => LABELS.has(stat.label)),
-            files: beat.data.files.map((file) => ({ ...file, path: path(file.path) })),
-          },
-        };
+      case "end":
+        return { action: "end", data: step.data };
     }
   };
 
-  const seen = new Map<string, number>();
-  const beats = board.beats.map((beat, index) => {
-    const { id: _id, from: _from, ...hidden } = hide(beat);
-    const key = beatKey(beat);
-    const nth = seen.get(key) ?? 0;
-    seen.set(key, nth + 1);
-    return { ...hidden, id: `b${index + 1}`, caption: captionFor(hidden, { named: false, nth }) } as Beat;
+  const steps = board.steps.map((step, index) => {
+    const { seconds, spotlight, also } = step;
+    return {
+      id: `s${index + 1}`,
+      ...hide(step),
+      agent: agent(step.agent),
+      seconds,
+      ...(spotlight ? { spotlight } : {}),
+      ...(also ? { also: also.map((file) => ({ ...file, path: path(file.path) })) } : {}),
+    } as Step;
   });
-  return { ...board, mode: "abstract", title: "A coding session", source: { harness: board.source.harness }, beats };
+  return { ...board, mode: "abstract", title: "A coding session", source: { harness: board.source.harness }, steps };
 }

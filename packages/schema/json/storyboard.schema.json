@@ -4,11 +4,12 @@
   "properties": {
     "v": {
       "type": "number",
-      "const": 1
+      "const": 2
     },
     "title": {
       "type": "string",
-      "maxLength": 80
+      "maxLength": 80,
+      "description": "Names the output file; never shown"
     },
     "source": {
       "type": "object",
@@ -63,15 +64,30 @@
       "maximum": 9007199254740991
     },
     "pack": {
-      "type": "string"
+      "type": "string",
+      "description": "Supplies the world and the animations"
+    },
+    "with": {
+      "description": "More packs whose animations join in",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "animations": {
+      "description": "Which animations may play: ids such as \"core/scan\" or \"core/*\", or \"!core/scan\" to leave one out",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     },
     "theme": {
       "description": "Overrides the pack's own theme",
       "type": "string"
     },
-    "beats": {
+    "steps": {
       "minItems": 2,
-      "maxItems": 12,
+      "maxItems": 160,
       "type": "array",
       "items": {
         "oneOf": [
@@ -81,143 +97,52 @@
               "id": {
                 "type": "string"
               },
+              "agent": {
+                "type": "string",
+                "description": "Who does it: \"main\", or an id from an earlier spawn step"
+              },
               "seconds": {
                 "type": "number",
                 "exclusiveMinimum": 0,
-                "maximum": 20
-              },
-              "level": {
-                "type": "string",
-                "enum": [
-                  "quiet",
-                  "standard",
-                  "rich"
-                ],
-                "description": "Richest scene this beat may use"
+                "maximum": 10
               },
               "spotlight": {
-                "description": "The one beat that plays bigger and slower",
+                "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
               },
-              "caption": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "maxLength": 80
-                  },
-                  "tone": {
-                    "type": "string",
-                    "enum": [
-                      "plain",
-                      "bad",
-                      "good"
-                    ]
-                  }
-                },
-                "required": [
-                  "text",
-                  "tone"
-                ],
-                "additionalProperties": false
-              },
-              "from": {
-                "description": "Ids of the events this beat was built from",
+              "also": {
+                "description": "Other files that change meanwhile, without the agent visiting them",
+                "maxItems": 24,
                 "type": "array",
                 "items": {
-                  "type": "string"
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "added": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "removed": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "created": {
+                      "description": "The file did not exist before this change",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "added",
+                    "removed"
+                  ],
+                  "additionalProperties": false
                 }
               },
-              "action": {
-                "type": "string",
-                "const": "open"
-              },
-              "data": {
-                "type": "object",
-                "properties": {
-                  "stamp": {
-                    "type": "string",
-                    "maxLength": 16
-                  },
-                  "line": {
-                    "type": "string",
-                    "maxLength": 60
-                  },
-                  "tone": {
-                    "type": "string",
-                    "enum": [
-                      "plain",
-                      "bad",
-                      "good"
-                    ]
-                  }
-                },
-                "required": [
-                  "stamp",
-                  "line",
-                  "tone"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "required": [
-              "id",
-              "seconds",
-              "level",
-              "caption",
-              "action",
-              "data"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "seconds": {
-                "type": "number",
-                "exclusiveMinimum": 0,
-                "maximum": 20
-              },
-              "level": {
-                "type": "string",
-                "enum": [
-                  "quiet",
-                  "standard",
-                  "rich"
-                ],
-                "description": "Richest scene this beat may use"
-              },
-              "spotlight": {
-                "description": "The one beat that plays bigger and slower",
-                "type": "boolean"
-              },
-              "caption": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "maxLength": 80
-                  },
-                  "tone": {
-                    "type": "string",
-                    "enum": [
-                      "plain",
-                      "bad",
-                      "good"
-                    ]
-                  }
-                },
-                "required": [
-                  "text",
-                  "tone"
-                ],
-                "additionalProperties": false
-              },
               "from": {
-                "description": "Ids of the events this beat was built from",
+                "description": "Ids of the events this step was built from",
                 "type": "array",
                 "items": {
                   "type": "string"
@@ -232,27 +157,23 @@
                 "properties": {
                   "text": {
                     "type": "string",
-                    "maxLength": 200
+                    "maxLength": 400
                   },
-                  "keywords": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
+                  "commit": {
+                    "description": "Set when the text is a commit's subject instead of a prompt",
+                    "type": "string"
                   }
                 },
                 "required": [
-                  "text",
-                  "keywords"
+                  "text"
                 ],
                 "additionalProperties": false
               }
             },
             "required": [
               "id",
+              "agent",
               "seconds",
-              "level",
-              "caption",
               "action",
               "data"
             ],
@@ -264,48 +185,52 @@
               "id": {
                 "type": "string"
               },
+              "agent": {
+                "type": "string",
+                "description": "Who does it: \"main\", or an id from an earlier spawn step"
+              },
               "seconds": {
                 "type": "number",
                 "exclusiveMinimum": 0,
-                "maximum": 20
-              },
-              "level": {
-                "type": "string",
-                "enum": [
-                  "quiet",
-                  "standard",
-                  "rich"
-                ],
-                "description": "Richest scene this beat may use"
+                "maximum": 10
               },
               "spotlight": {
-                "description": "The one beat that plays bigger and slower",
+                "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
               },
-              "caption": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "maxLength": 80
+              "also": {
+                "description": "Other files that change meanwhile, without the agent visiting them",
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "added": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "removed": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "created": {
+                      "description": "The file did not exist before this change",
+                      "type": "boolean"
+                    }
                   },
-                  "tone": {
-                    "type": "string",
-                    "enum": [
-                      "plain",
-                      "bad",
-                      "good"
-                    ]
-                  }
-                },
-                "required": [
-                  "text",
-                  "tone"
-                ],
-                "additionalProperties": false
+                  "required": [
+                    "path",
+                    "added",
+                    "removed"
+                  ],
+                  "additionalProperties": false
+                }
               },
               "from": {
-                "description": "Ids of the events this beat was built from",
+                "description": "Ids of the events this step was built from",
                 "type": "array",
                 "items": {
                   "type": "string"
@@ -319,7 +244,8 @@
                 "type": "object",
                 "properties": {
                   "paths": {
-                    "maxItems": 40,
+                    "minItems": 1,
+                    "maxItems": 12,
                     "type": "array",
                     "items": {
                       "type": "string"
@@ -338,9 +264,8 @@
             },
             "required": [
               "id",
+              "agent",
               "seconds",
-              "level",
-              "caption",
               "action",
               "data"
             ],
@@ -352,48 +277,52 @@
               "id": {
                 "type": "string"
               },
+              "agent": {
+                "type": "string",
+                "description": "Who does it: \"main\", or an id from an earlier spawn step"
+              },
               "seconds": {
                 "type": "number",
                 "exclusiveMinimum": 0,
-                "maximum": 20
-              },
-              "level": {
-                "type": "string",
-                "enum": [
-                  "quiet",
-                  "standard",
-                  "rich"
-                ],
-                "description": "Richest scene this beat may use"
+                "maximum": 10
               },
               "spotlight": {
-                "description": "The one beat that plays bigger and slower",
+                "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
               },
-              "caption": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "maxLength": 80
+              "also": {
+                "description": "Other files that change meanwhile, without the agent visiting them",
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "added": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "removed": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "created": {
+                      "description": "The file did not exist before this change",
+                      "type": "boolean"
+                    }
                   },
-                  "tone": {
-                    "type": "string",
-                    "enum": [
-                      "plain",
-                      "bad",
-                      "good"
-                    ]
-                  }
-                },
-                "required": [
-                  "text",
-                  "tone"
-                ],
-                "additionalProperties": false
+                  "required": [
+                    "path",
+                    "added",
+                    "removed"
+                  ],
+                  "additionalProperties": false
+                }
               },
               "from": {
-                "description": "Ids of the events this beat was built from",
+                "description": "Ids of the events this step was built from",
                 "type": "array",
                 "items": {
                   "type": "string"
@@ -408,7 +337,7 @@
                 "properties": {
                   "query": {
                     "type": "string",
-                    "maxLength": 60
+                    "maxLength": 80
                   },
                   "hits": {
                     "type": [
@@ -417,7 +346,7 @@
                     ]
                   },
                   "paths": {
-                    "maxItems": 40,
+                    "maxItems": 12,
                     "type": "array",
                     "items": {
                       "type": "string"
@@ -434,9 +363,8 @@
             },
             "required": [
               "id",
+              "agent",
               "seconds",
-              "level",
-              "caption",
               "action",
               "data"
             ],
@@ -448,48 +376,52 @@
               "id": {
                 "type": "string"
               },
+              "agent": {
+                "type": "string",
+                "description": "Who does it: \"main\", or an id from an earlier spawn step"
+              },
               "seconds": {
                 "type": "number",
                 "exclusiveMinimum": 0,
-                "maximum": 20
-              },
-              "level": {
-                "type": "string",
-                "enum": [
-                  "quiet",
-                  "standard",
-                  "rich"
-                ],
-                "description": "Richest scene this beat may use"
+                "maximum": 10
               },
               "spotlight": {
-                "description": "The one beat that plays bigger and slower",
+                "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
               },
-              "caption": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "maxLength": 80
+              "also": {
+                "description": "Other files that change meanwhile, without the agent visiting them",
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "added": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "removed": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "created": {
+                      "description": "The file did not exist before this change",
+                      "type": "boolean"
+                    }
                   },
-                  "tone": {
-                    "type": "string",
-                    "enum": [
-                      "plain",
-                      "bad",
-                      "good"
-                    ]
-                  }
-                },
-                "required": [
-                  "text",
-                  "tone"
-                ],
-                "additionalProperties": false
+                  "required": [
+                    "path",
+                    "added",
+                    "removed"
+                  ],
+                  "additionalProperties": false
+                }
               },
               "from": {
-                "description": "Ids of the events this beat was built from",
+                "description": "Ids of the events this step was built from",
                 "type": "array",
                 "items": {
                   "type": "string"
@@ -506,10 +438,16 @@
                     "type": "string"
                   },
                   "added": {
-                    "type": "number"
+                    "type": "number",
+                    "minimum": 0
                   },
                   "removed": {
-                    "type": "number"
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "created": {
+                    "description": "The file did not exist before this change",
+                    "type": "boolean"
                   },
                   "lines": {
                     "maxItems": 14,
@@ -535,52 +473,21 @@
                       ],
                       "additionalProperties": false
                     }
-                  },
-                  "others": {
-                    "maxItems": 12,
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "path": {
-                          "type": "string"
-                        },
-                        "added": {
-                          "type": "number"
-                        },
-                        "removed": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "path",
-                        "added",
-                        "removed"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "fix": {
-                    "type": "boolean",
-                    "description": "This edit came right before a failure turned into a pass"
                   }
                 },
                 "required": [
                   "path",
                   "added",
                   "removed",
-                  "lines",
-                  "others",
-                  "fix"
+                  "lines"
                 ],
                 "additionalProperties": false
               }
             },
             "required": [
               "id",
+              "agent",
               "seconds",
-              "level",
-              "caption",
               "action",
               "data"
             ],
@@ -592,48 +499,52 @@
               "id": {
                 "type": "string"
               },
+              "agent": {
+                "type": "string",
+                "description": "Who does it: \"main\", or an id from an earlier spawn step"
+              },
               "seconds": {
                 "type": "number",
                 "exclusiveMinimum": 0,
-                "maximum": 20
-              },
-              "level": {
-                "type": "string",
-                "enum": [
-                  "quiet",
-                  "standard",
-                  "rich"
-                ],
-                "description": "Richest scene this beat may use"
+                "maximum": 10
               },
               "spotlight": {
-                "description": "The one beat that plays bigger and slower",
+                "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
               },
-              "caption": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "maxLength": 80
+              "also": {
+                "description": "Other files that change meanwhile, without the agent visiting them",
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "added": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "removed": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "created": {
+                      "description": "The file did not exist before this change",
+                      "type": "boolean"
+                    }
                   },
-                  "tone": {
-                    "type": "string",
-                    "enum": [
-                      "plain",
-                      "bad",
-                      "good"
-                    ]
-                  }
-                },
-                "required": [
-                  "text",
-                  "tone"
-                ],
-                "additionalProperties": false
+                  "required": [
+                    "path",
+                    "added",
+                    "removed"
+                  ],
+                  "additionalProperties": false
+                }
               },
               "from": {
-                "description": "Ids of the events this beat was built from",
+                "description": "Ids of the events this step was built from",
                 "type": "array",
                 "items": {
                   "type": "string"
@@ -641,7 +552,7 @@
               },
               "action": {
                 "type": "string",
-                "const": "shell"
+                "const": "run"
               },
               "data": {
                 "type": "object",
@@ -672,12 +583,8 @@
                       "null"
                     ]
                   },
-                  "tries": {
-                    "type": "number",
-                    "description": "Failed attempts this beat stands for"
-                  },
                   "output": {
-                    "maxItems": 10,
+                    "maxItems": 6,
                     "type": "array",
                     "items": {
                       "type": "string"
@@ -689,7 +596,6 @@
                   "class",
                   "ok",
                   "exit",
-                  "tries",
                   "output"
                 ],
                 "additionalProperties": false
@@ -697,9 +603,8 @@
             },
             "required": [
               "id",
+              "agent",
               "seconds",
-              "level",
-              "caption",
               "action",
               "data"
             ],
@@ -711,48 +616,52 @@
               "id": {
                 "type": "string"
               },
+              "agent": {
+                "type": "string",
+                "description": "Who does it: \"main\", or an id from an earlier spawn step"
+              },
               "seconds": {
                 "type": "number",
                 "exclusiveMinimum": 0,
-                "maximum": 20
-              },
-              "level": {
-                "type": "string",
-                "enum": [
-                  "quiet",
-                  "standard",
-                  "rich"
-                ],
-                "description": "Richest scene this beat may use"
+                "maximum": 10
               },
               "spotlight": {
-                "description": "The one beat that plays bigger and slower",
+                "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
               },
-              "caption": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "maxLength": 80
+              "also": {
+                "description": "Other files that change meanwhile, without the agent visiting them",
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "added": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "removed": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "created": {
+                      "description": "The file did not exist before this change",
+                      "type": "boolean"
+                    }
                   },
-                  "tone": {
-                    "type": "string",
-                    "enum": [
-                      "plain",
-                      "bad",
-                      "good"
-                    ]
-                  }
-                },
-                "required": [
-                  "text",
-                  "tone"
-                ],
-                "additionalProperties": false
+                  "required": [
+                    "path",
+                    "added",
+                    "removed"
+                  ],
+                  "additionalProperties": false
+                }
               },
               "from": {
-                "description": "Ids of the events this beat was built from",
+                "description": "Ids of the events this step was built from",
                 "type": "array",
                 "items": {
                   "type": "string"
@@ -760,7 +669,7 @@
               },
               "action": {
                 "type": "string",
-                "const": "net"
+                "const": "web"
               },
               "data": {
                 "type": "object",
@@ -788,9 +697,8 @@
             },
             "required": [
               "id",
+              "agent",
               "seconds",
-              "level",
-              "caption",
               "action",
               "data"
             ],
@@ -802,48 +710,52 @@
               "id": {
                 "type": "string"
               },
+              "agent": {
+                "type": "string",
+                "description": "Who does it: \"main\", or an id from an earlier spawn step"
+              },
               "seconds": {
                 "type": "number",
                 "exclusiveMinimum": 0,
-                "maximum": 20
-              },
-              "level": {
-                "type": "string",
-                "enum": [
-                  "quiet",
-                  "standard",
-                  "rich"
-                ],
-                "description": "Richest scene this beat may use"
+                "maximum": 10
               },
               "spotlight": {
-                "description": "The one beat that plays bigger and slower",
+                "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
               },
-              "caption": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "maxLength": 80
+              "also": {
+                "description": "Other files that change meanwhile, without the agent visiting them",
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "added": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "removed": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "created": {
+                      "description": "The file did not exist before this change",
+                      "type": "boolean"
+                    }
                   },
-                  "tone": {
-                    "type": "string",
-                    "enum": [
-                      "plain",
-                      "bad",
-                      "good"
-                    ]
-                  }
-                },
-                "required": [
-                  "text",
-                  "tone"
-                ],
-                "additionalProperties": false
+                  "required": [
+                    "path",
+                    "added",
+                    "removed"
+                  ],
+                  "additionalProperties": false
+                }
               },
               "from": {
-                "description": "Ids of the events this beat was built from",
+                "description": "Ids of the events this step was built from",
                 "type": "array",
                 "items": {
                   "type": "string"
@@ -851,53 +763,26 @@
               },
               "action": {
                 "type": "string",
-                "const": "agents"
+                "const": "commit"
               },
               "data": {
                 "type": "object",
                 "properties": {
-                  "lanes": {
-                    "minItems": 1,
-                    "maxItems": 6,
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string",
-                          "maxLength": 32
-                        },
-                        "actions": {
-                          "type": "number"
-                        },
-                        "ok": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "name",
-                        "actions",
-                        "ok"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "total": {
-                    "type": "number"
+                  "subject": {
+                    "type": "string",
+                    "maxLength": 100
                   }
                 },
                 "required": [
-                  "lanes",
-                  "total"
+                  "subject"
                 ],
                 "additionalProperties": false
               }
             },
             "required": [
               "id",
+              "agent",
               "seconds",
-              "level",
-              "caption",
               "action",
               "data"
             ],
@@ -909,48 +794,52 @@
               "id": {
                 "type": "string"
               },
+              "agent": {
+                "type": "string",
+                "description": "Who does it: \"main\", or an id from an earlier spawn step"
+              },
               "seconds": {
                 "type": "number",
                 "exclusiveMinimum": 0,
-                "maximum": 20
-              },
-              "level": {
-                "type": "string",
-                "enum": [
-                  "quiet",
-                  "standard",
-                  "rich"
-                ],
-                "description": "Richest scene this beat may use"
+                "maximum": 10
               },
               "spotlight": {
-                "description": "The one beat that plays bigger and slower",
+                "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
               },
-              "caption": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "maxLength": 80
+              "also": {
+                "description": "Other files that change meanwhile, without the agent visiting them",
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "added": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "removed": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "created": {
+                      "description": "The file did not exist before this change",
+                      "type": "boolean"
+                    }
                   },
-                  "tone": {
-                    "type": "string",
-                    "enum": [
-                      "plain",
-                      "bad",
-                      "good"
-                    ]
-                  }
-                },
-                "required": [
-                  "text",
-                  "tone"
-                ],
-                "additionalProperties": false
+                  "required": [
+                    "path",
+                    "added",
+                    "removed"
+                  ],
+                  "additionalProperties": false
+                }
               },
               "from": {
-                "description": "Ids of the events this beat was built from",
+                "description": "Ids of the events this step was built from",
                 "type": "array",
                 "items": {
                   "type": "string"
@@ -958,7 +847,109 @@
               },
               "action": {
                 "type": "string",
-                "const": "payoff"
+                "const": "spawn"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "agents": {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 40
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "agents"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "agent",
+              "seconds",
+              "action",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "agent": {
+                "type": "string",
+                "description": "Who does it: \"main\", or an id from an earlier spawn step"
+              },
+              "seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10
+              },
+              "spotlight": {
+                "description": "The turning point: the camera moves in closer",
+                "type": "boolean"
+              },
+              "also": {
+                "description": "Other files that change meanwhile, without the agent visiting them",
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "added": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "removed": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "created": {
+                      "description": "The file did not exist before this change",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "added",
+                    "removed"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "from": {
+                "description": "Ids of the events this step was built from",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action": {
+                "type": "string",
+                "const": "end"
               },
               "data": {
                 "type": "object",
@@ -966,65 +957,29 @@
                   "ok": {
                     "type": "boolean"
                   },
-                  "stats": {
-                    "maxItems": 4,
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "label": {
-                          "type": "string",
-                          "maxLength": 24
-                        },
-                        "value": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "label",
-                        "value"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
                   "files": {
-                    "maxItems": 40,
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "path": {
-                          "type": "string"
-                        },
-                        "added": {
-                          "type": "number"
-                        },
-                        "removed": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "path",
-                        "added",
-                        "removed"
-                      ],
-                      "additionalProperties": false
-                    }
+                    "type": "number"
+                  },
+                  "added": {
+                    "type": "number"
+                  },
+                  "removed": {
+                    "type": "number"
                   }
                 },
                 "required": [
                   "ok",
-                  "stats",
-                  "files"
+                  "files",
+                  "added",
+                  "removed"
                 ],
                 "additionalProperties": false
               }
             },
             "required": [
               "id",
+              "agent",
               "seconds",
-              "level",
-              "caption",
               "action",
               "data"
             ],
@@ -1044,7 +999,7 @@
     "cut",
     "seed",
     "pack",
-    "beats"
+    "steps"
   ],
   "additionalProperties": false
 }

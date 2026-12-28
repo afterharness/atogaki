@@ -14,6 +14,8 @@ export interface PackRef {
   dir: string;
   /** The pack's own theme, if it ships one. */
   theme?: Theme;
+  /** Names of its animations by action, as its manifest lists them. */
+  animations: Record<string, string[]>;
 }
 
 const BUILT_IN = new Set(["core", "arcade", "blueprint"]);
@@ -40,24 +42,46 @@ export async function resolvePack(name: string, cwd = process.cwd()): Promise<Pa
     throw new Error(`pack "${name}" not found; install it with npm, or give the path to its folder`);
   }
   const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
-  const declared = manifest.ekonte as { entry?: string; theme?: string } | undefined;
+  const declared = manifest.ekonte as { entry?: string; theme?: string; animations?: Record<string, string[]> } | undefined;
   if (!declared?.entry) throw new Error(`${manifest.name ?? dir} is not an Ekonte pack: package.json has no "ekonte.entry"`);
   const theme = declared.theme ? (JSON.parse(await readFile(join(dir, declared.theme), "utf8")) as Theme) : undefined;
   return {
     id: BUILT_IN.has(name) ? name : String(manifest.name),
     entry: join(dir, declared.entry),
     dir,
+    animations: declared.animations ?? {},
     ...(theme ? { theme } : {}),
   };
 }
 
+/** The animations of the given packs, or of every built-in one, by action. */
+export async function listAnimations(names: string[], cwd?: string): Promise<{ pack: string; animations: Record<string, string[]> }[]> {
+  const refs = await Promise.all((names.length > 0 ? names : [...BUILT_IN]).map((name) => resolvePack(name, cwd)));
+  return refs.map(({ id, animations }) => ({ pack: id, animations }));
+}
+
+/**
+ * Checks a storyboard's choice of animations against the packs it uses, so
+ * that a typing mistake is not mistaken for a quiet film.
+ * @throws naming the first pattern that matches nothing.
+ */
+export function checkPatterns(patterns: string[], packs: PackRef[]): void {
+  if (packs.some((pack) => Object.keys(pack.animations).length === 0)) return;
+  const ids = packs.flatMap((pack) => Object.values(pack.animations).flatMap((names) => names.map((name) => `${pack.id}/${name}`)));
+  for (const pattern of patterns) {
+    const bare = pattern.replace(/^!/, "");
+    if (ids.some((id) => (bare.endsWith("*") ? id.startsWith(bare.slice(0, -1)) : id === bare))) continue;
+    throw new Error(`no animation matches "${pattern}" in ${packs.map((pack) => pack.id).join(", ")}; see \`ekonte animations\``);
+  }
+}
+
 /**
  * Picks the theme for a video: the one asked for, else the pack's own, else
- * the default sheet.
+ * the default.
  * @throws when the name is unknown.
  */
 export function resolveTheme(name: string | undefined, pack: PackRef): Theme {
-  if (!name) return pack.theme ?? (THEMES.sheet as Theme);
+  if (!name) return pack.theme ?? (THEMES.dawn as Theme);
   const theme = pack.theme?.id === name ? pack.theme : THEMES[name];
   if (!theme) throw new Error(`unknown theme "${name}"; try ${[...Object.keys(THEMES), pack.theme?.id].filter(Boolean).join(", ")}`);
   return theme;

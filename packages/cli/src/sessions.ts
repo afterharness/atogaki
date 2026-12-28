@@ -2,7 +2,8 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { stat } from "node:fs/promises";
 import { capture, claudeCode, codex, opencode, pi, type Adapter, type SessionRef } from "@ekonte/adapters";
-import { direct, plainTitle, sliceCommit, toAbstract, type DirectOptions } from "@ekonte/director";
+import { direct, sliceCommit, toAbstract, type DirectOptions } from "@ekonte/director";
+import type { Storyboard } from "@ekonte/schema";
 import { git, policyFor, type Policy } from "./policy.js";
 import { saveProject, type Project } from "./store.js";
 
@@ -41,33 +42,34 @@ export async function findSession(target: string, cwd = process.cwd()): Promise<
   return matches[0];
 }
 
-export interface PlanOptions extends DirectOptions {
+export interface PlanOptions extends Omit<DirectOptions, "commit"> {
   /** Cut only the work behind this commit. */
-  commit?: string;
+  sha?: string;
   /** Use abstract mode even where the policy would allow more. */
   abstract?: boolean;
 }
 
 /**
  * Captures a session, directs it, and saves the storyboard.
+ * @param restyle last changes to the storyboard, before anything is hidden.
  * @throws when the repo's policy forbids videos.
  */
-export async function planSession(ref: SessionRef, options: PlanOptions = {}): Promise<{ project: Project; policy: Policy }> {
+export async function planSession(ref: SessionRef, options: PlanOptions = {}, restyle = (board: Storyboard) => board): Promise<{ project: Project; policy: Policy }> {
   const policy = await policyFor(ref.cwd);
   if (policy.level === "deny") throw new Error(`videos are not allowed for ${ref.cwd}: ${policy.reason}`);
   const adapter = ADAPTERS.find((item) => item.id === ref.harness) as Adapter;
   let session = await capture(adapter, ref, { home: homedir(), blocklist: policy.blocklist });
   let direction: DirectOptions = options;
   let name = ref.id;
-  if (options.commit) {
-    const [sha, subject] = (await git(ref.cwd ?? process.cwd(), "log", "-1", "--format=%h%x00%s", options.commit)).split("\0");
-    if (!sha || !subject) throw new Error(`no commit "${options.commit}" in ${ref.cwd ?? process.cwd()}`);
-    const times = (await git(ref.cwd ?? process.cwd(), "log", "-200", "--format=%ct", options.commit)).split("\n").map((seconds) => Number(seconds) * 1000);
+  if (options.sha) {
+    const [sha, subject] = (await git(ref.cwd ?? process.cwd(), "log", "-1", "--format=%h%x00%s", options.sha)).split("\0");
+    if (!sha || !subject) throw new Error(`no commit "${options.sha}" in ${ref.cwd ?? process.cwd()}`);
+    const times = (await git(ref.cwd ?? process.cwd(), "log", "-200", "--format=%ct", options.sha)).split("\n").map((seconds) => Number(seconds) * 1000);
     session = sliceCommit(session, subject, { at: times[0] as number, earlier: times.slice(1) });
-    direction = { ...options, commit: sha, ask: plainTitle(subject), title: options.title ?? subject };
+    direction = { ...options, commit: { sha, subject } };
     name = `${ref.id}-${sha}`;
   }
-  const board = direct(session, direction);
+  const board = restyle(direct(session, direction));
   const shown = options.abstract || policy.level === "abstract" ? toAbstract(board) : board;
   return { project: await saveProject(name, session, shown, ref.cwd), policy };
 }

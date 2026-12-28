@@ -1,51 +1,51 @@
 import { describe, expect, test } from "vitest";
-import { duration, onScreenText, Storyboard, type Beat, type Cut } from "@ekonte/schema";
-import { BLOCK, direct, sliceCommit, TEMPO, TIERS, toAbstract } from "../src/index.js";
-import { captionFor, fileLabels } from "../src/captions.js";
-import { excerpt, keywords, outputLines, shortenPrompt } from "../src/text.js";
+import { duration, onScreenText, schedule, Storyboard, type Cut, type Step } from "@ekonte/schema";
+import { BLOCK, direct, LONGEST, sliceCommit, toAbstract } from "../src/index.js";
+import { excerpt, outputLines, shortenPrompt } from "../src/text.js";
 import { codemod, edit, prompt, read, run, search, sessionOf, stubborn } from "./helpers.js";
 
-const actions = (beats: Beat[]) => beats.map((beat) => beat.action);
+const actions = (steps: Step[]) => steps.map((step) => step.action);
 
-test("a struggle becomes failure, fix, and pass, in that order", () => {
-  const board = direct(stubborn(6));
-  const middle = board.beats.slice(2, -1);
-  const failure = middle.findIndex((beat) => beat.action === "shell" && !beat.data.ok);
-  const fix = middle.findIndex((beat) => beat.action === "edit" && beat.data.fix);
-  const pass = middle.findIndex((beat) => beat.action === "shell" && beat.data.ok);
-  expect([failure, fix, pass].every((at) => at >= 0)).toBe(true);
-  expect(failure).toBeLessThan(fix);
-  expect(fix).toBeLessThan(pass);
-  expect(middle[failure]).toMatchObject({ data: { tries: 6 }, caption: { text: "Tests fail. 6 times." } });
-  expect(middle[fix]?.spotlight).toBe(true);
-  expect(board.beats[0]).toMatchObject({ data: { stamp: "FAILED", line: "6 failed tries. 1 green test run." } });
+test("a struggle plays as failure, fix, and pass, in that order", () => {
+  const { steps } = direct(stubborn(6));
+  const fix = steps.findIndex((step) => step.spotlight);
+  expect(steps[fix]).toMatchObject({ action: "edit", data: { path: "src/login.ts" } });
+  expect(steps.slice(0, fix).some((step) => step.action === "run" && !step.data.ok)).toBe(true);
+  expect(steps.slice(fix).some((step) => step.action === "run" && step.data.ok)).toBe(true);
 });
 
-test("every reel opens, asks, and pays off", () => {
+test("a film opens with the prompt as written and ends with the result", () => {
   for (const session of [stubborn(1), codemod(50), sessionOf([prompt("Read this for me please"), read("a.ts")])]) {
-    const { beats } = direct(session);
-    expect(actions(beats).slice(0, 2)).toEqual(["open", "prompt"]);
-    expect(beats.at(-1)?.action).toBe("payoff");
-    expect(beats.filter((beat) => beat.spotlight)).toHaveLength(1);
+    const { steps } = direct(session);
+    expect(steps[0]).toMatchObject({ action: "prompt", data: { text: (session.events[0] as { text: string }).text } });
+    expect(steps.at(-1)?.action).toBe("end");
   }
+});
+
+test("every string on screen comes from the session", () => {
+  const session = stubborn(6);
+  const source = JSON.stringify(session);
+  for (const { text } of onScreenText(direct(session))) expect(source).toContain(text.replace(/…/g, "").trim());
+});
+
+test("steps are quick, and keep the order of the session", () => {
+  const { steps } = direct(stubborn(6));
+  const work = steps.slice(1, -1);
+  expect(work.reduce((sum, step) => sum + step.seconds, 0) / work.length).toBeLessThan(1.3);
+  const order = work.map((step) => Number(step.from?.[0]?.slice(1)));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
 });
 
 test.each(["teaser", "standard", "deep"] as Cut[])("%s cuts stay inside the limits", (cut) => {
   for (const session of [stubborn(1), stubborn(6), codemod(3), codemod(200)]) {
     const board = direct(session, { cut });
     expect(() => Storyboard.parse(board)).not.toThrow();
-    expect(duration(board)).toBeLessThanOrEqual(60);
-    expect(board.beats.length).toBeLessThanOrEqual(TIERS[board.tier].beats[1]);
-    for (const beat of board.beats) {
-      expect(beat.seconds % TEMPO).toBe(0);
-      expect(beat.seconds).toBeGreaterThanOrEqual(1.5);
-    }
+    expect(duration(board)).toBeLessThanOrEqual(LONGEST);
   }
 });
 
 test("a teaser is shorter than a deep cut", () => {
-  const session = stubborn(6);
-  expect(duration(direct(session, { cut: "teaser" }))).toBeLessThan(duration(direct(session, { cut: "deep" })));
+  expect(duration(direct(codemod(60), { cut: "teaser" }))).toBeLessThan(duration(direct(codemod(60), { cut: "deep" })));
 });
 
 test("the same session always gives the same storyboard", () => {
@@ -57,18 +57,45 @@ test("noise never reaches the storyboard", () => {
   expect(JSON.stringify(direct(session))).not.toMatch(/package-lock|prettier/);
 });
 
-test("reads and searches merge into one explore beat", () => {
-  const session = sessionOf([prompt("Explain how routing works here"), read("a.ts"), search("route", 4), read("b.ts"), read("a.ts")]);
-  const explore = direct(session).beats.filter((beat) => beat.action === "read");
-  expect(explore).toHaveLength(1);
-  expect(explore[0]?.data).toEqual({ paths: ["a.ts", "b.ts"], total: 2 });
+test("files read in a row become one step", () => {
+  const session = sessionOf([prompt("Explain how routing works here"), read("a.ts"), read("b.ts"), read("a.ts"), search("route", 4), read("c.ts")]);
+  expect(direct(session).steps.slice(1, -1).map((step) => step.data)).toMatchObject([{ paths: ["a.ts", "b.ts"] }, { query: "route" }, { paths: ["c.ts"] }]);
+});
+
+test("edits without a step of their own still change the scene, once each", () => {
+  const { steps } = direct(codemod(40), { cut: "teaser" });
+  const changed = steps.flatMap((step) => [...(step.action === "edit" ? [step.data.path] : []), ...(step.also ?? []).map((file) => file.path)]);
+  expect(new Set(changed).size).toBe(40);
+  expect(changed).toHaveLength(40);
+  expect(steps.find((step) => step.action === "end")?.data).toMatchObject({ files: 40 });
+});
+
+test("subagents work side by side, and only after they were started", () => {
+  const by = (agent: string, event: object) => ({ ...event, agent }) as never;
+  const session = sessionOf([
+    prompt("Review everything in parallel"),
+    { kind: "agent", op: "spawned", role: "reviewer", child: "x" },
+    { kind: "agent", op: "spawned", role: "tester", child: "y" },
+    by("x", read("a.ts")),
+    by("y", run("npm test", true)),
+    by("x", edit("a.ts")),
+    by("ghost", edit("ghost.ts")),
+  ]);
+  const board = direct(session);
+  const spawn = board.steps.findIndex((step) => step.action === "spawn");
+  const slots = schedule(board);
+  const first = (agent: string) => slots[board.steps.findIndex((step) => step.agent === agent)]?.start;
+  expect(board.steps[spawn]?.data).toMatchObject({ agents: [{ id: "x" }, { id: "y" }] });
+  expect(first("x")).toBe(slots[spawn]?.end);
+  expect(first("y")).toBe(slots[spawn]?.end);
+  expect(JSON.stringify(board)).not.toContain("ghost");
 });
 
 test("a session with nothing to show is refused", () => {
   expect(() => direct(sessionOf([prompt("hi")]))).toThrow(/nothing to show/);
 });
 
-test("a commit slice holds only that commit's work", () => {
+test("a commit slice holds only that commit's work, under its own subject", () => {
   const session = sessionOf([
     prompt("Build both features for me"),
     edit("a.ts"),
@@ -78,44 +105,48 @@ test("a commit slice holds only that commit's work", () => {
     run("git commit -m 'feat(api): add b'", true),
     edit("c.ts"),
   ]);
-  const board = direct(sliceCommit(session, "feat(api): add b"), { ask: "Add b" });
+  const subject = "feat(api): add b";
+  const board = direct(sliceCommit(session, subject), { commit: { sha: "abc1234", subject } });
   const text = JSON.stringify(board);
   expect(text).toContain("b.ts");
   expect(text).not.toMatch(/[ac]\.ts/);
   expect(board.title).toBe("Add b");
+  expect(board.steps[0]).toMatchObject({ action: "prompt", data: { text: subject, commit: "abc1234" } });
   expect(() => sliceCommit(session, "feat: nope")).toThrow(/no commit/);
 });
 
-test("abstract mode keeps the shape and none of the words", () => {
-  const board = direct(stubborn(6), { title: "Secret project" });
-  board.beats[1]!.caption.text = "Typed in by a model: Zephyr";
-  const hidden = toAbstract(board);
-  expect(() => Storyboard.parse(hidden)).not.toThrow();
-  expect(actions(hidden.beats)).toEqual(actions(board.beats));
-  expect(duration(hidden)).toBe(duration(board));
-  const allowed = new RegExp(
-    `^([${BLOCK} ]+(\\.[a-z]{1,5})?|test|FAILED|6 failed tries\\. 1 green test run\\.|The ask|A coding session|Tests fail\\. 6 times\\.|Then: 1 line|All green|Done|First, read the code|Back to the code|\\d+ lines? reworked|files changed|lines (added|removed)|failures fixed|minutes|agents)$`,
-  );
-  for (const { text } of onScreenText(hidden)) expect(text).toMatch(allowed);
-  expect(toAbstract(hidden)).toEqual(hidden);
+describe("abstract mode", () => {
+  const board = direct(stubborn(6));
+
+  test("keeps the shape and none of the words", () => {
+    const hidden = toAbstract(board);
+    expect(() => Storyboard.parse(hidden)).not.toThrow();
+    expect(actions(hidden.steps)).toEqual(actions(board.steps));
+    expect(duration(hidden)).toBe(duration(board));
+    for (const { text } of onScreenText(hidden)) expect(text).toMatch(new RegExp(`^([${BLOCK} /]+(\\.[a-z]{1,5})?|test|main)$`));
+    expect(toAbstract(hidden)).toEqual(hidden);
+  });
+
+  test("a file keeps one name, and no two files share one", () => {
+    const names = (source: Storyboard) => source.steps.flatMap((step) => (step.action === "read" ? step.data.paths : step.action === "edit" ? [step.data.path] : (step.also ?? []).map((file) => file.path)));
+    for (const source of [board, direct(codemod(60))]) {
+      expect(new Set(names(toAbstract(source))).size).toBe(new Set(names(source)).size);
+    }
+  });
 });
 
 test("prompts are cut to their opening sentences", () => {
   expect(shortenPrompt("Fix the login bug. Thanks!\n\n# Long spec\nlots of text")).toBe("Fix the login bug. Thanks!");
   expect(shortenPrompt("```js\ncode\n```\nPlease make this v1.2 compatible")).toBe("Please make this v1.2 compatible");
-  expect(shortenPrompt("word ".repeat(80)).length).toBeLessThanOrEqual(130);
-});
-
-test("keywords prefer what the session worked on", () => {
-  expect(keywords("Please add rate limiting to the public API routes", "src/limiting.ts")).toContain("limiting");
+  expect(shortenPrompt("word ".repeat(80)).length).toBeLessThanOrEqual(220);
 });
 
 test("long code lines are cropped around the change", () => {
-  const same = "const response = await client.request(options, ";
+  const same = "const response = await client.request(options, retries, timeout, ";
   const lines = excerpt([[{ op: "-", text: `${same}false);` }, { op: "+", text: `${same}true);` }]]);
   expect(lines[0]?.text).toContain("false");
   expect(lines[1]?.text).toContain("true");
-  for (const line of lines) expect(line.text.length).toBeLessThanOrEqual(34);
+  for (const line of lines) expect(line.text.length).toBeLessThanOrEqual(52);
 });
 
 describe("command output", () => {
@@ -123,6 +154,7 @@ describe("command output", () => {
 
   test("shows only lines that are evidence of the result", () => {
     expect(outputLines(mixed, true, 4)).toEqual(["Tests  25 passed (25)"]);
+    expect(outputLines([...mixed, "warning: 3 passed"], true, 4)).toEqual(["Tests  25 passed (25)"]);
     expect(outputLines(mixed, false, 4)).toEqual(["AssertionError: expected 1 to be 2"]);
   });
 
@@ -160,13 +192,6 @@ describe("commit slices by time", () => {
   });
 });
 
-test("files that share a name are told apart by folder", () => {
-  const labels = fileLabels(["packages/one/src/scenes.ts", "packages/two/src/scenes.ts", "src/app.ts"]);
-  expect([...labels.values()]).toEqual(["one/scenes.ts", "two/scenes.ts"]);
-  const data = { path: "packages/two/src/scenes.ts", added: 9, removed: 0, lines: [], others: [], fix: false };
-  expect(captionFor({ action: "edit", data }, { named: true, nth: 1, labels }).text).toBe("Building two/scenes.ts");
-});
-
 test("a test file is not credited with the fix while real code changed too", () => {
   const session = sessionOf([
     prompt("Fix the login redirect loop"),
@@ -175,7 +200,7 @@ test("a test file is not credited with the fix while real code changed too", () 
     edit("test/login.test.ts"),
     run("npm test", true, ["2 passed"]),
   ]);
-  const fix = direct(session).beats.find((beat) => beat.action === "edit" && beat.data.fix);
+  const fix = direct(session).steps.find((step) => step.spotlight);
   expect(fix?.data).toMatchObject({ path: "src/login.ts" });
 });
 

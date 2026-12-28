@@ -1,105 +1,193 @@
-/// <reference types="gsap" preserve="true" />
-import type { Action, Beat, BeatOf, Level } from "@ekonte/schema";
-import type { Frame } from "./frame.js";
+import type { Action, Size, StepOf } from "@ekonte/schema/browser";
 import type { Rng } from "./rng.js";
 import type { Theme } from "./theme.js";
 
-export type Timeline = gsap.core.Timeline;
+export interface Point {
+  x: number;
+  y: number;
+}
 
-/** Data a scene cannot do without. Beats that lack it get another scene. */
-export type Need = "output" | "hunks" | "paths" | "hits" | "status" | "others" | "keywords";
+export interface Box extends Point {
+  w: number;
+  h: number;
+}
 
-/** What the stage hands to a scene. */
-export interface SceneContext {
-  theme: Theme;
+export interface Frame {
+  size: Size;
+  width: number;
+  height: number;
+}
+
+export const FRAMES: Record<Size, Frame> = {
+  "16:9": { size: "16:9", width: 1920, height: 1080 },
+  "1:1": { size: "1:1", width: 1080, height: 1080 },
+};
+
+/** What is known about a file before the film starts. */
+export interface FileInfo {
+  path: string;
+  name: string;
+  /** Folder, or an empty string. */
+  dir: string;
+  /** Position among all files, in order of first appearance. */
+  index: number;
+  /** Position of its folder among all folders. */
+  group: number;
+  /** The session created it, so it is not there at first. */
+  created: boolean;
+  /** Lines at the beginning and at the end. */
+  before: number;
+  after: number;
+}
+
+/** A file at one moment. */
+export interface FileState extends FileInfo {
+  /** Where the world put it, in world units. */
+  place: Box;
+  /** The space it takes up right now, in world units and on screen. */
+  box: Box;
+  view: Box;
+  /** Lines right now, moving smoothly while an edit plays. */
+  lines: number;
+  /** 0 until a created file appears, then 1. */
+  born: number;
+  /** 0 for a file nobody has looked at, 1 for a known one. */
+  seen: number;
+  /** 1 while an agent is at it, cooling down afterwards. */
+  heat: number;
+  /** What the heat comes from. */
+  touch: "read" | "edit" | "none";
+  /** Lines gained in the latest edit that are still fresh, fading to 0. */
+  fresh: number;
+  /** 1 while a failing check points at it. */
+  bad: number;
+}
+
+/** An agent at one moment. Position is on screen. */
+export interface AgentState extends Point {
+  id: string;
+  name: string;
+  /** 0 when it is not there. Also its size while it appears. */
+  presence: number;
+  /** Direction of travel in pixels per second. */
+  vx: number;
+  vy: number;
+  /** Whether it is on the way to somewhere. */
+  moving: boolean;
+}
+
+/** Everything about one moment of the film. */
+export interface Scene {
+  t: number;
+  duration: number;
+  /** Share of the film that has passed. */
+  progress: number;
   frame: Frame;
-  /** The only allowed source of randomness. */
-  rng: Rng;
-  /** Seconds the scene has. Animate as a share of this, not in fixed times. */
+  theme: Theme;
+  /** Scenery colors for this moment. */
+  scenery: Theme["start"];
+  /** From 0 at the start to 1 at the end; drops while a check is failing. */
+  light: number;
+  /** −1 right after a failure, 1 right after a pass, otherwise near 0. */
+  mood: number;
+  camera: Point & { zoom: number };
+  files: FileState[];
+  agents: AgentState[];
+  file(path: string): FileState | undefined;
+  /** Where an agent was at another moment, on today's screen. For trails. */
+  agentAt(id: string, t: number): Point;
+}
+
+/** One animation at one moment. All positions are on screen, in pixels. */
+export interface Shot<A extends Action = Action> {
+  /** Progress from 0 to 1. */
+  p: number;
+  /** 0 while playing, then up to 1 during the short tail in which to fade out. */
+  out: number;
+  /** Seconds since the start. */
+  age: number;
   seconds: number;
-  spotlight: boolean;
+  step: StepOf<A>;
+  data: StepOf<A>["data"];
+  agent: AgentState;
+  /** Files this step visits, in order, each with its own progress. */
+  visits: { file: FileState; p: number }[];
+  scene: Scene;
+  frame: Frame;
+  theme: Theme;
+  /** Restarts for every frame, so the same calls give the same numbers. */
+  rng: Rng;
 }
 
-/** Elements around a scene that it may move or decorate. */
-export interface Surroundings {
-  /** The scene's own canvas, 764 × 552. */
-  art: HTMLElement;
-  /** The panel around it. */
-  panel: HTMLElement;
-  /** Everything belonging to this beat, caption included. */
-  cell: HTMLElement;
-}
-
-export interface SceneBuild {
-  /** Markup for the canvas. Escape session text with `text()`. */
-  html: string;
-  /** Which panel color sits behind the scene. */
-  panel?: "light" | "dark" | "none";
-  /**
-   * Adds the motion. Called once the markup is mounted and fonts are ready.
-   * `tl` starts at 0 when the beat starts; `$` finds elements in the canvas.
-   */
-  timeline(tl: Timeline, $: (selector: string) => HTMLElement[], around: Surroundings): void;
-}
+export type Brush = CanvasRenderingContext2D;
 
 /**
- * One way to show one kind of action.
+ * One way to show one kind of action, drawn over the scene as it plays.
  *
- * `build` must be a pure function of its arguments: no clocks, no
- * `Math.random`, no network. The stage enforces the first two and the page's
- * security policy the third.
+ * `draw` runs for every frame and must depend on nothing but the shot. It
+ * does not have to move the agent, grow a file, or steer the camera: the
+ * stage does that from the storyboard, whichever animations are in use.
  */
-export interface Scene<A extends Action = Action> {
+export interface Animation<A extends Action = Action> {
   /** `pack/name`. */
   id: string;
   handles: A;
-  /** Values the beat's data must have, such as `{ class: "test", ok: false }`. */
-  when?: Partial<BeatOf<A>["data"]>;
-  level: Level;
-  seconds: { min: number; ideal: number; max: number };
-  needs?: Need[];
-  build(beat: BeatOf<A>, context: SceneContext): SceneBuild;
+  /** Values the step's data must have, such as `{ ok: false }`. */
+  when?: Partial<StepOf<A>["data"]>;
+  /** Lists in the data that must not be empty, such as `lines`. */
+  needs?: string[];
+  /** Only for the turning point of the film. */
+  spotlight?: boolean;
+  /** Shortest step it can play in, in seconds. */
+  min?: number;
+  /** Draw on the ground, underneath the files. */
+  under?: boolean;
+  draw(g: Brush, shot: Shot<A>): void;
+  /** Shakes the camera, in pixels, or darkens the scene, from 0 to 1. */
+  affect?(shot: Shot<A>): { shake?: number; dark?: number };
 }
 
-/** Declares a scene, with `beat` typed by the action it handles. */
-export const defineScene = <A extends Action>(scene: Scene<A>): Scene => scene as unknown as Scene;
+/** Declares an animation, with `data` typed by the action it handles. */
+export const defineAnimation = <A extends Action>(animation: Animation<A>): Animation => animation as unknown as Animation;
 
-/** What a pack draws around and behind its scenes. */
-export interface World {
-  /** Markup behind every beat, fixed to the frame. */
-  backdrop?: string;
-  /** Moves the camera to beat `index`; the cut lands at `at` seconds. */
-  move?(tl: Timeline, camera: HTMLElement, index: number, at: number): void;
-  /** Adds motion that spans the whole film. */
-  timeline?(tl: Timeline, $: (selector: string) => HTMLElement[]): void;
-}
-
-/** Facts about the whole film, for a pack's world. */
-export interface FilmContext {
-  theme: Theme;
+/** Facts for a world to plan its layout with. */
+export interface Plan {
   frame: Frame;
+  theme: Theme;
   rng: Rng;
-  duration: number;
-  /** Beats with their start times. */
-  beats: { beat: Beat; start: number }[];
 }
 
 /**
- * A set of scenes around one visual metaphor. Scenes it does not have come
- * from the core pack, so a pack with a single scene is already useful.
+ * The one place the whole film happens in. It decides what files look like
+ * and where they are; the stage tells it what state they are in.
  */
+export interface World {
+  /** Gives every file a place, in units of the world's own choosing. */
+  layout(files: FileInfo[], plan: Plan): Box[];
+  /** The space a file takes up at a given number of lines. */
+  box(place: Box, lines: number, file: FileInfo): Box;
+  /** Closest and widest view, in screen pixels per world unit. */
+  zoom: { near: number; far: number };
+  /** Whether agents fly over the files, or walk on them. */
+  travel?: "fly" | "hop";
+  /** How far above a file's top edge agents stay, in world units. */
+  hover?: number;
+  /** Fills the frame, before the camera is applied. */
+  backdrop(g: Brush, scene: Scene): void;
+  /** What lies under the files, in world units. */
+  ground?(g: Brush, scene: Scene): void;
+  /** The files, in world units. */
+  files(g: Brush, scene: Scene): void;
+  /** One agent, in screen pixels. */
+  agent(g: Brush, agent: AgentState, scene: Scene): void;
+}
+
+/** A world and a set of animations. A pack may bring either or both. */
 export interface Pack {
   id: string;
   name: string;
-  scenes: Scene[];
-  /**
-   * Styles for the whole film: panels, captions, and the pack's world. They
-   * also apply around core scenes, so a borrowed scene still looks at home.
-   */
-  css?: string;
-  /** Styles for the pack's own scenes. Class names cannot clash with other packs. */
-  sceneCss?: string;
-  world?(context: FilmContext): World;
+  world?: World;
+  animations: Animation[];
 }
 
 export const definePack = (pack: Pack): Pack => pack;

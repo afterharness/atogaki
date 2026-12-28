@@ -1,23 +1,38 @@
 {
   "id": "arcade",
+  "start": {
+    "sky": "#1a0f3c",
+    "horizon": "#3d1d63",
+    "ground": "#2b1a4f",
+    "line": "#7a5cc0"
+  },
+  "finish": {
+    "sky": "#3fa7e8",
+    "horizon": "#b6ecff",
+    "ground": "#6fc04a",
+    "line": "#2f7a3a"
+  },
   "colors": {
-    "paper": "#1b1036",
-    "ink": "#fff4d6",
-    "light": "#2c1c57",
-    "dark": "#0c0720",
-    "onDark": "#fff4d6",
-    "muted": "#b9a8e6",
-    "mutedOnDark": "#a897d8",
-    "accent": "#ffcf3f",
-    "accentOnDark": "#ffcf3f",
-    "bad": "#ff7a8a",
-    "badOnDark": "#ff5d73",
+    "panel": "#140a2b",
+    "onPanel": "#fff4d6",
+    "mutedOnPanel": "#b9a8e6",
+    "agent": "#ffcf3f",
+    "look": "#6fe3ff",
     "good": "#5cf2a5",
-    "goodOnDark": "#5cf2a5"
+    "bad": "#ff6b81",
+    "files": [
+      "#d9713c",
+      "#4f86e0",
+      "#c9518f",
+      "#3fa86b",
+      "#e0a93a",
+      "#8a63d2",
+      "#4bb5b8",
+      "#b0593f"
+    ]
   },
   "fonts": {
     "display": "Silkscreen",
-    "body": "Silkscreen",
     "code": "JetBrains Mono"
   },
   "files": [

@@ -3,8 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Storyboard } from "@ekonte/schema";
-import { sampleBoards } from "@ekonte/render";
+import { checkPatterns, resolvePack, sampleBoards } from "@ekonte/render";
 import { main } from "../src/index.js";
 import { parseRemote, policyFor } from "../src/policy.js";
 import { installReel } from "../src/reel.js";
@@ -94,16 +93,16 @@ describe("policy", () => {
 });
 
 describe("approval", () => {
-  const board = sampleBoards("core")[0]!;
+  const board = sampleBoards("core").full;
 
   it("is voided by any change to the text, but not by timing", async () => {
     await approve(board);
     expect(await isApproved(board)).toBe(true);
     const retimed = structuredClone(board);
-    retimed.beats[1]!.seconds += 0.5;
+    retimed.steps[1]!.seconds += 0.5;
     expect(await isApproved(retimed)).toBe(true);
     const reworded = structuredClone(board);
-    reworded.beats[1]!.caption.text = "Something else";
+    (reworded.steps[0]!.data as { text: string }).text = "Something else";
     expect(await isApproved(reworded)).toBe(false);
     expect(textHash(reworded)).not.toBe(textHash(board));
   });
@@ -112,7 +111,7 @@ describe("approval", () => {
     const file = join(repo, "reel.json");
     writeFileSync(file, JSON.stringify(board));
     expect((await openProject(file)).cwd).toBe(repo);
-    writeFileSync(file, JSON.stringify({ ...board, beats: [] }));
+    writeFileSync(file, JSON.stringify({ ...board, steps: [] }));
     await expect(openProject(file)).rejects.toThrow();
   });
 });
@@ -120,8 +119,8 @@ describe("approval", () => {
 describe("render", () => {
   /** Runs `render` without a terminal, so it lists the text and stops there. */
   async function renderText(): Promise<{ code: number; text: string }> {
-    const board = structuredClone(sampleBoards("core")[0] as Storyboard);
-    for (const beat of board.beats) beat.caption.text = "Codename Heron";
+    const board = structuredClone(sampleBoards("core").full);
+    for (const step of board.steps) if (step.action === "prompt") step.data.text = "Codename Heron";
     const file = join(repo, "storyboard.json");
     writeFileSync(file, JSON.stringify({ ...board, mode: "public" }));
     let text = "";
@@ -147,6 +146,15 @@ describe("render", () => {
     expect(hidden.code).toBe(2);
     expect(hidden.text).toContain("Not approved");
     expect(hidden.text).not.toContain("Heron");
+  });
+});
+
+describe("animations", () => {
+  it("names a pattern that matches nothing", async () => {
+    const packs = await Promise.all(["arcade", "core"].map((name) => resolvePack(name)));
+    const core = packs.slice(1);
+    expect(() => checkPatterns(["core/*", "!core/scan"], core)).not.toThrow();
+    expect(() => checkPatterns(["core/scna"], core)).toThrow('"core/scna"');
   });
 });
 

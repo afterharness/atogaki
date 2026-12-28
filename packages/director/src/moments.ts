@@ -1,0 +1,205 @@
+import { keyCommand } from "@ekonte/adapters";
+import type { EventOf, FileChange, Session, SessionEvent, ShellClass, StepOf } from "@ekonte/schema";
+import { dropNoise } from "./noise.js";
+import { commitSubjects } from "./slice.js";
+import { findStruggles, TEST_FILE, type Struggle } from "./struggle.js";
+import { clip, cropLine, excerpt, outputLines, shortenPrompt } from "./text.js";
+
+type Kind = "prompt" | "read" | "search" | "edit" | "run" | "web" | "commit" | "spawn";
+
+/** A possible step: what it would show, when it happened, and how much it matters. */
+export type Moment = {
+  [K in Kind]: {
+    action: K;
+    data: StepOf<K>["data"];
+    agent: string;
+    /** Position of its first event. The film keeps this order. */
+    at: number;
+    rank: number;
+    /** Seconds it takes to play. */
+    seconds: number;
+    from: string[];
+    /** The edit that turned a failing check around. */
+    fix?: boolean;
+  };
+}[Kind];
+
+/** Most files one step visits. More would only be a blur. */
+const VISITS = 7;
+
+/** Most subagents a film can follow. */
+const AGENTS = 6;
+
+const DOCS = /\.(md|mdx|txt|json|ya?ml|toml|cfg|ini|env|gitignore|svg|csv|jsonl)$/i;
+
+const CHECKS = new Set<ShellClass>(["test", "build", "lint"]);
+
+/** Worth of a command that is not a check, by what it is for. */
+const RUNS: Partial<Record<ShellClass, number>> = { install: 26, run: 18, other: 8, git: 4 };
+
+/** Total change per file, largest first. */
+export function fileChanges(edits: { path: string; added: number; removed: number; created?: boolean | undefined }[]): FileChange[] {
+  const files = new Map<string, FileChange>();
+  for (const { path, added, removed, created } of edits) {
+    const file = files.get(path) ?? { path, added: 0, removed: 0, ...(created ? { created } : {}) };
+    file.added += added;
+    file.removed += removed;
+    files.set(path, file);
+  }
+  return [...files.values()].sort((a, b) => b.added + b.removed - (a.added + a.removed));
+}
+
+function runData(event: EventOf<"shell">, ok: boolean): StepOf<"run">["data"] {
+  return {
+    command: cropLine(keyCommand(event.command)),
+    class: event.class,
+    ok,
+    exit: event.exit === 0 && !ok ? null : (event.exit ?? null),
+    output: outputLines(event.tail ?? [], ok, ok ? 1 : 2),
+  };
+}
+
+/** Everything the director needs to know about a session. */
+export interface Material {
+  events: SessionEvent[];
+  moments: Moment[];
+  struggle: Struggle | undefined;
+  files: FileChange[];
+  /** Whether the last test or build passed. */
+  ok: boolean;
+}
+
+/**
+ * Folds a session's events into moments, in the order they happened.
+ *
+ * Neighbors that belong together become one: files read in a row, edits to
+ * the same file in a row, agents started together. Everything else stays
+ * separate, so a test that fails, an edit, and the test failing again play
+ * exactly like that. Talking and thinking are left out, since there is
+ * nothing to see.
+ */
+export function gather(session: Session): Material {
+  const events = dropNoise(session.events);
+  const struggles = findStruggles(events);
+  const weight = (item: Struggle) => (item.pass ? 100 : 0) + (item.fix ? 50 : 0) + (CHECKS.has(item.class) ? 200 : 0) + item.failures.length;
+  const main = struggles
+    .filter((item) => item.pass || CHECKS.has(item.class))
+    .reduce<Struggle | undefined>((top, item) => (!top || weight(item) > weight(top) ? item : top), undefined);
+  const passes = new Set(struggles.flatMap((item) => (item.pass ? [item.pass.id] : [])));
+  const moments: Moment[] = [];
+  const known = new Set(["main"]);
+  const edits: { group: EventOf<"edit">[]; moment: Extract<Moment, { action: "edit" }> }[] = [];
+
+  /** The latest moment of an agent, if it is of the given kind. */
+  const latest = <K extends Kind>(agent: string, action: K) => {
+    const last = moments.findLast((moment) => moment.agent === agent);
+    return last?.action === action ? (last as Extract<Moment, { action: K }>) : undefined;
+  };
+
+  for (const [at, event] of events.entries()) {
+    const { id, agent } = event;
+    if (!known.has(agent)) continue;
+    const early = at < events.length / 4 ? 8 : 0;
+    switch (event.kind) {
+      case "prompt": {
+        const text = shortenPrompt(event.text);
+        if (agent !== "main" || !text) break;
+        const words = text.split(/\s+/).length;
+        moments.push({ action: "prompt", data: { text }, agent, at, from: [id], rank: words >= 4 ? 50 : 20, seconds: Math.min(2.4, 1 + words * 0.06) });
+        break;
+      }
+      case "read": {
+        const last = latest(agent, "read");
+        if (last && last.data.paths.length < VISITS) {
+          last.from.push(id);
+          if (last.data.paths.includes(event.path)) break;
+          last.data.paths.push(event.path);
+          last.data.total++;
+          last.rank += 2;
+          last.seconds = 0.35 + 0.15 * last.data.paths.length;
+          break;
+        }
+        moments.push({ action: "read", data: { paths: [event.path], total: 1 }, agent, at, from: [id], rank: 28 + early, seconds: 0.5 });
+        break;
+      }
+      case "search": {
+        const last = latest(agent, "search");
+        const better = !last || (event.hits ?? 0) > (last.data.hits ?? 0);
+        const data = { query: cropLine(event.query, 0, 48), hits: event.hits ?? null, paths: [] as string[] };
+        if (last) {
+          last.from.push(id);
+          if (better) last.data = data;
+        } else {
+          moments.push({ action: "search", data, agent, at, from: [id], rank: 30 + early, seconds: 0.8 });
+        }
+        break;
+      }
+      case "edit": {
+        const fix = main?.fix?.id === id;
+        const open = edits.at(-1);
+        const joins = open && latest(agent, "edit") === open.moment && open.moment.data.path === event.path && !fix && !open.moment.fix;
+        const group = joins ? [...open.group, event] : [event];
+        const [first] = group as [EventOf<"edit">];
+        const added = group.reduce((sum, item) => sum + item.added, 0);
+        const removed = group.reduce((sum, item) => sum + item.removed, 0);
+        const size = Math.log(1 + added + removed);
+        const moment: Extract<Moment, { action: "edit" }> = {
+          action: "edit",
+          data: { path: event.path, added, removed, ...(first.op === "create" ? { created: true } : {}), lines: excerpt(group.flatMap((item) => item.hunks ?? [])) },
+          agent,
+          at: joins ? open.moment.at : at,
+          from: group.map((item) => item.id),
+          rank: fix ? 95 : 36 + 4 * size - (DOCS.test(event.path) ? 12 : 0) - (TEST_FILE.test(event.path) ? 6 : 0),
+          seconds: fix ? 1.8 : Math.min(1.05, 0.5 + 0.09 * size),
+          ...(fix ? { fix: true } : {}),
+        };
+        if (joins) {
+          moments[moments.indexOf(open.moment)] = moment;
+          edits.pop();
+        } else {
+          moments.push(moment);
+        }
+        edits.push({ group, moment });
+        break;
+      }
+      case "shell": {
+        if (event.ok === undefined) break;
+        const subject = event.ok ? commitSubjects(event.command).at(-1) : undefined;
+        if (subject) {
+          moments.push({ action: "commit", data: { subject: clip(subject, 90) }, agent, at, from: [id], rank: 46, seconds: 0.7 });
+          break;
+        }
+        const isCheck = CHECKS.has(event.class);
+        const turning = main?.pass?.id === id || main?.failures.at(-1)?.id === id;
+        const rank = turning ? 92 : isCheck ? (event.ok ? (passes.has(id) ? 56 : 38) : 60) : (RUNS[event.class] ?? 0) + (event.ok ? 0 : 8);
+        moments.push({ action: "run", data: runData(event, event.ok), agent, at, from: [id], rank, seconds: isCheck ? 0.85 : 0.5 });
+        break;
+      }
+      case "net": {
+        const last = latest(agent, "web");
+        if (last?.data.host === event.host) {
+          last.from.push(id);
+          break;
+        }
+        moments.push({ action: "web", data: { method: event.method, host: event.host, status: event.status ?? null }, agent, at, from: [id], rank: 28, seconds: 0.7 });
+        break;
+      }
+      case "agent": {
+        if (event.op !== "spawned" || !event.child || known.size > AGENTS) break;
+        known.add(event.child);
+        const added = { id: event.child, name: cropLine(event.role, 0, 24) };
+        const last = latest(agent, "spawn");
+        if (last) {
+          last.data.agents.push(added);
+          last.from.push(id);
+        } else {
+          moments.push({ action: "spawn", data: { agents: [added] }, agent, at, from: [id], rank: 90, seconds: 0.9 });
+        }
+        break;
+      }
+    }
+  }
+  const lastCheck = events.findLast((event) => event.kind === "shell" && event.agent === "main" && event.ok !== undefined && ["test", "build"].includes(event.class));
+  const changes = events.flatMap((event) => (event.kind === "edit" ? [{ ...event, created: event.op === "create" }] : []));
+  return { events, moments, struggle: main, files: fileChanges(changes), ok: lastCheck?.ok !== false };
+}

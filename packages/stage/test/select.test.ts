@@ -1,68 +1,70 @@
-import { expect, test } from "vitest";
-import type { Beat, Storyboard } from "@ekonte/schema";
-import { createRng, definePack, defineScene, fits, selectScenes, shortPath, text, type Scene } from "@ekonte/stage";
+import { describe, expect, test } from "vitest";
+import type { Step, Storyboard } from "@ekonte/schema";
+import { createRng, defineAnimation, definePack, fits, selectAnimations, shortName, type Animation } from "@ekonte/stage";
 
-const scene = (id: string, over: Partial<Scene<"shell">> = {}) =>
-  defineScene<"shell">({
-    id,
-    handles: "shell",
-    level: "quiet",
-    seconds: { min: 1, ideal: 2, max: 9 },
-    build: () => ({ html: "", timeline() {} }),
-    ...over,
+const animation = (id: string, over: Partial<Animation<"run">> = {}) => defineAnimation<"run">({ id, handles: "run", draw() {}, ...over });
+
+const step = (over: object = {}, data: object = {}): Step =>
+  ({ id: "s", agent: "main", action: "run", seconds: 1, data: { command: "npm test", class: "test", ok: false, exit: 1, output: [], ...data }, ...over }) as Step;
+
+const board = (steps: Step[], over: Partial<Storyboard> = {}) => ({ seed: 1, steps, ...over }) as Storyboard;
+const ids = (list: (Animation | null)[]) => list.map((item) => item?.id ?? null);
+
+test("an animation needs its action, time, condition, and data", () => {
+  expect(fits(animation("a"), step())).toBe(true);
+  expect(fits(animation("a", { min: 2 }), step())).toBe(false);
+  expect(fits(animation("a", { when: { class: "build" } }), step())).toBe(false);
+  expect(fits(animation("a", { when: { class: "test", ok: false } }), step())).toBe(true);
+  expect(fits(animation("a", { needs: ["output"] }), step())).toBe(false);
+  expect(fits(animation("a", { needs: ["output"] }), step({}, { output: ["x"] }))).toBe(true);
+  expect(fits(animation("a", { spotlight: true }), step())).toBe(false);
+  expect(fits(animation("a", { spotlight: true }), step({ spotlight: true }))).toBe(true);
+});
+
+const core = definePack({ id: "core", name: "Core", animations: ["a", "b", "c", "d"].map((id) => animation(`core/${id}`)) });
+const extra = definePack({ id: "extra", name: "Extra", animations: [animation("extra/x"), animation("extra/fail", { when: { ok: false } })] });
+const many = (n: number) => Array.from({ length: n }, () => step());
+
+test("the same seed picks the same animations, and other seeds differ", () => {
+  const pick = (seed: number) => ids(selectAnimations(board(many(8), { seed }), [core])).join();
+  expect(pick(5)).toEqual(pick(5));
+  expect(new Set([1, 2, 3, 4, 5].map(pick)).size).toBeGreaterThan(1);
+});
+
+test("animations take turns", () => {
+  for (let seed = 0; seed < 20; seed++) expect(new Set(ids(selectAnimations(board(many(12), { seed }), [core]))).size).toBe(4);
+});
+
+test("the core pack fills in only what the main pack lacks", () => {
+  const picked = ids(selectAnimations(board([...many(6), step({ action: "read", data: { paths: ["a"], total: 1 } })]), [extra, core]));
+  expect(picked.slice(0, 6).every((id) => id?.startsWith("extra/"))).toBe(true);
+  expect(picked[6]).toBeNull();
+});
+
+test("the turning point gets the animation made for it", () => {
+  const special = definePack({ id: "p", name: "P", animations: [animation("p/a"), animation("p/special", { spotlight: true })] });
+  for (let seed = 0; seed < 20; seed++) expect(ids(selectAnimations(board([step({ spotlight: true })], { seed }), [special]))).toEqual(["p/special"]);
+});
+
+describe("a list of animations", () => {
+  const pick = (animations: string[], packs = [extra, core]) => new Set(ids(selectAnimations(board(many(20), { animations }), packs)));
+
+  test("limits the choice to what it names, also from the core pack", () => {
+    expect(pick(["extra/x", "core/b"])).toEqual(new Set(["extra/x", "core/b"]));
+    expect(pick(["core/*"])).toEqual(new Set(["core/a", "core/b", "core/c", "core/d"]));
   });
 
-const beat = (over: object = {}, data: object = {}): Beat =>
-  ({
-    id: "b",
-    action: "shell",
-    seconds: 3,
-    level: "rich",
-    caption: { text: "x", tone: "plain" },
-    data: { command: "npm test", class: "test", ok: false, exit: 1, tries: 1, output: [], ...data },
-    ...over,
-  }) as Beat;
+  test("can leave animations out", () => {
+    expect(pick(["!core/a", "!core/b"], [core])).toEqual(new Set(["core/c", "core/d"]));
+    expect(pick(["!core/*"], [core])).toEqual(new Set([null]));
+  });
 
-const board = (beats: Beat[], seed = 1) => ({ seed, beats }) as Storyboard;
-
-test("a scene needs its action, level, time, condition, and data", () => {
-  expect(fits(scene("a"), beat())).toBe(true);
-  expect(fits(scene("a", { level: "rich" }), beat({ level: "standard" }))).toBe(false);
-  expect(fits(scene("a", { seconds: { min: 4, ideal: 5, max: 6 } }), beat())).toBe(false);
-  expect(fits(scene("a", { when: { class: "build" } }), beat())).toBe(false);
-  expect(fits(scene("a", { when: { class: "test", ok: false } }), beat())).toBe(true);
-  expect(fits(scene("a", { needs: ["output"] }), beat())).toBe(false);
-  expect(fits(scene("a", { needs: ["output"] }), beat({}, { output: ["x"] }))).toBe(true);
-});
-
-const core = definePack({ id: "core", name: "Core", scenes: ["a", "b", "c", "d"].map((id) => scene(`core/${id}`)) });
-
-test("the same seed picks the same scenes, and other seeds differ", () => {
-  const beats = Array.from({ length: 8 }, () => beat());
-  const ids = (seed: number) => selectScenes(board(beats, seed), [core]).map((item) => item.id);
-  expect(ids(5)).toEqual(ids(5));
-  expect(new Set([1, 2, 3, 4, 5].map((seed) => ids(seed).join())).size).toBeGreaterThan(1);
-});
-
-test("scenes are not repeated while others are unused", () => {
-  for (let seed = 0; seed < 50; seed++) {
-    const picked = selectScenes(board(Array.from({ length: 4 }, () => beat()), seed), [core]);
-    for (const [index, item] of picked.entries()) expect(item).not.toBe(picked[index - 1]);
-  }
-});
-
-test("a pack with one scene falls back to the core for the rest", () => {
-  const tiny = definePack({ id: "tiny", name: "Tiny", scenes: [scene("tiny/fail", { when: { ok: false } })] });
-  const picked = selectScenes(board([beat(), beat({}, { ok: true })]), [tiny, core]);
-  expect(picked[0]?.id).toBe("tiny/fail");
-  expect(picked[1]?.id).toMatch(/^core\//);
-});
-
-test("the spotlight gets the richest scene that fits", () => {
-  const pack = definePack({ id: "p", name: "P", scenes: [scene("p/quiet"), scene("p/rich", { level: "rich" })] });
-  for (let seed = 0; seed < 30; seed++) {
-    expect(selectScenes(board([beat({ spotlight: true })], seed), [pack])[0]?.id).toBe("p/rich");
-  }
+  test("says nothing about actions it does not mention", () => {
+    const read = defineAnimation<"read">({ id: "core/read", handles: "read", draw() {} });
+    const packs = [definePack({ ...core, animations: [...core.animations, read] })];
+    const steps = [step(), step({ action: "read", data: { paths: ["a"], total: 1 } })];
+    expect(ids(selectAnimations(board(steps, { animations: ["core/a"] }), packs))).toEqual(["core/a", "core/read"]);
+  });
 });
 
 test("random streams depend only on their seeds", () => {
@@ -70,12 +72,8 @@ test("random streams depend only on their seeds", () => {
   expect(createRng(1, 2)()).not.toBe(createRng(1, 3)());
 });
 
-test("session text is escaped and hidden text becomes bars", () => {
-  expect(text(`<img src="x">`)).toBe("&lt;img src=&quot;x&quot;&gt;");
-  expect(text("a ███")).toBe('a <i class="bar" style="width:3ch"></i>');
-});
-
-test("long paths keep their end", () => {
-  expect(shortPath("src/a.ts")).toBe("src/a.ts");
-  expect(shortPath("packages/adapters/src/claude-code/index.ts", 24)).toBe("…/claude-code/index.ts");
+test("names that say little bring their folder", () => {
+  expect(shortName("src/limiter.ts")).toBe("limiter.ts");
+  expect(shortName("packages/codex/src/index.ts")).toBe("codex/index.ts");
+  expect(shortName("index.ts")).toBe("index.ts");
 });

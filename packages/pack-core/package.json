@@ -17,6 +17,17 @@
     "@ekonte/schema": "*"
   },
   "ekonte": {
-    "entry": "dist/index.js"
+    "entry": "dist/index.js",
+    "animations": {
+      "prompt": ["prompt"],
+      "read": ["scan", "pages", "lock"],
+      "search": ["searchlight", "pings"],
+      "edit": ["callout", "pour", "print", "stack", "breakthrough"],
+      "run": ["wave", "ticks", "strike", "quake", "cargo"],
+      "web": ["uplink"],
+      "commit": ["snapshot", "gather"],
+      "spawn": ["split"],
+      "end": ["reveal"]
+    }
   }
 }

@@ -1,9 +1,9 @@
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { duration, type Size, type Storyboard } from "@ekonte/schema";
-import { FRAMES, themeCss, type FilmData } from "@ekonte/stage";
+import { FRAMES, type FilmData } from "@ekonte/stage";
 import { build } from "esbuild";
-import { fontPath, packageDir, resolvePack, resolveTheme } from "./pack.js";
+import { checkPatterns, fontPath, packageDir, resolvePack, resolveTheme } from "./pack.js";
 
 export interface ComposeOptions {
   size: Size;
@@ -11,6 +11,8 @@ export interface ComposeOptions {
   dir: string;
   /** Overrides the storyboard's pack. */
   pack?: string;
+  /** Report text on screen that is hard to read. */
+  strict?: boolean;
   theme?: string;
   fps?: number;
   cwd?: string;
@@ -31,6 +33,7 @@ const POLICY = "default-src 'self' 'unsafe-inline' data: blob:; object-src 'none
 export async function compose(board: Storyboard, options: ComposeOptions): Promise<string> {
   const { dir, size } = options;
   const pack = await resolvePack(options.pack ?? board.pack, options.cwd);
+  const joining = await Promise.all((board.with ?? []).map((name) => resolvePack(name, options.cwd)));
   const core = await resolvePack("core");
   const theme = resolveTheme(options.theme ?? board.theme, pack);
   const frame = FRAMES[size];
@@ -47,11 +50,14 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
   );
   await cp(join(packageDir("gsap"), "dist", "gsap.min.js"), join(assets, "gsap.min.js"));
 
-  const packs = pack.id === "core" ? [core] : [pack, core];
+  const packs = [...new Map([pack, ...joining].filter((item) => item.entry !== core.entry).map((item) => [item.entry, item])).values(), core];
+  checkPatterns(board.animations ?? [], packs);
+  // The core stays last, where it fills gaps, unless it was asked for.
+  const isCore = pack.entry === core.entry;
   const imports = packs.map((item, index) => `import pack${index} from ${JSON.stringify(item.entry)};`);
   await build({
     stdin: {
-      contents: `import { play } from "@ekonte/stage";\n${imports.join("\n")}\nplay([${packs.map((_, index) => `pack${index}`)}]);`,
+      contents: `import { play } from "@ekonte/stage";\n${imports.join("\n")}\nplay([${packs.map((_, index) => `pack${index}`)}], ${isCore});`,
       resolveDir: import.meta.dirname,
     },
     bundle: true,
@@ -65,9 +71,10 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
   });
 
   const data: FilmData = {
-    board: { ...board, beats: board.beats.map(({ from: _from, ...beat }) => beat) as Storyboard["beats"] },
+    board: { ...board, steps: board.steps.map(({ from: _from, ...step }) => step) as Storyboard["steps"] },
     size,
     theme,
+    ...(options.strict ? { strict: Object.fromEntries(packs.map((item) => [item.id, item.animations])) } : {}),
   };
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
   await writeFile(
@@ -79,11 +86,13 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
 <meta http-equiv="Content-Security-Policy" content="${POLICY}">
 <title>Ekonte reel</title>
 <style>${fonts.join("\n")}
-${themeCss(theme)}
-#root{width:${frame.width}px;height:${frame.height}px}</style>
+*{margin:0;padding:0}
+body{overflow:hidden;background:${theme.start.sky}}
+#root{position:relative;overflow:hidden;width:${frame.width}px;height:${frame.height}px}
+#scene{display:block}</style>
 </head>
 <body style="width:${frame.width}px;height:${frame.height}px">
-<div id="root" data-composition-id="main" data-start="0" data-duration="${duration(board)}" data-width="${frame.width}" data-height="${frame.height}" data-fps="${options.fps ?? 30}"></div>
+<div id="root" data-composition-id="main" data-start="0" data-duration="${duration(board)}" data-width="${frame.width}" data-height="${frame.height}" data-fps="${options.fps ?? 30}"><canvas id="scene" width="${frame.width}" height="${frame.height}"></canvas></div>
 <script src="assets/gsap.min.js"></script>
 <script>window.__timelines = window.__timelines || {};</script>
 <script type="application/json" id="film-data">${json}</script>

@@ -1,23 +1,38 @@
 {
   "id": "blueprint",
+  "start": {
+    "sky": "#0c2a63",
+    "horizon": "#0f3273",
+    "ground": "#143c85",
+    "line": "#6f97d8"
+  },
+  "finish": {
+    "sky": "#1450a8",
+    "horizon": "#1c62bd",
+    "ground": "#1f68c4",
+    "line": "#a9cdfb"
+  },
   "colors": {
-    "paper": "#123c86",
-    "ink": "#f2f7ff",
-    "light": "#174797",
-    "dark": "#0d2f6e",
-    "onDark": "#f2f7ff",
-    "muted": "#bcd2f7",
-    "mutedOnDark": "#a9c4f2",
-    "accent": "#ffe08a",
-    "accentOnDark": "#ffe08a",
-    "bad": "#ffb3a3",
-    "badOnDark": "#ffab99",
+    "panel": "#081d47",
+    "onPanel": "#f2f7ff",
+    "mutedOnPanel": "#a9c4f2",
+    "agent": "#ffe08a",
+    "look": "#8fe3ff",
     "good": "#a4f5cd",
-    "goodOnDark": "#a4f5cd"
+    "bad": "#ff9f8c",
+    "files": [
+      "#f2f7ff",
+      "#cfe3ff",
+      "#ffe9b0",
+      "#bff3e0",
+      "#e3d4ff",
+      "#ffd3c4",
+      "#d3f0ff",
+      "#e4f7bd"
+    ]
   },
   "fonts": {
     "display": "Saira Condensed",
-    "body": "Saira Condensed",
     "code": "JetBrains Mono"
   },
   "files": [

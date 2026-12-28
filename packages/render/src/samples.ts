@@ -1,50 +1,62 @@
-import type { Beat, Level, Storyboard } from "@ekonte/schema";
+import type { Step, Storyboard } from "@ekonte/schema";
 
-type Draft = { [A in Beat["action"]]: { action: A; data: Extract<Beat, { action: A }>["data"]; text: string; tone?: "bad" | "good" } }[Beat["action"]];
+/** A step without the parts that are the same for all of them. */
+type Draft = { [A in Step["action"]]: { action: A; data: Extract<Step, { action: A }>["data"] } & Partial<Pick<Step, "agent" | "seconds" | "spotlight" | "also">> }[Step["action"]];
 
 const FILES = [
   "src/limiter.ts", "src/api/router.ts", "src/api/middleware/auth.ts", "src/store/redis.ts", "src/store/memory.ts",
   "test/limiter.test.ts", "src/config.ts", "src/api/errors.ts", "docs/limits.md", "src/api/handlers/search.ts",
-  "src/metrics/counters.ts", "src/server.ts",
+  "src/metrics/counters.ts", "src/server.ts", "src/api/handlers/login.ts", "src/store/index.ts", "test/router.test.ts",
 ];
-const changes = FILES.map((path, index) => ({ path, added: 90 - index * 7, removed: index * 3 }));
 
 const LINES = [
   { op: " ", text: "take(key: string): boolean {" },
   { op: "-", text: "  const n = this.store.get(key);" },
   { op: "-", text: "  return n <= this.max;" },
   { op: "+", text: "  const n = this.store.incr(key);" },
-  { op: "+", text: "  this.store.expire(key, this.win…" },
+  { op: "+", text: "  this.store.expire(key, this.windowMs / 1000, 'N…" },
   { op: "+", text: "  return n < this.max;" },
   { op: " ", text: "}" },
 ] as const;
 
-/** One beat of every action, with the awkward sizes: longest lines, large counts. */
+const FAIL = ["FAIL  test/limiter.test.ts", "AssertionError: expected 429, got 200"];
+
+/** An invented session with every action, several agents, and two failures. */
 const DRAFTS: Draft[] = [
-  { action: "open", data: { stamp: "FAILED", line: "3 failed tries. 1 green test run.", tone: "bad" }, text: "3 failed tries. 1 green test run.", tone: "bad" },
-  { action: "prompt", data: { text: "Add rate limiting to the public API, and keep every existing test green while you are at it.", keywords: ["limiting", "public", "green"] }, text: "The ask" },
-  { action: "read", data: { paths: FILES, total: 23 }, text: "First, read 23 files" },
-  { action: "search", data: { query: "rateLimit", hits: 9, paths: FILES.slice(0, 3) }, text: "Hunting for “rateLimit”" },
-  { action: "edit", data: { path: "src/limiter.ts", added: 64, removed: 2, lines: [...LINES], others: changes.slice(1, 7), fix: false }, text: "Building limiter.ts" },
-  { action: "shell", data: { command: "pnpm test", class: "test", ok: false, exit: 1, tries: 3, output: ["FAIL  test/limiter.test.ts", "AssertionError: expected 429,", "got 200", "Tests  1 failed | 11 passed"] }, text: "Tests fail. 3 times.", tone: "bad" },
-  { action: "edit", data: { path: "src/limiter.ts", added: 1, removed: 1, lines: [{ op: "-", text: "return n <= this.max;" }, { op: "+", text: "return n < this.max;" }], others: [], fix: true }, text: "Then: 1 line", tone: "good" },
-  { action: "shell", data: { command: "pnpm test", class: "test", ok: true, exit: 0, tries: 0, output: ["Tests  12 passed (12)"] }, text: "All green", tone: "good" },
-  { action: "net", data: { method: "GET", host: "registry.npmjs.org", status: 200 }, text: "Asking registry.npmjs.org" },
-  { action: "agents", data: { lanes: [{ name: "Review the limiter", actions: 24, ok: true }, { name: "Check the docs", actions: 11, ok: true }, { name: "Load test the store", actions: 31, ok: true }, { name: "Security pass", actions: 8, ok: true }], total: 4 }, text: "4 agents, side by side" },
-  { action: "payoff", data: { ok: true, stats: [{ label: "files changed", value: 12 }, { label: "lines added", value: 1284 }, { label: "lines removed", value: 197 }, { label: "failures fixed", value: 3 }], files: changes }, text: "Add rate limiting to the public API", tone: "good" },
+  { action: "prompt", seconds: 2.5, data: { text: "Add rate limiting to the public API, and keep every existing test green while you are at it." } },
+  { action: "read", seconds: 1.4, data: { paths: FILES.slice(0, 6), total: 6 } },
+  { action: "search", seconds: 1, data: { query: "rateLimit", hits: 9, paths: [] } },
+  { action: "search", seconds: 1, data: { query: "middleware\\(", hits: 3, paths: FILES.slice(1, 4) } },
+  { action: "read", seconds: 0.6, data: { paths: FILES.slice(8, 9), total: 1 } },
+  { action: "edit", seconds: 1.4, data: { path: "src/limiter.ts", added: 64, removed: 2, created: true, lines: [...LINES] }, also: FILES.slice(9, 13).map((path) => ({ path, added: 30, removed: 4 })) },
+  { action: "web", seconds: 0.8, data: { method: "GET", host: "registry.npmjs.org", status: 200 } },
+  { action: "run", seconds: 0.6, data: { command: "npm install ioredis", class: "install", ok: true, exit: 0, output: [] } },
+  { action: "edit", seconds: 1, data: { path: "src/api/router.ts", added: 12, removed: 3, lines: LINES.slice(2, 5) } },
+  { action: "run", seconds: 1.1, data: { command: "pnpm test", class: "test", ok: false, exit: 1, output: FAIL } },
+  { action: "edit", seconds: 1, data: { path: "src/limiter.ts", added: 4, removed: 4, lines: LINES.slice(1, 4) } },
+  { action: "run", seconds: 1.1, data: { command: "pnpm test", class: "test", ok: false, exit: 1, output: FAIL.slice(1) } },
+  { action: "edit", seconds: 2, spotlight: true, data: { path: "src/limiter.ts", added: 1, removed: 1, lines: [{ op: "-", text: "return n <= this.max;" }, { op: "+", text: "return n < this.max;" }] } },
+  { action: "run", seconds: 1.1, data: { command: "pnpm test", class: "test", ok: true, exit: 0, output: ["Tests  12 passed (12)"] } },
+  { action: "commit", seconds: 0.8, data: { subject: "feat: limit requests per key" } },
+  { action: "prompt", seconds: 1.4, data: { text: "Now review it, and document the limits." } },
+  { action: "spawn", seconds: 0.9, data: { agents: [{ id: "a1", name: "review the limiter" }, { id: "a2", name: "write the docs" }, { id: "a3", name: "load test" }] } },
+  { action: "read", agent: "a1", seconds: 1, data: { paths: FILES.slice(0, 4), total: 4 } },
+  { action: "edit", agent: "a2", seconds: 1.2, data: { path: "docs/limits.md", added: 40, removed: 0, lines: [{ op: "+", text: "## Limits" }, { op: "+", text: "Every key may send 100 requests a minute." }] } },
+  { action: "run", agent: "a3", seconds: 0.8, data: { command: "node bench/load.mjs", class: "run", ok: true, exit: 0, output: [] } },
+  { action: "edit", agent: "a1", seconds: 1, data: { path: "src/store/redis.ts", added: 18, removed: 30, lines: LINES.slice(1, 5) } },
+  { action: "run", seconds: 1.1, data: { command: "pnpm build", class: "build", ok: true, exit: 0, output: [] } },
+  { action: "commit", seconds: 0.8, data: { subject: "docs: explain the limits" } },
+  { action: "end", seconds: 2.6, data: { ok: true, files: 9, added: 1284, removed: 197 } },
 ];
 
-/** Lengths as the director would give them; the rest get 3 seconds. */
-const SECONDS: Partial<Record<Beat["action"], number>> = { prompt: 6, edit: 4.5, shell: 4, payoff: 5 };
-
 /**
- * Storyboards for testing packs: every action at every level, with and
- * without the data that scenes may ask for. Invented, so nothing private is
- * ever needed to develop a pack.
+ * Storyboards for testing packs: every action with full data, the same with
+ * almost none, and a tiny one that ends badly. Invented, so nothing private
+ * is ever needed to develop a pack.
  */
-export function sampleBoards(pack: string): Storyboard[] {
-  const board = (name: string, level: Level, seed: number, bare = false): Storyboard => ({
-    v: 1,
+export function sampleBoards(pack: string): { full: Storyboard; bare: Storyboard; tiny: Storyboard } {
+  const board = (name: string, seed: number, drafts: Draft[]): Storyboard => ({
+    v: 2,
     title: "Add rate limiting to the public API",
     source: { harness: "sample" },
     mode: "public",
@@ -53,23 +65,19 @@ export function sampleBoards(pack: string): Storyboard[] {
     cut: "standard",
     seed,
     pack,
-    beats: DRAFTS.filter((draft) => !(bare && "fix" in draft.data && draft.data.fix)).map((draft, index) => {
-      const data = structuredClone(draft.data) as Record<string, unknown>;
-      if (bare) {
-        for (const key of ["lines", "output", "others", "keywords"]) if (key in data) data[key] = [];
-        for (const key of ["hits", "status", "exit"]) if (key in data) data[key] = null;
-        if (draft.action === "read") Object.assign(data, { paths: FILES.slice(0, 1), total: 1 });
-      }
-      return {
-        id: `${name}-${index + 1}`,
-        action: draft.action,
-        seconds: SECONDS[draft.action] ?? 3,
-        level,
-        ...("fix" in draft.data && draft.data.fix ? { spotlight: true } : {}),
-        caption: { text: draft.text, tone: draft.tone ?? "plain" },
-        data,
-      } as Beat;
-    }),
+    steps: drafts.map((draft, index) => ({ agent: "main", seconds: 1, ...structuredClone(draft), id: `${name}${index + 1}` }) as Step),
   });
-  return [board("quiet", "quiet", 1), board("standard", "standard", 2), board("rich", "rich", 3), board("bare", "standard", 4, true)];
+  const bare = DRAFTS.map((draft): Draft => {
+    const data = structuredClone(draft.data) as Record<string, unknown>;
+    for (const key of ["lines", "output"]) if (key in data) data[key] = [];
+    for (const key of ["hits", "status", "exit"]) if (key in data) data[key] = null;
+    return { ...draft, data } as Draft;
+  });
+  const tiny: Draft[] = [
+    { action: "prompt", seconds: 2, data: { text: "fix the typo" } },
+    { action: "edit", data: { path: "README.md", added: 1, removed: 1, lines: [{ op: "-", text: "teh" }, { op: "+", text: "the" }] } },
+    { action: "run", data: { command: "npm test", class: "test", ok: false, exit: 1, output: [] } },
+    { action: "end", seconds: 2, data: { ok: false, files: 1, added: 1, removed: 1 } },
+  ];
+  return { full: board("f", 3, DRAFTS), bare: board("b", 4, bare), tiny: board("t", 5, tiny) };
 }
