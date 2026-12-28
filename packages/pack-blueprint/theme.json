@@ -1,0 +1,45 @@
+{
+  "id": "blueprint",
+  "colors": {
+    "paper": "#123c86",
+    "ink": "#f2f7ff",
+    "light": "#174797",
+    "dark": "#0d2f6e",
+    "onDark": "#f2f7ff",
+    "muted": "#bcd2f7",
+    "mutedOnDark": "#a9c4f2",
+    "accent": "#ffe08a",
+    "accentOnDark": "#ffe08a",
+    "bad": "#ffb3a3",
+    "badOnDark": "#ffab99",
+    "good": "#a4f5cd",
+    "goodOnDark": "#a4f5cd"
+  },
+  "fonts": {
+    "display": "Saira Condensed",
+    "body": "Saira Condensed",
+    "code": "JetBrains Mono"
+  },
+  "files": [
+    {
+      "family": "Saira Condensed",
+      "weight": 600,
+      "file": "@fontsource/saira-condensed/files/saira-condensed-latin-600-normal.woff2"
+    },
+    {
+      "family": "Saira Condensed",
+      "weight": 700,
+      "file": "@fontsource/saira-condensed/files/saira-condensed-latin-700-normal.woff2"
+    },
+    {
+      "family": "JetBrains Mono",
+      "weight": 500,
+      "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2"
+    },
+    {
+      "family": "JetBrains Mono",
+      "weight": 800,
+      "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "@ekonte/pack-blueprint",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "theme.json"
+  ],
+  "dependencies": {
+    "@ekonte/schema": "*",
+    "@ekonte/stage": "*",
+    "@fontsource/saira-condensed": "^6.0.0",
+    "@fontsource/jetbrains-mono": "^6.0.1"
+  },
+  "ekonte": {
+    "entry": "dist/index.js",
+    "theme": "theme.json"
+  }
+}
