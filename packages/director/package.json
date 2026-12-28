@@ -5,5 +5,5 @@
   "type": "module",
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
   "files": ["dist"],
-  "dependencies": {"@ekonte/schema": "*"}
+  "dependencies": { "@ekonte/adapters": "*", "@ekonte/schema": "*" }
 }
