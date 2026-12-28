@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { duration, Storyboard, type Beat, type Cut } from "@ekonte/schema";
-import { direct, sliceCommit, TEMPO, TIERS } from "../src/index.js";
+import { duration, onScreenText, Storyboard, type Beat, type Cut } from "@ekonte/schema";
+import { BLOCK, direct, sliceCommit, TEMPO, TIERS, toAbstract } from "../src/index.js";
 import { excerpt, keywords, shortenPrompt } from "../src/text.js";
 import { codemod, edit, prompt, read, run, search, sessionOf, stubborn } from "./helpers.js";
 
@@ -83,6 +83,20 @@ test("a commit slice holds only that commit's work", () => {
   expect(text).not.toMatch(/[ac]\.ts/);
   expect(board.title).toBe("Add b");
   expect(() => sliceCommit(session, "feat: nope")).toThrow(/no commit/);
+});
+
+test("abstract mode keeps the shape and none of the words", () => {
+  const board = direct(stubborn(6), { title: "Secret project" });
+  board.beats[1]!.caption.text = "Typed in by a model: Zephyr";
+  const hidden = toAbstract(board);
+  expect(() => Storyboard.parse(hidden)).not.toThrow();
+  expect(actions(hidden.beats)).toEqual(actions(board.beats));
+  expect(duration(hidden)).toBe(duration(board));
+  const allowed = new RegExp(
+    `^([${BLOCK} ]+(\\.[a-z]{1,5})?|test|FAILED|6 failed tries\\. 1 green test run\\.|The ask|A coding session|Tests fail\\. 6 times\\.|Then: 1 line|All green|Done|First, read the code|Back to the code|\\d+ lines? reworked|files changed|lines (added|removed)|failures fixed|minutes|agents)$`,
+  );
+  for (const { text } of onScreenText(hidden)) expect(text).toMatch(allowed);
+  expect(toAbstract(hidden)).toEqual(hidden);
 });
 
 test("prompts are cut to their opening sentences", () => {
