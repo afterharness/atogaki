@@ -81,7 +81,7 @@ Among those that fit, more specific ones are likelier and repeats are avoided. T
 | `visits` | The files of this step in order, each as `{ file, p }` with its own progress |
 | `file.view` | Where a file is on screen right now, as `x`, `y`, `w`, `h` |
 | `agent` | Position and speed of whoever does this |
-| `scene` | Everything else: all files, all agents, the camera, the light |
+| `scene` | Everything else: all files, all agents, the camera, the light, and `crew`, the subagents that are at work together |
 | `theme`, `rng`, `frame` | Colors and fonts, seeded randomness, and the frame's size |
 
 Most steps last about a second, so get to the point: have it readable by `p` 0.4. Edits that show code last two to five seconds. Let the code stream in until about `p` 0.8, and leave the rest for reading.
@@ -89,6 +89,7 @@ Most steps last about a second, so get to the point: have it readable by `p` 0.4
 - Draw anything from the session with `tag`, `terminal`, `diff`, or `write`. They draw hidden text as bars, which is all abstract mode needs from you, and they stay inside the frame.
 - In an edit, show the code. `diff` streams it in on a panel. If your animation shows the edit some other way, call `codeBeside(g, shot)` at the end of `draw`, and the code streams in next to the file. In abstract mode, where there is nothing to read, it draws nothing.
 - An edit can have a whole function or patch in `lines`, up to 48 lines, and all of it should be seen. `diff` wraps long lines and scrolls along with the writing. `panel` tells how large it will be, and `besideFile` finds a place for it.
+- Two edits by different agents can play at once. Then `scene.board` is the part of the frame that yours gets, and `panel` and `besideFile` already go by it. If you place a panel yourself, check for it.
 - Add no words of your own. The transcript has enough.
 - Use `part(p, 0.2, 0.6)` for the progress of a part, with `easeOut`, `easeInOut`, `easeBack`, and `pulse`. `glow`, `ring`, and `arc` cover light, circles, and flight paths.
 - `affect` can shake the camera or darken the scene. `under: true` draws below the files.
@@ -119,6 +120,7 @@ const world = {
 - `arrange` moves files as new ones appear, and `scroll` is for a world that is one fixed picture with a list of files in it. [`pack-terminal/src/screen.ts`](../packages/pack-terminal/src/screen.ts) uses both.
 - `course` plans the way through the whole film at once, for a world in which everybody keeps moving. It is given every step and every visit with its time, and returns functions of time for where agents, files, and the camera are. The stage then leaves all three to it.
 - `board` sets a part of the frame aside for code. A panel beside a file would slide away in a world that moves.
+- `crew` is the overview that is on screen while two or more subagents work. Without it, the stage draws a strip along the top. `room` says how many pixels it needs at the top of the frame, which panels, tags, and the camera then keep clear of, and `draw` shows `crew.members`: what each is doing now, everything it has done, and its lines. `crewStrip` takes another backing for its cells, and `crewCells`, `crewEntry`, `crewSign`, and `crewTrack` are the parts to build your own from. `member.color` is also the `color` of that agent, so use it for both.
 - `travel: "hop"` makes agents jump from file to file, and `hover` keeps them above.
 
 [`pack-core/src/city.ts`](../packages/pack-core/src/city.ts) is a complete example of a world that stands still. The arcade pack has one that moves: [`course.ts`](../packages/pack-arcade/src/course.ts) turns the timeline into a level, and [`level.ts`](../packages/pack-arcade/src/level.ts) draws it.
