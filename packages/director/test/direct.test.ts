@@ -3,7 +3,7 @@ import { duration, onScreenText, schedule, Storyboard, type Cut, type Step } fro
 import { BLOCK, direct, LONGEST, sliceCommit, toAbstract } from "../src/index.js";
 import { explain } from "../src/direct.js";
 import { gather } from "../src/moments.js";
-import { excerpt, outputLines, shortenPrompt } from "../src/text.js";
+import { CODE_WIDTH, excerpt, outputLines, shortenPrompt } from "../src/text.js";
 import { codemod, edit, prompt, read, run, search, sessionOf, stubborn } from "./helpers.js";
 
 const actions = (steps: Step[]) => steps.map((step) => step.action);
@@ -93,6 +93,12 @@ test("a failure does not stay open when the session got past it", () => {
   const { moments } = gather(sessionOf([edit("a.ts"), run("npm test", false, ["1 failed"]), edit("b.ts"), run("npm test", true, ["2 passed"])]));
   expect(explain(moments, moments.slice(0, 3), 20).map((moment) => moment.action)).toEqual(["edit", "edit"]);
   expect(explain(moments.slice(0, 3), moments.slice(0, 3), 20).map((moment) => moment.action)).toEqual(["edit", "run", "edit"]);
+});
+
+test("a film that ends well has no failure left in it", () => {
+  const { moments } = gather(sessionOf([edit("a.ts"), run("npm test", false, ["1 failed"]), edit("b.ts"), run("npm test", false, ["1 failed"])]));
+  expect(explain(moments, moments, 20).map((moment) => moment.action)).toEqual(["edit", "run", "edit", "run"]);
+  expect(explain(moments, moments, 20, true).map((moment) => moment.action)).toEqual(["edit", "edit"]);
 });
 
 test("a teaser is shorter than a deep cut", () => {
@@ -198,12 +204,14 @@ test("prompts are cut to their opening sentences", () => {
   expect(shortenPrompt("word ".repeat(80)).length).toBeLessThanOrEqual(220);
 });
 
-test("long code lines are cropped around the change", () => {
-  const same = `const response = await client.request(${"options, ".repeat(18)}`;
+test("only extremely long code lines are cropped, around the change", () => {
+  const same = `const response = await client.request(${"options, ".repeat(60)}`;
   const lines = excerpt([[{ op: "-", text: `${same}false);` }, { op: "+", text: `${same}true);` }]]);
   expect(lines[0]?.text).toContain("false");
   expect(lines[1]?.text).toContain("true");
-  for (const line of lines) expect(line.text.length).toBeLessThanOrEqual(160);
+  for (const line of lines) expect(line.text.length).toBeLessThanOrEqual(CODE_WIDTH);
+  const normal = `call(${"value, ".repeat(35)});`;
+  expect(excerpt([[{ op: "+", text: normal }]])[0]?.text).toBe(normal);
 });
 
 describe("the code of an edit", () => {

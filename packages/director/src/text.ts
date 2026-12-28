@@ -1,7 +1,7 @@
 import { cropChange, cropLine, type DiffLine } from "@ekonte/schema";
 
-/** Longest code line that is kept. An editor wraps it, and a small panel crops it further. */
-export const CODE_WIDTH = 160;
+/** Longest code line that is kept. Panels and editors wrap it. */
+export const CODE_WIDTH = 400;
 
 /** Most lines of code in one step. A whole function or patch usually fits. */
 export const CODE_LINES = 36;

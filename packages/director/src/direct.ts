@@ -123,10 +123,17 @@ function repeats(chosen: Moment[]): [Moment & { action: "run" }, Moment & { acti
  * the result stays the same, only the later run is shown: running a command
  * again and getting another answer by luck is not what happened. A failure
  * whose later pass is not in the film goes too, as it would seem to last.
+ *
+ * @param finished whether the film ends well, as one about a commit does.
+ * Then a failure that never passes in it would contradict the ending.
  */
-export function explain(moments: Moment[], chosen: Moment[], seconds: number): Moment[] {
+export function explain(moments: Moment[], chosen: Moment[], seconds: number, finished = false): Moment[] {
   // A failure that the session got past, but the film would not, is left out.
-  const ends = (item: Moment) => item.action !== "run" || item.data.ok || !CHECKS.has(item.data.class) || chosen.some((other) => other.action === "run" && other.at > item.at && other.data.class === item.data.class) || !moments.some((other) => other.action === "run" && other.at > item.at && other.data.class === item.data.class && other.data.ok);
+  const ends = (item: Moment) => {
+    if (item.action !== "run" || item.data.ok || !CHECKS.has(item.data.class)) return true;
+    const passes = (other: Moment) => other.action === "run" && other.data.ok && other.at > item.at && other.data.class === item.data.class;
+    return chosen.some(passes) || (!finished && !moments.some(passes));
+  };
   let list = chosen.filter(ends);
   const length = (items: Moment[]) => items.reduce((sum, item) => sum + (item.agent === "main" ? item.seconds : item.seconds / 3), 0);
   const most = Math.max(seconds, length(chosen));
@@ -222,7 +229,7 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
   const opening = text ? tidy(commit ? 2 : Math.min(5, 1.6 + words * 0.11)) : 0;
   const rest = material.moments.filter((moment) => moment.action !== "prompt" || (!commit && moment.data.text !== text));
   const room = target(value, tier, cut) * (options.abstract ? HIDDEN : 1) - opening - ENDING;
-  const chosen = explain(rest, choose(rest, room), room);
+  const chosen = explain(rest, choose(rest, room), room, commit !== undefined);
   const also = background(material.moments, chosen, material.files);
 
   const drafts: Omit<Step, "id">[] = [
