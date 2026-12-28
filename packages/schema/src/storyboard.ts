@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { harnessName } from "./browser.js";
 import { DiffLine, ShellClass } from "./event.js";
 
 /** How much video a difficulty score earns. */
@@ -123,6 +124,7 @@ export const Storyboard = z.object({
   title: z.string().max(80).describe("Names the output file; never shown"),
   source: z.object({
     harness: z.string(),
+    models: z.array(z.string().max(60)).max(4).optional().describe("The models that did the work, the main agent's first"),
     session: z.string().optional(),
     commit: z.string().optional(),
   }),
@@ -161,7 +163,8 @@ export function parseStoryboard(text: string): Storyboard {
 
 /**
  * Every piece of session text the video can show, in order and without
- * repeats, with the step it belongs to.
+ * repeats, with the step it belongs to. Comes with the credit for the harness
+ * and its models, as those can have names of the user's own too.
  */
 export function onScreenText(board: Storyboard): { step: string; text: string }[] {
   const found: { step: string; text: string }[] = [];
@@ -176,6 +179,7 @@ export function onScreenText(board: Storyboard): { step: string; text: string }[
       }
     }
   };
+  visit("credit", [harnessName(board.source.harness), ...(board.source.models ?? [])]);
   for (const step of board.steps) {
     visit(`${step.id} ${step.action}`, step.data);
     visit(`${step.id} ${step.action}`, step.also);

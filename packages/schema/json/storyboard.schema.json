@@ -17,6 +17,15 @@
         "harness": {
           "type": "string"
         },
+        "models": {
+          "description": "The models that did the work, the main agent's first",
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
         "session": {
           "type": "string"
         },

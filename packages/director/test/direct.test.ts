@@ -186,7 +186,7 @@ describe("abstract mode", () => {
     // Edits need no time to be read any more.
     expect(duration(hidden)).toBeLessThan(duration(board));
     for (const step of hidden.steps) if (step.action === "edit") expect(step.seconds).toBeLessThanOrEqual(1.8);
-    for (const { text } of onScreenText(hidden)) expect(text).toMatch(new RegExp(`^([${BLOCK} /]+(\\.[a-z]{1,5})?|test|main)$`));
+    for (const { step, text } of onScreenText(hidden)) if (step !== "credit") expect(text).toMatch(new RegExp(`^([${BLOCK} /]+(\\.[a-z]{1,5})?|test|main)$`));
     expect(toAbstract(hidden)).toEqual(hidden);
   });
 

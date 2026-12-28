@@ -46,6 +46,7 @@ export const Reel = z.object({
   tier: Tier.nullable(),
   mode: z.enum(["public", "abstract"]).nullable(),
   harness: z.string().nullable(),
+  models: z.array(z.string()).optional().describe("Missing for reels from before models were credited"),
   commit: z.string().nullable(),
   work: z.string().nullable().describe("Fingerprint of the session and the text on screen. Reels that share it show the same work in different looks"),
   beats: z.array(Beat),

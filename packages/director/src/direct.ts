@@ -1,5 +1,6 @@
 import type { Cut, Deed, FileChange, Session, SessionEvent, Step, Storyboard, Tier } from "@ekonte/schema";
 import { duration } from "@ekonte/schema/browser";
+import { creditModels } from "./credit.js";
 import type { Slice } from "./slice.js";
 import { CHECKS, fileChanges, gather, type Material, type Moment } from "./moments.js";
 import { measure, score, tierOf } from "./score.js";
@@ -320,12 +321,14 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
   const shown = new Set(drafts.flatMap((step) => [...(step.action === "edit" ? [(step.data as FileChange).path] : []), ...(step.also ?? []).map((file) => file.path)]));
   // Files that the steps change always come along, so that they start at their real size.
   const repo = (session.repo ?? []).filter((file, index) => shown.has(file.path) || index < SCENERY);
+  const models = creditModels(session.events, session.header.model);
   const title = clip(plainTitle(options.title ?? commit?.subject ?? session.header.title ?? text) || "Session", 60);
   return {
     v: 2,
     title,
     source: {
       harness: session.header.harness,
+      ...(models.length ? { models } : {}),
       ...(session.header.session ? { session: session.header.session } : {}),
       ...(commit ? { commit: commit.sha } : {}),
     },

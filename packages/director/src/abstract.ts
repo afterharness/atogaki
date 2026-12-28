@@ -1,4 +1,4 @@
-import type { DiffLine, Step, Storyboard } from "@ekonte/schema";
+import { HARNESSES, type DiffLine, type Step, type Storyboard } from "@ekonte/schema";
 import { quickEdit } from "./pace.js";
 
 /** Stands for hidden text. The stage draws it as a solid bar. */
@@ -23,7 +23,8 @@ function stream(seed: number): () => number {
  * file extension, or a word from a fixed list, so nothing typed into the
  * storyboard by a person or a model can pass through. Block lengths come
  * from the seed, not from the text they replace. A file keeps one name
- * throughout, and files that shared a folder still do.
+ * throughout, and files that shared a folder still do. A known harness is
+ * still named, but models are not: some have names their owners gave them.
  */
 export function toAbstract(board: Storyboard): Storyboard {
   const random = stream(board.seed);
@@ -96,5 +97,5 @@ export function toAbstract(board: Storyboard): Storyboard {
     } as Step;
   });
   const repo = board.repo?.map((file) => ({ ...file, path: path(file.path) }));
-  return { ...board, ...(repo ? { repo } : {}), mode: "abstract", title: "A coding session", source: { harness: board.source.harness }, steps };
+  return { ...board, ...(repo ? { repo } : {}), mode: "abstract", title: "A coding session", source: { harness: board.source.harness in HARNESSES ? board.source.harness : "agent" }, steps };
 }

@@ -30,11 +30,13 @@ export function detail(step: Step): string {
 /**
  * Fingerprint of the work a storyboard shows, whatever its look or timing.
  * The source counts too, because abstract storyboards of different sessions
- * can have the same few words on screen.
+ * can have the same few words on screen. The credit does not, so that reels
+ * from before there was one still belong with new looks of the same work.
  */
 function workOf(board: Storyboard): string {
-  const text = onScreenText(board).map((item) => item.text);
-  return createHash("sha256").update(JSON.stringify([board.source, board.mode, text])).digest("hex").slice(0, 12);
+  const text = onScreenText(board).filter((item) => item.step !== "credit").map((item) => item.text);
+  const { models: _models, ...source } = board.source;
+  return createHash("sha256").update(JSON.stringify([source, board.mode, text])).digest("hex").slice(0, 12);
 }
 
 /**
@@ -57,6 +59,7 @@ export async function recordReel(board: Storyboard, file: string): Promise<Reel>
     tier: board.tier,
     mode: board.mode,
     harness: board.source.harness,
+    ...(board.source.models ? { models: board.source.models } : {}),
     commit: board.source.commit ?? null,
     work: workOf(board),
     beats: board.steps.map((step, index) => ({
