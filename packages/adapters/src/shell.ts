@@ -1,5 +1,7 @@
 import { posix } from "node:path";
 import type { DiffLine, EventOf, SessionEvent, ShellClass } from "@ekonte/schema";
+import { scriptPatches } from "./patches.js";
+import { countHunks } from "./util.js";
 
 /** One simple command inside a compound line, and the operator before it. */
 interface Segment {
@@ -154,6 +156,15 @@ export interface HeredocWrite {
   late?: boolean;
 }
 
+/** The folder a command is in after its `cd`s, relative to where it started. */
+function folder(before: string): string {
+  let dir = "";
+  for (const cd of before.matchAll(/(?:^|[\n;&(])\s*cd\s+([^\s;&|)]+)/g)) {
+    dir = posix.isAbsolute(cd[1] as string) ? (cd[1] as string) : posix.join(dir, cd[1] as string);
+  }
+  return dir;
+}
+
 /** Finds files a command wrote through heredocs, following any leading `cd`. */
 export function heredocWrites(command: string): HeredocWrite[] {
   const writes: HeredocWrite[] = [];
@@ -161,10 +172,7 @@ export function heredocWrites(command: string): HeredocWrite[] {
     const target = match[1] ? match[2] : /^\s*>>?\s*([^\s<>|&;]+)/.exec(match[5] ?? "")?.[1];
     if (!target || target.includes("$") || target.startsWith("/dev/")) continue;
     const before = stripHeredocs(command.slice(0, match.index));
-    let dir = "";
-    for (const cd of before.matchAll(/(?:^|[\n;&(])\s*cd\s+([^\s;&|)]+)/g)) {
-      dir = posix.isAbsolute(cd[1] as string) ? (cd[1] as string) : posix.join(dir, cd[1] as string);
-    }
+    const dir = folder(before);
     writes.push({
       path: posix.isAbsolute(target) ? target : posix.join(dir, target),
       append: match[1] === ">>",
@@ -221,7 +229,7 @@ function looks(text: string): Look | "quiet" | null {
 
 /**
  * Turns shell events that only look at things into `read`, `search`, and `net`
- * events, and heredoc writes into `edit` events.
+ * events, and heredoc writes and scripted replacements into `edit` events.
  *
  * Agents do much of their reading with `sed`, `cat`, and `grep`. Without this
  * step a session that studied fifty files would appear to have read none. A
@@ -232,7 +240,7 @@ function looks(text: string): Look | "quiet" | null {
  * the first write to a path counts as creating it and later ones as edits.
  */
 export function refineShell(event: EventOf<"shell">, written: Set<string>): SessionEvent[] {
-  const { command, exit: _exit, tail: _tail, class: _class, kind: _kind, ok, ...base } = event;
+  const { command, exit: _exit, tail, class: _class, kind: _kind, ok, ...base } = event;
   const late: SessionEvent[] = [];
   const edits: SessionEvent[] = [];
   for (const [index, write] of heredocWrites(command).entries()) {
@@ -249,6 +257,15 @@ export function refineShell(event: EventOf<"shell">, written: Set<string>): Sess
       removed: 0,
       hunks: [hunk],
     });
+  }
+
+  // A script that crashed may not have written anything.
+  const crashed = tail?.some((line) => line.startsWith("Traceback ")) ?? false;
+  for (const [index, patch] of (crashed ? [] : scriptPatches(command)).entries()) {
+    const before = stripHeredocs(command.slice(0, patch.at));
+    const path = posix.isAbsolute(patch.path) ? patch.path : posix.join(folder(before), patch.path);
+    written.add(path);
+    (/\bgit commit\b/.test(before) ? late : edits).push({ ...base, id: `${event.id}.p${index + 1}`, kind: "edit", path, op: "modify", ...countHunks(patch.hunks), hunks: patch.hunks });
   }
 
   const bare = stripHeredocs(command).trim();
