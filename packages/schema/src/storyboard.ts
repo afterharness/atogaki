@@ -155,11 +155,6 @@ export function parseStoryboard(text: string): Storyboard {
   return result.data;
 }
 
-/** Total running time in seconds. */
-export function duration(board: Storyboard): number {
-  return board.beats.reduce((sum, beat) => sum + beat.seconds, 0);
-}
-
 /**
  * Every piece of text the video can show, in order and without repeats, with
  * the beat it belongs to. Scenes may add fixed words of their own, but

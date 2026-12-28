@@ -9,6 +9,10 @@ export default defineConfig({
   resolve: {
     alias: [
       {
+        find: "@ekonte/schema/browser",
+        replacement: fileURLToPath(new URL("./packages/schema/src/browser.ts", import.meta.url)),
+      },
+      {
         find: /^@ekonte\/([a-z-]+)$/,
         replacement: fileURLToPath(new URL("./packages/$1/src/index.ts", import.meta.url)),
       },
