@@ -79,14 +79,14 @@ const place = (box: { x: number; y: number; w: number; h: number }) =>
   `left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px`;
 
 /** Mounts one beat and returns a timeline that starts at 0. */
-function mount(camera: HTMLElement, beat: Beat, scene: Scene, owner: number, frame: Frame, context: SceneContext, index: number, id: string) {
+function mount(camera: HTMLElement, beat: Beat, scene: Scene, owner: number, frame: Frame, context: SceneContext, index: number) {
   const built: SceneBuild = pure(scene.id, true, () => scene.build(beat, context));
   const { art, panel } = frame;
   const tone = beat.caption.tone === "plain" ? "" : beat.caption.tone;
   camera.insertAdjacentHTML(
     "beforeend",
-    `<section class="cell pack-${owner} ${beat.action}${beat.spotlight ? " spotlight" : ""}" id="${id}" data-scene="${text(scene.id)}"
-      ${id === "loop" ? "data-layout-ignore" : ""} style="left:${frame.step.x * index}px;top:${frame.step.y * index}px;width:${frame.width}px;height:${frame.height}px">
+    `<section class="cell pack-${owner} ${beat.action}${beat.spotlight ? " spotlight" : ""}" id="beat-${index}" data-scene="${text(scene.id)}"
+      style="left:${frame.step.x * index}px;top:${frame.step.y * index}px;width:${frame.width}px;height:${frame.height}px">
       <div class="panel ${built.panel ?? "light"}" style="${place(panel)}">
         <div class="art" style="transform:scale(${art.scale})">${built.html}</div>
       </div>
@@ -160,7 +160,7 @@ export function assemble(root: HTMLElement, data: FilmData, packs: Pack[]): Time
     });
 
   for (const [index, { beat, start }] of beats.entries()) {
-    const { cell, tl } = mount(camera, beat, scenes[index] as Scene, owner(scenes[index] as Scene), frame, contextFor(beat, index), index, `beat-${index}`);
+    const { cell, tl } = mount(camera, beat, scenes[index] as Scene, owner(scenes[index] as Scene), frame, contextFor(beat, index), index);
     const speed = Math.max(beat.spotlight ? SLOW : 1, tl.duration() / beat.seconds);
     film.add(tl.timeScale(speed), start);
     const from = beats[index - 1]?.start ?? 0;
@@ -175,14 +175,21 @@ export function assemble(root: HTMLElement, data: FilmData, packs: Pack[]): Time
     film.set(cell, { autoAlpha: 0 }, start + beat.seconds + MOVE / 2);
   }
 
-  const opening = beats[0]?.beat as Beat;
-  const loop = mount(camera, opening, scenes[0] as Scene, owner(scenes[0] as Scene), frame, contextFor(opening, 0), beats.length, "loop");
-  loop.tl.pause(0.001);
-  film.set(loop.cell, { autoAlpha: 0 }, 0);
-  film.set(loop.cell, { autoAlpha: 1 }, beats.at(-1)?.start ?? 0);
-  move(film, camera, beats.length, total - MOVE / 2);
-
   world.timeline?.(film, (selector) => [...root.querySelectorAll<HTMLElement>(selector)]);
+
+  // Copied from the finished first cell, world decorations included, so the
+  // last frame and the first are the same picture.
+  film.time(0.001);
+  const loop = (camera.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+  film.time(0);
+  loop.id = "loop";
+  loop.dataset.layoutIgnore = "";
+  loop.style.left = `${frame.step.x * beats.length}px`;
+  loop.style.top = `${frame.step.y * beats.length}px`;
+  camera.append(loop);
+  film.set(loop, { autoAlpha: 0 }, 0);
+  film.set(loop, { autoAlpha: 1 }, beats.at(-1)?.start ?? 0);
+  move(film, camera, beats.length, total - MOVE / 2);
   return film;
 }
 

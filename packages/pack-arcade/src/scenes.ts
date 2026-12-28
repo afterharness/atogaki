@@ -283,12 +283,12 @@ export const coop = defineScene<"agents">({
     const most = Math.max(1, ...lanes.map((lane) => lane.actions));
     return {
       panel: "dark",
-      html: `<div class="lanes">${each(lanes, (lane, index) => `<div class="lane"><span class="who"><b>${index + 1}P</b> ${text(lane.name)}</span><div class="road" data-layout-ignore><i></i><div class="racer">${sprite(HERO, 51)}</div></div></div>`)}</div>`,
+      html: `<div class="lanes">${each(lanes, (lane, index) => `<div class="lane"><span class="who"><b>${index + 1}P</b> ${text(lane.name)}</span><div class="road" data-layout-ignore><i></i><div class="racer">${sprite(HERO, 42)}</div></div></div>`)}</div>`,
       timeline(tl, $) {
         for (const [index, racer] of $(".racer").entries()) {
           const reach = 0.3 + 0.7 * ((lanes[index]?.actions ?? 0) / most);
           const length = seconds * 0.65;
-          tl.fromTo(racer, { x: 0 }, { x: 700 * reach, duration: length, ease: `steps(${Math.round(length * 10)})` }, 0.1 + index * 0.06);
+          tl.fromTo(racer, { x: 0 }, { x: 715 * reach, duration: length, ease: `steps(${Math.round(length * 10)})` }, 0.1 + index * 0.06);
           tl.fromTo($(".road i")[index] as HTMLElement, { scaleX: 0 }, { scaleX: reach * 0.94, duration: length, ease: `steps(${Math.round(length * 10)})` }, 0.1 + index * 0.06);
         }
       },
@@ -305,11 +305,11 @@ export const highscore = defineScene<"payoff">({
   build: ({ data }, { seconds }) => ({
     panel: "dark",
     html: `<div class="scores">${each(data.stats, (stat) => `<div class="line"><span>${text(stat.label)}</span><b class="n">0</b></div>`)}</div>
-      <div class="podium" data-layout-ignore><div class="hero">${sprite(HERO, 126)}</div><div class="prize">${sprite(data.ok ? STAR : BOSS, 126)}</div></div><div class="ground" data-layout-ignore></div>`,
+      <div class="podium" data-layout-ignore><div class="hero">${sprite(HERO, 99)}</div><div class="prize">${sprite(data.ok ? STAR : BOSS, 110)}</div></div><div class="ground" data-layout-ignore></div>`,
     timeline(tl, $) {
       tl.fromTo($(".line"), { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.12, ease: "steps(3)", stagger: 0.14 }, 0.1);
       for (const [index, element] of $(".n").entries()) roll(tl, element, data.stats[index]?.value ?? 0, 0.15 + index * 0.14, seconds * 0.3);
-      tl.fromTo($(".podium .hero"), { y: 0 }, { y: -40, duration: 0.18, ease: "steps(4)", repeat: Math.floor(seconds / 0.3), yoyo: true, repeatDelay: 0.08 }, 0.3);
+      tl.fromTo($(".podium .hero"), { y: 0 }, { y: -16, duration: 0.18, ease: "steps(4)", repeat: Math.floor(seconds / 0.3), yoyo: true, repeatDelay: 0.08 }, 0.3);
       tl.fromTo($(".prize"), { y: 0 }, { y: -14, duration: 0.3, ease: "steps(2)", repeat: Math.floor(seconds / 0.4), yoyo: true, repeatDelay: 0.05 }, 0.2);
     },
   }),
