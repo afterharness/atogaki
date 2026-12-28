@@ -55,6 +55,8 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
       resolveDir: import.meta.dirname,
     },
     bundle: true,
+    // Packs share this copy, so one in any folder works without installing it.
+    alias: { "@ekonte/stage": join(packageDir("@ekonte/stage"), "dist", "index.js") },
     format: "iife",
     platform: "browser",
     target: "chrome120",
