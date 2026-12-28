@@ -301,7 +301,7 @@ async function testPack(name: string, values: Values): Promise<number> {
       say(`${findings.length === 0 ? "ok  " : "    "} ${check}`);
       const seen = new Set<string>();
       for (const finding of findings) {
-        const key = `${finding.code} ${finding.selector ?? finding.message}`;
+        const key = `${finding.code} ${finding.selector ?? ""} ${finding.message}`;
         if (seen.has(key)) continue;
         seen.add(key);
         if (finding.severity === "error") errors++;
