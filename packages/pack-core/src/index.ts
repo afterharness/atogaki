@@ -3,6 +3,7 @@ import * as agents from "./agents.js";
 import * as edit from "./edit.js";
 import * as net from "./net.js";
 import * as open from "./open.js";
+import * as payoff from "./payoff.js";
 import * as prompt from "./prompt.js";
 import * as read from "./read.js";
 import * as search from "./search.js";
@@ -29,6 +30,7 @@ export default definePack({
     shell.SHELL_CSS,
     net.NET_CSS,
     agents.AGENTS_CSS,
+    payoff.PAYOFF_CSS,
   ].join(""),
   scenes: [
     open.stamp, open.tally,
@@ -39,5 +41,6 @@ export default definePack({
     shell.plain, shell.verdict, shell.crack, shell.flood,
     net.ping, net.packet, net.handshake,
     agents.tags, agents.lanes, agents.race,
+    payoff.card, payoff.counters, payoff.reassemble,
   ],
 });
