@@ -2,6 +2,7 @@ import { definePack } from "@ekonte/stage";
 import * as open from "./open.js";
 import * as prompt from "./prompt.js";
 import * as read from "./read.js";
+import * as search from "./search.js";
 import { SHARED_CSS } from "./shared.js";
 import { sheetWorld, WORLD_CSS } from "./world.js";
 
@@ -19,10 +20,12 @@ export default definePack({
     open.OPEN_CSS,
     prompt.PROMPT_CSS,
     read.READ_CSS,
+    search.SEARCH_CSS,
   ].join(""),
   scenes: [
     open.stamp, open.tally,
     prompt.typed, prompt.swell, prompt.burst,
     read.ticker, read.fan, read.flight, read.single,
+    search.counter, search.highlighter, search.radar,
   ],
 });
