@@ -1,4 +1,4 @@
-import type { DiffLine } from "@ekonte/schema/browser";
+import { cropChange, type DiffLine } from "@ekonte/schema/browser";
 import { contrast, fade } from "./color.js";
 import { clamp } from "./math.js";
 import type { Box, Brush, FileState, Point, Scene, Shot } from "./scene.js";
@@ -170,6 +170,12 @@ export function streamed(text: string, k: number): string {
   return shown;
 }
 
+/** The first lines of a change, in a size that fits beside a file. */
+export function brief(lines: DiffLine[]): DiffLine[] {
+  const first = lines.findIndex((line) => line.op !== " ");
+  return cropChange(lines.length > 8 ? lines.slice(Math.max(0, first - 1)).slice(0, 8) : lines, 52);
+}
+
 /** Share of a change's playing time that a line takes, relative to the others. */
 export const lineWeight = (line: DiffLine) => (line.op === "+" ? line.text.trim().length + 3 : line.op === "-" ? 9 : 0);
 
@@ -257,13 +263,14 @@ export function codeBeside(g: Brush, { visits, data, p, out, scene, frame }: Sho
   const show = clamp(p / 0.12);
   if (!file || scene.abstract || data.lines.length === 0 || show <= 0) return null;
   const { view } = file;
-  const longest = Math.max(24, ...data.lines.map((line) => line.text.length));
+  const lines = brief(data.lines);
+  const longest = Math.max(24, ...lines.map((line) => line.text.length));
   const size = clamp((frame.width * 0.4) / ((longest + 4) * 0.6), 22, 32);
   const wide = (longest + 4) * size * 0.6;
   const right = roomySide(scene, file) > 0;
   // A square frame has no room at the side, so the panel goes underneath.
   const at = frame.width > frame.height ? { x: right ? view.x + view.w + 110 : view.x - 110 - wide, y: view.y - 60 } : { x: (frame.width - wide) / 2, y: view.y + view.h + 80 };
-  return diff(g, scene, data.lines, at, (p - 0.1) / 0.72, { size, alpha: show * (1 - out) });
+  return diff(g, scene, lines, at, (p - 0.1) / 0.72, { size, alpha: show * (1 - out) });
 }
 
 /** A circle line. */

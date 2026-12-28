@@ -19,6 +19,13 @@ const LINES = [
   { op: " ", text: "}" },
 ] as const;
 
+/** More code than fits on a panel, with a line too long for one. */
+const LONG = [
+  { op: "+", text: "export async function sweep(store: Store, limits: Map<string, Limit>, now = Date.now(), options: SweepOptions = {}): Promise<number> {" },
+  ...Array.from({ length: 24 }, (_, index) => ({ op: "+" as const, text: `  if (limits.has(keys[${index}])) await store.expire(keys[${index}], now);` })),
+  { op: "+", text: "}" },
+] as const;
+
 const FAIL = ["FAIL  test/limiter.test.ts", "AssertionError: expected 429, got 200"];
 
 /** An invented session with every action, several agents, and two failures. */
@@ -31,7 +38,7 @@ const DRAFTS: Draft[] = [
   { action: "edit", seconds: 1.4, data: { path: "src/limiter.ts", added: 64, removed: 2, created: true, lines: [...LINES] }, also: FILES.slice(9, 13).map((path) => ({ path, added: 30, removed: 4 })) },
   { action: "web", seconds: 0.8, data: { method: "GET", host: "registry.npmjs.org", status: 200 } },
   { action: "run", seconds: 0.6, data: { command: "npm install ioredis", class: "install", ok: true, exit: 0, output: [] } },
-  { action: "edit", seconds: 1, data: { path: "src/api/router.ts", added: 12, removed: 3, lines: LINES.slice(2, 5) } },
+  { action: "edit", seconds: 3, data: { path: "src/api/router.ts", added: 32, removed: 3, lines: [...LONG] } },
   { action: "run", seconds: 1.1, data: { command: "pnpm test", class: "test", ok: false, exit: 1, output: FAIL } },
   { action: "edit", seconds: 1, data: { path: "src/limiter.ts", added: 4, removed: 4, lines: LINES.slice(1, 4) } },
   { action: "run", seconds: 1.1, data: { command: "pnpm test", class: "test", ok: false, exit: 1, output: FAIL.slice(1) } },

@@ -58,7 +58,7 @@ export const Step = z.discriminatedUnion("action", [
   z.strictObject({
     ...base,
     action: z.literal("edit"),
-    data: z.object({ ...FileChange.shape, lines: z.array(DiffLine).max(14) }),
+    data: z.object({ ...FileChange.shape, lines: z.array(DiffLine).max(48) }),
   }),
   z.strictObject({
     ...base,

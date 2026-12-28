@@ -137,31 +137,54 @@ export function reading(g: Brush, scene: Scene, area: Box, path: string, lines: 
 }
 
 /**
+ * Breaks long lines the way an editor wraps them: after a space or a sign,
+ * with the rest indented below. `more` marks the rows that go on with a line.
+ */
+export function wrapped(lines: Lines, room: number): (Lines[number] & { more: boolean })[] {
+  return lines.flatMap((line) => {
+    const rows: (Lines[number] & { more: boolean })[] = [];
+    const lead = " ".repeat(Math.min(Math.max(0, line.text.search(/\S/)) + 4, Math.floor(room / 3)));
+    let left = line.text;
+    while (left.length > room) {
+      const fits = left.slice(0, room);
+      const cut = Math.max(fits.lastIndexOf(" "), fits.search(/[,;(){}[\]|&][^,;(){}[\]|&]*$/)) + 1;
+      const at = cut > room * 0.5 ? cut : room;
+      rows.push({ op: line.op, text: left.slice(0, at).trimEnd(), more: rows.length > 0 });
+      left = lead + left.slice(at).trimStart();
+    }
+    return [...rows, { op: line.op, text: left, more: rows.length > 0 }];
+  });
+}
+
+/**
  * An edit as it happens in an editor: the old lines are selected and vanish,
  * and the new ones stream in at the cursor. Line numbers count from the
  * cursor, as the transcript does not say where in the file it is. What the
- * storyboard leaves out is folded, and follows as bars. So does the rest of
- * a file that was there before, above and below the edit.
+ * storyboard leaves out follows as bars. So does the rest of a file that was
+ * there before, above and below the edit.
  *
  * @param before lines the file had before the edit, or 0 to leave the rest out.
  * @param k how much of the edit has been written, from 0 to 1.
  * @param most largest text size.
  */
-export function editing(g: Brush, scene: Scene, area: Box, { path, lines, added }: Edited, k: number, most = 34, before = 0): void {
+export function editing(g: Brush, scene: Scene, area: Box, { path, lines: whole, added }: Edited, k: number, most = 34, before = 0): void {
   const { theme } = scene;
   const { colors } = theme;
   const tone = shades(theme);
   const gutter = 78;
-  const longest = Math.max(30, ...lines.map((line) => line.text.length));
-  const above = lines.length > 0 && lines.length <= 8 && before >= 12 ? 3 : 0;
+  const longest = Math.max(30, ...whole.map((line) => line.text.length));
+  const above = whole.length > 0 && whole.length <= 8 && before >= 12 ? 3 : 0;
   const map = most <= 34 ? mapWidth(area) : 0;
-  const size = clamp(Math.min((area.w - gutter - 40 - map) / ((longest + 1) * 0.6), area.h / ((lines.length + above + 1.6) * 1.5)), 18, most);
+  // Long code scrolls instead of shrinking until nobody can read it.
+  const size = clamp(Math.min((area.w - gutter - 40 - map) / ((longest + 1) * 0.6), area.h / ((whole.length + above + 1.6) * 1.5)), area.w > 900 ? 25 : 20, most);
+  const room = Math.floor((area.w - gutter - map) / (size * 0.6)) - 1;
+  const lines = wrapped(whole, room);
   const row = size * 1.5;
   g.save();
   g.beginPath();
   g.rect(area.x, area.y, area.w, area.h);
   g.clip();
-  const rest = added - lines.filter((line) => line.op === "+").length;
+  const rest = added - whole.filter((line) => line.op === "+").length;
   const total = Math.max(1, before + added * k);
   // Where in the file it happens is not known, but the same file always gives the same place.
   const place = above ? 0.15 + ((hash(path) % 97) / 97) * 0.5 : 0;
@@ -182,16 +205,24 @@ export function editing(g: Brush, scene: Scene, area: Box, { path, lines, added 
   const current = progress.findIndex((done) => done < 1);
   const at = current < 0 ? lines.findLastIndex((line) => line.op !== "-") : current;
   const quiet = { x: area.x + gutter, w: area.w - gutter - map };
-  if (above) bars(g, theme, path, { ...quiet, y: area.y + 4, h: above * row }, row, 20, 400, 0.24);
-  let y = area.y + 8 + above * row;
-  let cursor: Point | undefined;
   const heights = lines.map((line, index) => {
     const done = progress[index] as number;
     return line.op === "-" ? 1 - easeInOut(part(done, 0.5, 1)) : line.op === "+" ? easeOut(done / 0.12) : 1;
   });
+  // Follows the cursor before it gets to where other windows float. Both move smoothly, as lines open up gradually.
+  const reached = heights.slice(0, at + 1).reduce((sum, height) => sum + height, above) * row;
+  const scroll = Math.max(0, reached - area.h * 0.6);
+  if (above && scroll < above * row) bars(g, theme, path, { ...quiet, y: area.y + 4 - scroll, h: above * row }, row, 20, 400, 0.24);
+  let y = area.y + 8 + above * row - scroll;
+  let cursor: Point | undefined;
   for (const [index, line] of lines.entries()) {
     const height = (heights[index] as number) * row;
     if (height < 1) continue;
+    if (y + height < area.y) {
+      y += height;
+      continue;
+    }
+    if (y > area.y + area.h) break;
     const middle = y + height / 2;
     const color = line.op === "+" ? colors.good : colors.bad;
     if (line.op !== " ") {
@@ -202,23 +233,19 @@ export function editing(g: Brush, scene: Scene, area: Box, { path, lines, added 
     g.beginPath();
     g.rect(area.x, y, area.w, height);
     g.clip();
-    const away = heights.slice(Math.min(index, at), Math.max(index, at)).filter((value) => value > 0.5).length;
-    write(g, scene, String(away), area.x + gutter - 20, middle, { size: size * 0.8, color: index === at ? colors.agent : tone.faint, align: "right", scenery: true });
+    const [low, high] = [Math.min(index, at), Math.max(index, at)];
+    const away = heights.slice(low + 1, high + 1).filter((value, nth) => value > 0.5 && !lines[low + 1 + nth]?.more).length;
+    if (!line.more) write(g, scene, String(away), area.x + gutter - 20, middle, { size: size * 0.8, color: index === at ? colors.agent : tone.faint, align: "right", scenery: true });
     const text = line.op === "+" ? streamed(line.text, progress[index] as number) : line.text;
     code(g, scene, text, area.x + gutter, middle, size);
     g.restore();
     if (index === at) cursor = { x: area.x + gutter + text.length * size * 0.6, y: middle };
     y += height;
   }
-  if (rest > 0) {
-    const folded = Math.round(rest * k);
-    if (folded > 0) {
-      fill(g, { x: area.x, y, w: area.w, h: row }, tone.bar);
-      fill(g, { x: area.x, y, w: 7, h: row }, colors.good);
-      write(g, scene, `+-- ${folded}`, area.x + gutter, y + row / 2, { size: size * 0.9, color: colors.mutedOnPanel, scenery: true });
-    }
-    y += row;
-    const high = Math.min(rest * row, area.y + area.h - y) * k;
+  // What the storyboard leaves out pours in when the visible code is written.
+  const pour = easeOut(part(k, 0.9, 1));
+  if (rest > 0 && y < area.y + area.h) {
+    const high = Math.min(rest * row, area.y + area.h - y) * pour;
     fill(g, { x: area.x, y, w: area.w, h: high }, fade(colors.good, 0.05));
     fill(g, { x: area.x, y, w: 7, h: high }, fade(colors.good, 0.5));
     bars(g, theme, path, { ...quiet, y, h: high }, row, 40, 40 + rest, 0.4);

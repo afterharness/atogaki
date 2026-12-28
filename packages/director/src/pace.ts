@@ -1,10 +1,14 @@
 import type { StepOf } from "@ekonte/schema";
 
-/** Characters of new code that stream in per second. */
+/** Characters of new code that stream in per second, at first and once it is clear what is being written. */
 const TYPING = 190;
+const RUSH = 420;
+
+/** Characters after which the writing speeds up. */
+const SETTLED = 300;
 
 /** Longest an edit may take, however much code it shows. */
-const LONGEST_EDIT = 2.8;
+const LONGEST_EDIT = 5;
 
 /** Seconds for an edit that shows no readable code: just long enough to see the file grow. */
 export function quickEdit({ added, removed }: StepOf<"edit">["data"], turning: boolean): number {
@@ -20,5 +24,5 @@ export function readableEdit(data: StepOf<"edit">["data"], turning: boolean): nu
   if (data.lines.length === 0) return quick;
   const typed = data.lines.reduce((sum, line) => sum + (line.op === "+" ? line.text.trim().length : 0), 0);
   const replaces = data.lines.some((line) => line.op === "-");
-  return Math.max(quick, Math.min(LONGEST_EDIT, (turning ? 1.8 : 1.1) + (replaces ? 0.2 : 0) + typed / TYPING));
+  return Math.max(quick, Math.min(LONGEST_EDIT, (turning ? 1.8 : 1.1) + (replaces ? 0.2 : 0) + Math.min(typed, SETTLED) / TYPING + Math.max(0, typed - SETTLED) / RUSH));
 }

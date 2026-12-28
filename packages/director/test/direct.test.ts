@@ -159,11 +159,37 @@ test("prompts are cut to their opening sentences", () => {
 });
 
 test("long code lines are cropped around the change", () => {
-  const same = "const response = await client.request(options, retries, timeout, ";
+  const same = `const response = await client.request(${"options, ".repeat(18)}`;
   const lines = excerpt([[{ op: "-", text: `${same}false);` }, { op: "+", text: `${same}true);` }]]);
   expect(lines[0]?.text).toContain("false");
   expect(lines[1]?.text).toContain("true");
-  for (const line of lines) expect(line.text.length).toBeLessThanOrEqual(52);
+  for (const line of lines) expect(line.text.length).toBeLessThanOrEqual(160);
+});
+
+describe("the code of an edit", () => {
+  const add = (text: string) => ({ op: "+" as const, text });
+  const block = (name: string, length: number) => [`function ${name}() {`, ...Array.from({ length }, (_, index) => `  step(${index});`), "}"].map(add);
+
+  test("is as many whole functions as fit", () => {
+    const lines = excerpt([[add('import a from "a";'), ...block("one", 10), ...block("two", 10), ...block("three", 20)]]);
+    expect(lines).toEqual([...block("one", 10), ...block("two", 10)]);
+  });
+
+  test("skips a function that is too long for one that fits", () => {
+    expect(excerpt([[...block("long", 60), ...block("short", 6)]])).toEqual(block("short", 6));
+  });
+
+  test("ends between two parts when it is all one piece", () => {
+    const inner = Array.from({ length: 12 }, (_, index) => [`  it(${index}, () => {`, "    check();", "    check();", "  });"].map(add)).flat();
+    const lines = excerpt([[add("describe(() => {"), ...inner, add("});")]]);
+    expect(lines.length).toBeLessThanOrEqual(36);
+    expect(lines.at(-1)?.text).toBe("  });");
+  });
+
+  test("is the whole patch, with its context and its other hunks", () => {
+    const hunk = (name: string) => [{ op: " " as const, text: "{" }, { op: "-" as const, text: `  old(${name});` }, { op: "+" as const, text: `  new(${name});` }, { op: " " as const, text: "}" }];
+    expect(excerpt([hunk("a"), hunk("b")])).toEqual([...hunk("a"), { op: " ", text: "" }, ...hunk("b")]);
+  });
 });
 
 describe("command output", () => {

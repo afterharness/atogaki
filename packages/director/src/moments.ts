@@ -1,10 +1,10 @@
 import { keyCommand, splitCommand } from "@ekonte/adapters";
-import type { EventOf, FileChange, Session, SessionEvent, ShellClass, StepOf } from "@ekonte/schema";
+import { cropLine, type EventOf, type FileChange, type Session, type SessionEvent, type ShellClass, type StepOf } from "@ekonte/schema";
 import { dropNoise } from "./noise.js";
 import { commitSubjects } from "./slice.js";
 import { quickEdit, readableEdit } from "./pace.js";
 import { findStruggles, TEST_FILE, type Struggle } from "./struggle.js";
-import { clip, cropLine, excerpt, outputLines, shortenPrompt } from "./text.js";
+import { clip, excerpt, outputLines, shortenPrompt } from "./text.js";
 
 type Kind = "prompt" | "read" | "search" | "edit" | "run" | "web" | "commit" | "spawn";
 
@@ -147,10 +147,12 @@ export function gather(session: Session, hidden = false): Material {
         const [first] = group as [EventOf<"edit">];
         const added = group.reduce((sum, item) => sum + item.added, 0);
         const removed = group.reduce((sum, item) => sum + item.removed, 0);
+        // Later edits may rewrite earlier ones, so their hunks cannot be shown as one patch.
+        const largest = group.reduce((top, item) => (item.hunks?.length && item.added + item.removed > (top.hunks?.length ? top.added + top.removed : -1) ? item : top));
         const size = Math.log(1 + added + removed);
         const moment: Extract<Moment, { action: "edit" }> = {
           action: "edit",
-          data: { path: event.path, added, removed, ...(first.op === "create" ? { created: true } : {}), lines: excerpt(group.flatMap((item) => item.hunks ?? [])) },
+          data: { path: event.path, added, removed, ...(first.op === "create" ? { created: true } : {}), lines: excerpt(largest.hunks ?? []) },
           agent,
           at: joins ? open.moment.at : at,
           from: group.map((item) => item.id),

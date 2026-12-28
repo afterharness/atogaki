@@ -1,7 +1,10 @@
-import type { DiffLine } from "@ekonte/schema";
+import { cropChange, cropLine, type DiffLine } from "@ekonte/schema";
 
-/** Characters of a code line that can be shown beside a file. */
-export const CODE_WIDTH = 52;
+/** Longest code line that is kept. An editor wraps it, and a small panel crops it further. */
+export const CODE_WIDTH = 160;
+
+/** Most lines of code in one step. A whole function or patch usually fits. */
+export const CODE_LINES = 36;
 
 /** Cuts text at a word boundary and marks the cut. */
 export function clip(text: string, max: number): string {
@@ -36,22 +39,6 @@ export function shortenPrompt(text: string, max = 220): string {
   return clip(short.trim(), max);
 }
 
-/** Fits a line to the code width by sliding a window over `focus`. */
-export function cropLine(text: string, focus = 0, max = CODE_WIDTH): string {
-  if (text.length <= max) return text;
-  if (focus < max - 6) return `${text.slice(0, max - 1)}…`;
-  const start = Math.min(focus - 8, text.length - max + 1);
-  const body = text.slice(start + 1, start + max - 1);
-  return `…${body}${start + max - 1 < text.length ? "…" : ""}`;
-}
-
-/** Index of the first character where two lines differ. */
-function divergence(a: string, b: string): number {
-  let i = 0;
-  while (i < a.length && a[i] === b[i]) i++;
-  return i;
-}
-
 const DULL = /^\s*(import\b|from\b|use\b|#include|package\b|\/\/|\/\*|\*|#(?!\[)|"""|'''|<!--|[{}()[\];,]*\s*$)/;
 
 const COMMENT = /^\s*(\/\/|\/\*|\*(?=[\s/]|$)|#(?![!\[])\s|<!--|$)/;
@@ -66,33 +53,73 @@ function hook(lines: DiffLine[]): number {
   return named >= 0 ? named : solid;
 }
 
+const indent = (line: DiffLine) => line.text.search(/\S/);
+
+/** Whether a line only closes what came before it, or goes on with it. */
+const CLOSES = /^\s*([)}\]>]|end\b|else\b|elif\b|catch\b|except\b|finally\b)/;
+
+/** Positions at which a new piece of code starts, at the given depth or above. */
+function starts(lines: DiffLine[], depth: number): number[] {
+  return lines.flatMap((line, index) => (line.text.trim() && indent(line) <= depth && !CLOSES.test(line.text) ? [index] : []));
+}
+
 /**
- * Picks the lines of an edit worth showing: the hunk that changed most,
- * starting where it gets interesting, without shared indentation, each line
- * cropped around what changed.
+ * Cuts code down to `max` lines without breaking off in the middle of
+ * something: as many whole functions as fit, starting at `from`. If the one
+ * there is too long by itself, the next one that fits takes its place. Code
+ * that is a single long piece ends between two of its inner parts.
  */
-export function excerpt(hunks: DiffLine[][], max = 8): DiffLine[] {
+function whole(lines: DiffLine[], from: number, max: number): DiffLine[] {
+  const rest = lines.slice(from);
+  if (rest.length <= max) return rest;
+  const depths = [...new Set(rest.filter((line) => line.text.trim()).map(indent))].sort((a, b) => a - b);
+  for (const depth of depths) {
+    const edges = [...starts(rest, depth), rest.length];
+    for (const [nth, start] of edges.slice(0, -1).entries()) {
+      // Deeper parts only make sense below the line that opens them.
+      if (depth !== depths[0] && nth > 0) break;
+      const end = edges.findLast((edge) => edge - start <= max && edge > start);
+      if (end !== undefined && end - start >= 5) return rest.slice(start, end);
+    }
+  }
+  return rest.slice(0, max);
+}
+
+/**
+ * Picks the code of an edit worth showing, in one readable piece.
+ *
+ * New code gives whole functions, from where it gets interesting, without
+ * its comments. A patch gives the hunk that changed most with its context,
+ * and the other hunks around it as far as there is room. Shared indentation
+ * goes, and only extreme lines are cropped.
+ */
+export function excerpt(hunks: DiffLine[][], max = CODE_LINES): DiffLine[] {
   const changed = (hunk: DiffLine[]) => hunk.filter((line) => line.op !== " " && !DULL.test(line.text)).length;
-  const best = hunks.reduce<DiffLine[]>((top, hunk) => (changed(hunk) > changed(top) ? hunk : top), hunks[0] ?? []);
-  const first = hook(best);
-  const from = Math.max(0, first - (best[first - 1]?.op === " " && best[first - 1]?.text.trim() ? 1 : 0));
-  const isNew = best.every((line) => line.op === "+");
-  const lines = best
-    .slice(from)
-    // In new code, comments and gaps would crowd out the code itself.
-    .filter((line) => !isNew || !COMMENT.test(line.text))
-    .map((line) => ({ op: line.op, text: line.text.replace(/\t/g, "  ").trimEnd() }))
-    .filter((line, index, all) => line.text !== "" || (index > 0 && all[index - 1]?.text !== ""))
-    .slice(0, max);
-  while (lines.at(-1)?.text === "") lines.pop();
-  const indents = lines.filter((line) => line.text.trim()).map((line) => line.text.search(/\S/));
-  const shared = Math.min(...indents, 80);
-  const flat = lines.map((line) => ({ op: line.op, text: line.text.slice(shared) }));
-  return flat.map((line, index) => {
-    const partner = line.op === "+" ? flat.slice(0, index).findLast((other) => other.op === "-") : flat.slice(index).find((other) => other.op === "+");
-    const focus = line.op === " " || !partner ? 0 : divergence(line.text, partner.text);
-    return { op: line.op, text: cropLine(line.text, focus) };
-  });
+  const tidy = (hunk: DiffLine[]) => {
+    const isNew = hunk.every((line) => line.op === "+");
+    const lines = hunk
+      // In new code, comments would crowd out the code itself.
+      .filter((line) => !isNew || !COMMENT.test(line.text))
+      .map((line) => ({ op: line.op, text: line.text.replace(/\t/g, "  ").trimEnd() }))
+      .filter((line, index, all) => line.text !== "" || (index > 0 && all[index - 1]?.text !== ""));
+    while (lines.at(-1)?.text === "") lines.pop();
+    return lines;
+  };
+  const all = hunks.map(tidy);
+  const at = all.reduce((top, hunk, index) => (changed(hunk) > changed(all[top] ?? []) ? index : top), 0);
+  const best = all[at] ?? [];
+  // A short patch is shown from its first line, a long one from where it gets interesting.
+  let lines = best.length <= max && best.some((line) => line.op !== "+") ? best : whole(best, Math.max(0, hook(best)), max);
+  if (lines === best) {
+    for (const [near, after] of [[at + 1, true], [at - 1, false]] as const) {
+      const other = all[near];
+      if (!other || changed(other) === 0 || lines.length + other.length + 1 > max) continue;
+      const gap: DiffLine = { op: " ", text: "" };
+      lines = after ? [...lines, gap, ...other] : [...other, gap, ...lines];
+    }
+  }
+  const shared = Math.min(...lines.filter((line) => line.text.trim()).map(indent), 80);
+  return cropChange(lines.map((line) => ({ op: line.op, text: line.text.slice(shared) })), CODE_WIDTH);
 }
 
 const GOOD = /\bpass(ed|es|ing)?\b|\btests?\b.*\d|\bsuccess|\bsucceeded\b|\bcompiled\b|\bbuilt\b|\bfinished\b|\b(0|no) (errors|problems|issues)\b|\bok\b|^\s*[✓✔]/i;

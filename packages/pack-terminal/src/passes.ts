@@ -81,6 +81,7 @@ const SHIFTED = new Map([..."~!@#$%^&*()_+{}|:\"<>?"].map((char, index) => [char
 export const keys = defineAnimation<"edit">({
   id: "terminal/keys",
   handles: "edit",
+  whole: true,
   needs: ["lines"],
   min: 1.2,
   draw(g, shot) {

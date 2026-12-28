@@ -1,7 +1,33 @@
+import type { DiffLine } from "./event.js";
 import type { Storyboard } from "./storyboard.js";
 
 export type * from "./event.js";
 export type * from "./storyboard.js";
+
+/** Fits a line to `max` characters by sliding a window over `focus`. */
+export function cropLine(text: string, focus = 0, max = 52): string {
+  if (text.length <= max) return text;
+  if (focus < max - 6) return `${text.slice(0, max - 1)}…`;
+  const start = Math.min(focus - 8, text.length - max + 1);
+  const body = text.slice(start + 1, start + max - 1);
+  return `…${body}${start + max - 1 < text.length ? "…" : ""}`;
+}
+
+/** Index of the first character where two lines differ. */
+function divergence(a: string, b: string): number {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return i;
+}
+
+/** Fits the lines of a change to a width, each cropped around what changed in it. */
+export function cropChange(lines: DiffLine[], max: number): DiffLine[] {
+  return lines.map((line, index) => {
+    const partner = line.op === "+" ? lines.slice(0, index).findLast((other) => other.op === "-") : lines.slice(index).find((other) => other.op === "+");
+    const focus = line.op === " " || !partner ? 0 : divergence(line.text, partner.text);
+    return { op: line.op, text: cropLine(line.text, focus, max) };
+  });
+}
 
 /** When a step plays, in seconds. */
 export interface Slot {

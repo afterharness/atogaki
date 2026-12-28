@@ -62,7 +62,7 @@ export function toAbstract(board: Storyboard): Storyboard {
       case "search":
         return { action: "search", data: { query: word(5, 12), hits: step.data.hits, paths: step.data.paths.map(path) } };
       case "edit":
-        return { action: "edit", data: { ...step.data, path: path(step.data.path), lines: step.data.lines.map(code) } };
+        return { action: "edit", data: { ...step.data, path: path(step.data.path), lines: step.data.lines.slice(0, 8).map(code) } };
       case "run":
         return { action: "run", data: { ...step.data, command: step.data.class, output: step.data.output.map(() => words(3)) } };
       case "web":

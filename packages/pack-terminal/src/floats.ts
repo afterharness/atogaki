@@ -153,6 +153,7 @@ export const grep = defineAnimation<"search">({
 export const insert = defineAnimation<"edit">({
   id: "terminal/insert",
   handles: "edit",
+  whole: true,
   draw(g, shot) {
     const { p, out, scene, theme, data, visits } = shot;
     if (atHome(scene)) {
@@ -172,6 +173,7 @@ export const insert = defineAnimation<"edit">({
 export const zen = defineAnimation<"edit">({
   id: "terminal/zen",
   handles: "edit",
+  whole: true,
   spotlight: true,
   needs: ["lines"],
   draw(g, { data, p, out, scene, theme, frame }) {

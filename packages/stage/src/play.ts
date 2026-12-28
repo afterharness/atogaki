@@ -1,6 +1,6 @@
 /// <reference types="gsap" preserve="true" />
 import type { Step } from "@ekonte/schema/browser";
-import { inspect } from "./draw.js";
+import { brief, inspect } from "./draw.js";
 import { Film, type FilmData } from "./film.js";
 import { clamp } from "./math.js";
 import { createRng } from "./rng.js";
@@ -78,7 +78,7 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
         out: last ? 0 : clamp((t - end) / TAIL),
         age: t - start,
         seconds: end - start,
-        step, data: step.data, agent, visits, scene, frame: scene.frame, theme: scene.theme,
+        step, data: step.action === "edit" && !animation.whole ? { ...step.data, lines: brief(step.data.lines) } : step.data, agent, visits, scene, frame: scene.frame, theme: scene.theme,
         rng: createRng(data.board.seed, index, 7),
       } as Shot;
       return [{ animation, shot }];
