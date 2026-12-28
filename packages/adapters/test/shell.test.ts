@@ -58,7 +58,13 @@ test("looking around becomes reads and searches", () => {
     ["read", "7.2"],
     ["search", "7.3"],
   ]);
+  expect(rows[0]).toMatchObject({ path: "app/src/a.ts" });
   expect(rows[2]).toMatchObject({ query: "limit" });
+});
+
+test("braces are written out, and patterns are not taken for files", () => {
+  const rows = refineShell(shell("cd app && cat src/{a,b}.ts src/*.md && cd lib && cat x.ts"), new Set());
+  expect(rows.map((row) => row.kind === "read" && row.path)).toEqual(["app/src/a.ts", "app/src/b.ts", "app/lib/x.ts"]);
 });
 
 test.each(["sed -i '' 's/a/b/' x.ts", "cat a.ts > b.ts", "cat a.ts && npm test", "find . -delete"])(

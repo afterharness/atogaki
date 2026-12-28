@@ -129,7 +129,7 @@ export function keyCommand(command: string): string {
   const kind = classify(command);
   const parts = splitCommand(stripHeredocs(command)).filter((segment) => segment.joiner !== "|");
   const match = parts.find((segment) => classify(segment.text) === kind && !/^(cd|echo)\b/.test(segment.text));
-  return unwrap(match?.text ?? parts[0]?.text ?? command).replace(/\s+\d?>&?\d?\S*/g, "").replace(/\s+/g, " ").trim();
+  return unwrap(match?.text ?? parts[0]?.text ?? command).replace(/\s+\|.*$|\s*&$/g, "").replace(/\s+\d?>&?\d?\S*/g, "").replace(/\s+/g, " ").trim();
 }
 
 const HEREDOC = /(?:cat|tee)\s*(>>?)?\s*([^\s<>|&;]+)?\s*<<-?\s*(["']?)([A-Za-z_]\w*)\3([^\n]*)\n([\s\S]*?)\n\4(?=\s*(?:\n|$|\)))|<<-?\s*(["']?)([A-Za-z_]\w*)\7[^\n]*\n[\s\S]*?\n\8(?=\s*(?:\n|$|\)))/g;
@@ -177,6 +177,13 @@ export function heredocWrites(command: string): HeredocWrite[] {
 const READERS = new Set(["cat", "head", "tail", "less", "more", "bat", "nl", "wc", "jq", "file", "stat"]);
 const SEARCHERS = new Set(["grep", "egrep", "fgrep", "rg", "ag", "ack", "find", "fd", "ls", "tree"]);
 const QUIET = new Set(["cd", "echo", "printf", "pwd", "true", "sort", "uniq", "sleep", "set"]);
+
+/** Writes `src/{a,b}.ts` out as `src/a.ts` and `src/b.ts`, as the shell does. */
+function expandBraces(path: string): string[] {
+  const match = /^([^{]*)\{([^{}]*,[^{}]*)\}(.*)$/.exec(path);
+  if (!match) return [path];
+  return (match[2] as string).split(",").flatMap((choice) => expandBraces(`${match[1]}${choice}${match[3]}`));
+}
 
 /** The part of a command that identifies it as looking rather than doing. */
 type Look =
@@ -247,11 +254,16 @@ export function refineShell(event: EventOf<"shell">, written: Set<string>): Sess
   const rest = edits.length + late.length > 0 ? { ...event, command: bare } : event;
   const segments = splitCommand(bare);
   const found: Look[] = [];
+  let dir = "";
   for (const segment of segments) {
     if (segment.joiner === "|") continue;
     const look = looks(segment.text);
     if (look === null) return [...edits, rest, ...late];
-    if (look !== "quiet") found.push(look);
+    const target = /^[({\s]*cd\s+(["']?)([^"'\s;&|)]+)\1/.exec(segment.text)?.[2];
+    if (target) dir = posix.isAbsolute(target) ? target : posix.join(dir, target);
+    if (look === "quiet") continue;
+    if (look.kind === "read") look.paths = look.paths.flatMap(expandBraces).filter((path) => !/[*?$[]/.test(path)).map((path) => (posix.isAbsolute(path) || path.startsWith("~") ? path : posix.join(dir, path)));
+    found.push(look);
   }
   if (found.length === 0) return edits.length + late.length > 0 ? [...edits, ...late] : [rest];
   const events = found.flatMap((look): SessionEvent[] => {
