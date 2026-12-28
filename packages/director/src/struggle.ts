@@ -7,7 +7,7 @@ export interface Struggle {
   failures: EventOf<"shell">[];
   /** The first passing run afterwards; absent when it never passed. */
   pass?: EventOf<"shell">;
-  /** The last edit before that pass: the change that turned it around. */
+  /** The last change to existing code before that pass: what turned it around. */
   fix?: EventOf<"edit">;
 }
 
@@ -47,7 +47,7 @@ export function findStruggles(events: SessionEvent[]): Struggle[] {
       current.pass = event;
       const fix = lastEdit.get(event.agent);
       const first = current.failures[0] as SessionEvent;
-      if (fix && events.indexOf(fix) > events.indexOf(first)) current.fix = fix;
+      if (fix && fix.op !== "create" && events.indexOf(fix) > events.indexOf(first)) current.fix = fix;
       open.delete(key);
     }
   }

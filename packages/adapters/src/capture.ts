@@ -3,7 +3,7 @@ import { stripVTControlCharacters } from "node:util";
 import type { Header, Session, SessionEvent } from "@ekonte/schema";
 import type { Adapter, RawEvent, RawShell, SessionRef } from "./adapter.js";
 import { redactSession, type RedactOptions } from "./redact.js";
-import { classify, outputFailed, refineShell } from "./shell.js";
+import { classify, outputFailed, outputPassed, refineShell } from "./shell.js";
 
 const TAIL = 10;
 const MAX_HUNK_LINES = 400;
@@ -27,7 +27,8 @@ function excerpt(output: string, failed: boolean): string[] {
 function settle(raw: RawShell): Extract<SessionEvent, { kind: "shell" }> {
   const { output, cwd: _cwd, ...event } = raw;
   const kind = classify(event.command);
-  const failed = event.ok === false || outputFailed(kind, output ?? "");
+  const text = output ?? "";
+  const failed = outputFailed(kind, text) || (event.ok === false && !outputPassed(kind, text));
   const ok = event.ok === undefined && !failed ? undefined : !failed;
   return {
     ...event,
@@ -77,6 +78,8 @@ export async function capture(
     const inside = root && isAbsolute(full) ? relative(root, full) : full;
     return inside.startsWith("..") ? full : inside || ".";
   };
+  const shorten = (raw: RawShell): RawShell =>
+    root && raw.output ? { ...raw, output: raw.output.replaceAll(`${root}/`, "") } : raw;
   const written = new Set<string>();
   const start = Math.min(...raws.map((raw) => raw.t ?? Infinity));
   const events = raws
@@ -84,7 +87,7 @@ export async function capture(
     .sort((a, b) => (a.t ?? 0) - (b.t ?? 0))
     .flatMap((raw): SessionEvent[] => {
       const cwd = "cwd" in raw ? raw.cwd : undefined;
-      const rows = raw.kind === "shell" ? refineShell(settle(raw as RawShell), written) : [raw as SessionEvent];
+      const rows = raw.kind === "shell" ? refineShell(settle(shorten(raw as RawShell)), written) : [raw as SessionEvent];
       return rows.map((row) => {
         if (row.kind === "read") return { ...row, path: place(row.path, cwd) };
         if (row.kind !== "edit") return row;

@@ -240,7 +240,7 @@ export const claudeCode: Adapter = {
   async open(path) {
     const { head, tail } = await peek(path);
     const row = head.find((item) => typeof item.sessionId === "string" && typeof item.cwd === "string");
-    if (!row || !head.some((item) => item.type === "assistant")) return null;
+    if (!row || ![...head, ...tail].some((item) => item.type === "assistant")) return null;
     const title = [...head, ...tail].findLast((item) => item.type === "ai-title")?.aiTitle;
     const prompt = head.filter((item) => item.type === "user").map(promptText).find((text) => text !== null);
     const ref: SessionRef = {

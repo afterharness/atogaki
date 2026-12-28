@@ -159,3 +159,29 @@ export function parseStoryboard(text: string): Storyboard {
 export function duration(board: Storyboard): number {
   return board.beats.reduce((sum, beat) => sum + beat.seconds, 0);
 }
+
+/**
+ * Every piece of text the video can show, in order and without repeats, with
+ * the beat it belongs to. Scenes may add fixed words of their own, but
+ * anything that came from the session is in this list.
+ */
+export function onScreenText(board: Storyboard): { beat: string; text: string }[] {
+  const found: { beat: string; text: string }[] = [];
+  const seen = new Set<string>();
+  const visit = (beat: string, value: unknown): void => {
+    if (typeof value === "string") {
+      if (value.trim() !== "" && !seen.has(value)) found.push({ beat, text: value });
+      seen.add(value);
+    } else if (typeof value === "object" && value !== null) {
+      for (const [key, item] of Object.entries(value)) {
+        if (!["op", "tone", "class"].includes(key)) visit(beat, item);
+      }
+    }
+  };
+  visit("title", board.title);
+  for (const beat of board.beats) {
+    visit(`${beat.id} ${beat.action}`, beat.caption);
+    visit(`${beat.id} ${beat.action}`, beat.data);
+  }
+  return found;
+}

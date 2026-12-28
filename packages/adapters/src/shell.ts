@@ -136,6 +136,11 @@ function stripHeredocs(command: string): string {
   return command.replace(HEREDOC, " ");
 }
 
+/** Whether tests report success, even when the line they ran in exited badly. */
+export function outputPassed(kind: ShellClass, output: string): boolean {
+  return kind === "test" && /\b[1-9]\d* (tests? )?pass(ed|ing)?\b|\btest result: ok\b/.test(output) && !FAILURE.test(output);
+}
+
 /** A file written straight from a command with `cat > path <<EOF`. */
 export interface HeredocWrite {
   path: string;

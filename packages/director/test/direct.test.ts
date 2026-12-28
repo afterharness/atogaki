@@ -1,0 +1,104 @@
+import { expect, test } from "vitest";
+import { duration, Storyboard, type Beat, type Cut } from "@ekonte/schema";
+import { direct, sliceCommit, TEMPO, TIERS } from "../src/index.js";
+import { excerpt, keywords, shortenPrompt } from "../src/text.js";
+import { codemod, edit, prompt, read, run, search, sessionOf, stubborn } from "./helpers.js";
+
+const actions = (beats: Beat[]) => beats.map((beat) => beat.action);
+
+test("a struggle becomes failure, fix, and pass, in that order", () => {
+  const board = direct(stubborn(6));
+  const middle = board.beats.slice(2, -1);
+  const failure = middle.findIndex((beat) => beat.action === "shell" && !beat.data.ok);
+  const fix = middle.findIndex((beat) => beat.action === "edit" && beat.data.fix);
+  const pass = middle.findIndex((beat) => beat.action === "shell" && beat.data.ok);
+  expect([failure, fix, pass].every((at) => at >= 0)).toBe(true);
+  expect(failure).toBeLessThan(fix);
+  expect(fix).toBeLessThan(pass);
+  expect(middle[failure]).toMatchObject({ data: { tries: 6 }, caption: { text: "Tests fail. 6 times." } });
+  expect(middle[fix]?.spotlight).toBe(true);
+  expect(board.beats[0]).toMatchObject({ data: { stamp: "FAILED", line: "6 failed tries. 1 green test run." } });
+});
+
+test("every reel opens, asks, and pays off", () => {
+  for (const session of [stubborn(1), codemod(50), sessionOf([prompt("Read this for me please"), read("a.ts")])]) {
+    const { beats } = direct(session);
+    expect(actions(beats).slice(0, 2)).toEqual(["open", "prompt"]);
+    expect(beats.at(-1)?.action).toBe("payoff");
+    expect(beats.filter((beat) => beat.spotlight)).toHaveLength(1);
+  }
+});
+
+test.each(["teaser", "standard", "deep"] as Cut[])("%s cuts stay inside the limits", (cut) => {
+  for (const session of [stubborn(1), stubborn(6), codemod(3), codemod(200)]) {
+    const board = direct(session, { cut });
+    expect(() => Storyboard.parse(board)).not.toThrow();
+    expect(duration(board)).toBeLessThanOrEqual(60);
+    expect(board.beats.length).toBeLessThanOrEqual(TIERS[board.tier].beats[1]);
+    for (const beat of board.beats) {
+      expect(beat.seconds % TEMPO).toBe(0);
+      expect(beat.seconds).toBeGreaterThanOrEqual(1.5);
+    }
+  }
+});
+
+test("a teaser is shorter than a deep cut", () => {
+  const session = stubborn(6);
+  expect(duration(direct(session, { cut: "teaser" }))).toBeLessThan(duration(direct(session, { cut: "deep" })));
+});
+
+test("the same session always gives the same storyboard", () => {
+  expect(direct(stubborn(4))).toEqual(direct(stubborn(4)));
+});
+
+test("noise never reaches the storyboard", () => {
+  const session = sessionOf([prompt("Add the zod dependency"), edit("package-lock.json", 900), edit("src/a.ts"), run("npx prettier --write .", true)]);
+  expect(JSON.stringify(direct(session))).not.toMatch(/package-lock|prettier/);
+});
+
+test("reads and searches merge into one explore beat", () => {
+  const session = sessionOf([prompt("Explain how routing works here"), read("a.ts"), search("route", 4), read("b.ts"), read("a.ts")]);
+  const explore = direct(session).beats.filter((beat) => beat.action === "read");
+  expect(explore).toHaveLength(1);
+  expect(explore[0]?.data).toEqual({ paths: ["a.ts", "b.ts"], total: 2 });
+});
+
+test("a session with nothing to show is refused", () => {
+  expect(() => direct(sessionOf([prompt("hi")]))).toThrow(/nothing to show/);
+});
+
+test("a commit slice holds only that commit's work", () => {
+  const session = sessionOf([
+    prompt("Build both features for me"),
+    edit("a.ts"),
+    run('git add -A && git commit -qm "feat: add a"', true),
+    edit("b.ts"),
+    run("npm test", true),
+    run("git commit -m 'feat(api): add b'", true),
+    edit("c.ts"),
+  ]);
+  const board = direct(sliceCommit(session, "feat(api): add b"), { ask: "Add b" });
+  const text = JSON.stringify(board);
+  expect(text).toContain("b.ts");
+  expect(text).not.toMatch(/[ac]\.ts/);
+  expect(board.title).toBe("Add b");
+  expect(() => sliceCommit(session, "feat: nope")).toThrow(/no commit/);
+});
+
+test("prompts are cut to their opening sentences", () => {
+  expect(shortenPrompt("Fix the login bug. Thanks!\n\n# Long spec\nlots of text")).toBe("Fix the login bug. Thanks!");
+  expect(shortenPrompt("```js\ncode\n```\nPlease make this v1.2 compatible")).toBe("Please make this v1.2 compatible");
+  expect(shortenPrompt("word ".repeat(80)).length).toBeLessThanOrEqual(130);
+});
+
+test("keywords prefer what the session worked on", () => {
+  expect(keywords("Please add rate limiting to the public API routes", "src/limiting.ts")).toContain("limiting");
+});
+
+test("long code lines are cropped around the change", () => {
+  const same = "const response = await client.request(options, ";
+  const lines = excerpt([[{ op: "-", text: `${same}false);` }, { op: "+", text: `${same}true);` }]]);
+  expect(lines[0]?.text).toContain("false");
+  expect(lines[1]?.text).toContain("true");
+  for (const line of lines) expect(line.text.length).toBeLessThanOrEqual(34);
+});
