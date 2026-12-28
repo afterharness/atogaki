@@ -1,0 +1,92 @@
+import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
+import { duration, type Size, type Storyboard } from "@ekonte/schema";
+import { FRAMES, themeCss, type FilmData } from "@ekonte/stage";
+import { build } from "esbuild";
+import { fontPath, packageDir, resolvePack, resolveTheme } from "./pack.js";
+
+export interface ComposeOptions {
+  size: Size;
+  /** Folder to write; its previous contents are replaced. */
+  dir: string;
+  /** Overrides the storyboard's pack. */
+  pack?: string;
+  theme?: string;
+  fps?: number;
+  cwd?: string;
+}
+
+/**
+ * The page may load its own files and nothing else. This is what keeps pack
+ * code from sending a storyboard anywhere.
+ */
+const POLICY = "default-src 'self' 'unsafe-inline' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
+
+/**
+ * Writes a self-contained HyperFrames project for a storyboard: one page, the
+ * bundled packs, GSAP, and fonts. Nothing in it points at the network.
+ */
+export async function compose(board: Storyboard, options: ComposeOptions): Promise<string> {
+  const { dir, size } = options;
+  const pack = await resolvePack(options.pack ?? board.pack, options.cwd);
+  const core = await resolvePack("core");
+  const theme = resolveTheme(options.theme ?? board.theme, pack);
+  const frame = FRAMES[size];
+  const assets = join(dir, "assets");
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(assets, { recursive: true });
+
+  const fonts = await Promise.all(
+    theme.files.map(async (font) => {
+      const source = fontPath(font.file, pack);
+      await cp(source, join(assets, basename(source)));
+      return `@font-face{font-family:"${font.family}";font-weight:${font.weight};src:url("assets/${basename(source)}")}`;
+    }),
+  );
+  await cp(join(packageDir("gsap"), "dist", "gsap.min.js"), join(assets, "gsap.min.js"));
+
+  const packs = pack.id === "core" ? [core] : [pack, core];
+  const imports = packs.map((item, index) => `import pack${index} from ${JSON.stringify(item.entry)};`);
+  await build({
+    stdin: {
+      contents: `import { play } from "@ekonte/stage";\n${imports.join("\n")}\nplay([${packs.map((_, index) => `pack${index}`)}]);`,
+      resolveDir: import.meta.dirname,
+    },
+    bundle: true,
+    format: "iife",
+    platform: "browser",
+    target: "chrome120",
+    outfile: join(assets, "film.js"),
+    logLevel: "silent",
+  });
+
+  const data: FilmData = {
+    board: { ...board, beats: board.beats.map(({ from: _from, ...beat }) => beat) as Storyboard["beats"] },
+    size,
+    theme,
+  };
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  await writeFile(
+    join(dir, "index.html"),
+    `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${POLICY}">
+<title>Ekonte reel</title>
+<style>${fonts.join("\n")}
+${themeCss(theme)}
+#root{width:${frame.width}px;height:${frame.height}px}</style>
+</head>
+<body style="width:${frame.width}px;height:${frame.height}px">
+<div id="root" data-composition-id="main" data-start="0" data-duration="${duration(board)}" data-width="${frame.width}" data-height="${frame.height}" data-fps="${options.fps ?? 30}"></div>
+<script src="assets/gsap.min.js"></script>
+<script>window.__timelines = window.__timelines || {};</script>
+<script type="application/json" id="film-data">${json}</script>
+<script src="assets/film.js"></script>
+</body>
+</html>
+`,
+  );
+  return dir;
+}

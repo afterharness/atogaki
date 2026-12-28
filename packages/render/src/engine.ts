@@ -1,0 +1,168 @@
+import { spawn } from "node:child_process";
+import { mkdir, readFile, rm } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import type { Storyboard } from "@ekonte/schema";
+import { packageDir } from "./pack.js";
+
+/**
+ * The only module that knows about HyperFrames. It is a young project that
+ * releases often, so its version is pinned exactly and everything Ekonte
+ * needs from it goes through the functions here.
+ */
+interface Run {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+function run(command: string, args: string[], cwd: string, onLine?: (line: string) => void): Promise<Run> {
+  return new Promise((done, fail) => {
+    const child = spawn(command, args, {
+      cwd,
+      env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: "1", DO_NOT_TRACK: "1", NO_COLOR: "1" },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk: Buffer) => {
+      stdout += chunk;
+      if (onLine) String(chunk).split("\n").forEach(onLine);
+    });
+    child.stderr.on("data", (chunk: Buffer) => (stderr += chunk));
+    child.on("error", fail);
+    child.on("close", (code) => done({ code: code ?? 1, stdout, stderr }));
+  });
+}
+
+async function hyperframes(args: string[], cwd: string, onLine?: (line: string) => void): Promise<Run> {
+  const dir = packageDir("hyperframes");
+  const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
+  return run(process.execPath, [join(dir, manifest.bin.hyperframes), ...args], cwd, onLine);
+}
+
+export interface RenderOptions {
+  output: string;
+  format?: "mp4" | "gif";
+  fps?: number;
+  quality?: "draft" | "looks" | "delivery";
+  /** Render in Docker, for byte-identical files across machines. */
+  docker?: boolean;
+  workers?: number;
+  /** Receives overall progress from 0 to 100. */
+  onProgress?: (percent: number) => void;
+}
+
+/** Width of GIFs. Full-size GIFs are too heavy for a pull request. */
+const GIF_WIDTH = 480;
+
+/**
+ * Renders a composition folder to a video file.
+ *
+ * GIFs are rendered as video first and then converted with a palette built
+ * from the film itself, which keeps flat colors clean at a small size.
+ *
+ * @throws with the renderer's last output when rendering fails.
+ */
+export async function render(dir: string, options: RenderOptions): Promise<string> {
+  const output = resolve(options.output);
+  const gif = options.format === "gif";
+  const target = gif ? join(dir, "film.mp4") : output;
+  await mkdir(dirname(output), { recursive: true });
+  const args = ["render", "-o", target, "--fps", String(options.fps ?? (gif ? 15 : 30)), "--quality", options.quality ?? "looks"];
+  if (options.docker) args.push("--docker");
+  if (options.workers) args.push("--workers", String(options.workers));
+  const result = await hyperframes(args, dir, (line) => {
+    const progress = /^@hf-progress (\{.*\})/.exec(line.trim());
+    if (progress) options.onProgress?.(JSON.parse(progress[1] as string).pct);
+  });
+  if (result.code !== 0) throw new Error(`render failed:\n${tail(result)}`);
+  if (gif) {
+    const filter = `scale=${GIF_WIDTH}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle`;
+    const ffmpeg = process.env.HYPERFRAMES_FFMPEG_PATH ?? "ffmpeg";
+    const converted = await run(ffmpeg, ["-v", "error", "-y", "-i", target, "-vf", filter, "-loop", "0", output], dir);
+    if (converted.code !== 0) throw new Error(`gif conversion failed:\n${tail(converted)}`);
+    await rm(target);
+  }
+  return output;
+}
+
+/**
+ * Two moments in every beat when the camera is still and the scene has
+ * settled. Auditing in between would only report things in motion.
+ */
+export function restingPoints(board: Storyboard): number[] {
+  let start = 0;
+  return board.beats.flatMap((beat) => {
+    const from = start;
+    start += beat.seconds;
+    return [0.82, 0.9].map((share) => Number((from + Math.min(beat.seconds * share, beat.seconds - 0.3)).toFixed(3)));
+  });
+}
+
+/** One problem found while auditing a rendered page. */
+export interface Finding {
+  kind: "runtime" | "layout" | "contrast" | "lint" | "craft";
+  code: string;
+  severity: "error" | "warning";
+  message: string;
+  time?: number;
+  selector?: string;
+  text?: string;
+}
+
+/**
+ * Audits a composition in a real browser: script errors, failed requests,
+ * text outside its box or the safe area, and unreadable contrast.
+ *
+ * @param options.at moments to look at, in seconds. See `restingPoints`.
+ * @throws when the audit itself could not run.
+ */
+export async function audit(dir: string, options: { at?: number[] } = {}): Promise<Finding[]> {
+  const result = await hyperframes(["check", "--json", "--no-cache", ...(options.at ? ["--at", options.at.join(",")] : [])], dir);
+  let report: Record<string, any>;
+  try {
+    report = JSON.parse(result.stdout.slice(result.stdout.indexOf("{")));
+  } catch {
+    throw new Error(`audit failed:\n${tail(result)}`);
+  }
+  if (report.browserSkipped) throw new Error(`audit could not open the page:\n${tail(result)}`);
+  return (["runtime", "layout", "contrast", "lint", "craft"] as const).flatMap((kind) =>
+    (report[kind]?.findings ?? [])
+      .filter((finding: Finding) => finding.severity !== ("info" as string) && !EXPECTED.has(finding.code))
+      .map((finding: Finding & { text?: string }) => ({
+        kind,
+        code: finding.code,
+        severity: finding.severity,
+        message: finding.message,
+        ...(finding.time === undefined ? {} : { time: finding.time }),
+        ...(finding.selector ? { selector: finding.selector } : {}),
+        ...(finding.text ? { text: finding.text } : {}),
+      })),
+  );
+}
+
+/**
+ * Starts the renderer's own live preview for a composition and keeps it in
+ * the foreground until it exits.
+ */
+export function preview(dir: string, options: { port?: number } = {}): Promise<number> {
+  return new Promise((done, fail) => {
+    const bin = join(packageDir("hyperframes"), "bin", "hyperframes.mjs");
+    const args = [bin, "play", ...(options.port ? ["--port", String(options.port)] : [])];
+    const child = spawn(process.execPath, args, {
+      cwd: dir,
+      env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: "1" },
+      stdio: "inherit",
+    });
+    child.on("error", fail);
+    child.on("close", (code) => done(code ?? 0));
+  });
+}
+
+/**
+ * Findings that do not apply here. Reels are silent for now, and the next
+ * panel is meant to run off the bottom edge.
+ */
+const EXPECTED = new Set(["film_silent", "panel_out_of_canvas", "escaped_container"]);
+
+const tail = (result: Run) => (result.stderr + result.stdout).trim().split("\n").filter((line) => !line.startsWith("@hf-progress")).slice(-15).join("\n");

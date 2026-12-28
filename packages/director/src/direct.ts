@@ -20,7 +20,7 @@ export const TEMPO = 0.5;
 /** Ideal and longest screen time per action, in seconds. */
 const PACE: Record<Beat["action"], [ideal: number, max: number]> = {
   open: [2.5, 3.5],
-  prompt: [3.5, 5],
+  prompt: [3.5, 6],
   read: [3, 5],
   search: [2.5, 4],
   edit: [4, 7],
@@ -87,7 +87,7 @@ export function pace(beats: Beat[], target: number): void {
   const limits = beats.map((beat) => {
     const [ideal, max] = PACE[beat.action];
     const boost = beat.spotlight ? 1.4 : 1;
-    const text = beat.action === "prompt" ? beat.data.text.split(/\s+/).length * 0.16 + 1.2 : 0;
+    const text = beat.action === "prompt" ? beat.data.text.split(/\s+/).length * 0.2 + 1.2 : 0;
     const min = Math.ceil(Math.max(1.5, readingTime(beat.caption.text), text) / TEMPO) * TEMPO;
     return { min, ideal: ideal * boost, max: Math.max(min, snap(max * boost)) };
   });
