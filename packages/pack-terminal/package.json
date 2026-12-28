@@ -27,7 +27,7 @@
       "prompt": ["ask"],
       "read": ["skim", "finder"],
       "search": ["grep", "radar"],
-      "edit": ["insert", "keys", "zen"],
+      "edit": ["insert", "zen"],
       "run": ["ticks", "progress", "alarm"],
       "web": ["notify"],
       "commit": ["log", "push"],

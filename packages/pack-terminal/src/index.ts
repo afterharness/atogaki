@@ -12,7 +12,7 @@ export default definePack({
     floats.ask,
     floats.skim, floats.finder,
     floats.grep, passes.radar,
-    floats.insert, passes.keys, floats.zen,
+    floats.insert, floats.zen,
     floats.ticks, passes.progress, floats.alarm,
     floats.notify, floats.log, passes.push, floats.split, floats.stat,
   ],

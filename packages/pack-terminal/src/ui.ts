@@ -1,4 +1,4 @@
-import { fade, mix, rounded, type Box, type Brush, type Frame, type Scene, type Theme } from "@ekonte/stage";
+import { clamp, easeBack, fade, middle, mix, part, rounded, type Box, type Brush, type Frame, type Scene, type Theme } from "@ekonte/stage";
 
 /** Where each part of the screen is, in pixels. */
 export interface Panes {
@@ -109,3 +109,20 @@ export const count = (value: number) => Math.round(value).toLocaleString("en-US"
 
 /** `+38 −2` */
 export const change = (added: number, removed: number) => `+${count(added)}${Math.round(removed) ? ` −${count(removed)}` : ""}`;
+
+/** Whether the film plays in this pack's own world, which shows files and commands by itself. */
+export const atHome = (scene: Scene) => scene.world === "terminal";
+
+/** Draws something that pops open from its middle and closes the same way. */
+export function pop(g: Brush, box: Box, p: number, out: number, draw: () => void): void {
+  const k = easeBack(part(p, 0, 0.14));
+  if (k <= 0 || out >= 1) return;
+  const at = middle(box);
+  g.save();
+  g.globalAlpha *= clamp(k) * (1 - out);
+  g.translate(at.x, at.y);
+  g.scale(0.9 + 0.1 * k, 0.9 + 0.1 * k);
+  g.translate(-at.x, -at.y);
+  draw();
+  g.restore();
+}

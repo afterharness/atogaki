@@ -2,24 +2,8 @@ import { clamp, codeBeside, defineAnimation, easeBack, easeInOut, easeOut, fade,
 import { editing, reading } from "./buffer.js";
 import { written } from "./screen.js";
 import { ROW } from "./tree.js";
-import { change, count, crop, dim, fill, float, panes, shades, sign } from "./ui.js";
-
-/** Whether the film plays in this pack's own world, which shows files and commands by itself. */
-export const atHome = (scene: Scene) => scene.world === "terminal";
-
-/** Draws something that pops open from its middle and closes the same way. */
-export function pop(g: Brush, box: Box, p: number, out: number, draw: () => void): void {
-  const k = easeBack(part(p, 0, 0.14));
-  if (k <= 0 || out >= 1) return;
-  const at = middle(box);
-  g.save();
-  g.globalAlpha *= clamp(k) * (1 - out);
-  g.translate(at.x, at.y);
-  g.scale(0.9 + 0.1 * k, 0.9 + 0.1 * k);
-  g.translate(-at.x, -at.y);
-  draw();
-  g.restore();
-}
+import { atHome, change, count, crop, dim, fill, float, panes, pop, shades, sign } from "./ui.js";
+import { keyboard, keyboardSize } from "./keyboard.js";
 
 /** A box in the middle of the frame, or in the middle of the editor at home. */
 export function centered(scene: Scene, w: number, h: number): Box {
@@ -149,7 +133,7 @@ export const grep = defineAnimation<"search">({
   },
 });
 
-/** An editor window over another world. At home the editor is there already, and only lights up. */
+/** Code typed on a keyboard. Over another world it gets a panel; at home the editor is there already. */
 export const insert = defineAnimation<"edit">({
   id: "terminal/insert",
   handles: "edit",
@@ -161,11 +145,13 @@ export const insert = defineAnimation<"edit">({
       g.lineWidth = 4;
       g.strokeStyle = fade(theme.colors.good, 0.75 * Math.min(part(p, 0, 0.08), 1 - part(p, 0.84, 1)));
       g.strokeRect(box.x + 2, box.y + 2, box.w - 4, box.h - 4);
+      keyboard(g, shot);
       return;
     }
     const file = visits[0]?.file;
     if (file) tag(g, scene, `${shortName(file.path)}  ${change(data.added, data.removed)}`, { x: middle(file.view).x, y: file.view.y + file.view.h + 10 }, { size: 24, anchor: "top", alpha: part(p, 0.02, 0.1) * (1 - out) });
     codeBeside(g, shot);
+    keyboard(g, shot);
   },
 });
 
@@ -176,16 +162,20 @@ export const zen = defineAnimation<"edit">({
   whole: true,
   spotlight: true,
   needs: ["lines"],
-  draw(g, { data, p, out, scene, theme, frame }) {
+  draw(g, shot) {
+    const { data, p, out, scene, theme, frame } = shot;
     const w = Math.min(frame.width - 80, 1560);
-    const h = clamp((data.lines.length + 2) * 72 + 80, 300, frame.height * 0.7);
-    const box = { x: (frame.width - w) / 2, y: (frame.height - h) / 2, w, h };
+    const keys = keyboardSize(frame.width > frame.height);
+    const h = clamp((data.lines.length + 2) * 72 + 80, 300, frame.height - keys.h - 110);
+    const top = (frame.height - h - keys.h - 30) / 2;
+    const box = { x: (frame.width - w) / 2, y: top, w, h };
     dim(g, scene, 0.8 * part(p, 0, 0.12) * (1 - out));
     pop(g, box, p, out, () => {
       float(g, scene, box, theme.colors.agent);
       write(g, scene, `${tail(data.path, 48)}  ${change(data.added, data.removed)}`, box.x + 28, box.y + 38, { size: 26, color: theme.colors.mutedOnPanel });
       editing(g, scene, { x: box.x + 5, y: box.y + 72, w: box.w - 10, h: box.h - 90 }, data, written(p), 46);
     });
+    keyboard(g, shot, { x: (frame.width - keys.w) / 2, y: top + h + 30 });
   },
 });
 

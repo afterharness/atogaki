@@ -1,8 +1,7 @@
-import { arc, clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, glow, middle, part, pulse, rounded, streamed, streamLines, write, type Box, type Brush, type Scene } from "@ekonte/stage";
-import { atHome, centered, command, pop } from "./floats.js";
-import { written } from "./screen.js";
+import { arc, clamp, defineAnimation, easeInOut, easeOut, fade, glow, middle, part, pulse, rounded, write, type Box, type Brush, type Scene } from "@ekonte/stage";
+import { centered, command } from "./floats.js";
 import { ROW } from "./tree.js";
-import { count, crop, fill, float, panes, shades, sign } from "./ui.js";
+import { atHome, count, crop, fill, float, panes, pop, shades, sign } from "./ui.js";
 
 /** Whether a file's row can be seen. In other worlds, every file can. */
 function inSight(scene: Scene, { y, h }: Box): boolean {
@@ -68,75 +67,6 @@ export const radar = defineAnimation<"search">({
       if (hits) write(g, scene, hits, box.x + box.w - 28, box.y + 46, { size, color: colors.agent, weight: 800, align: "right" });
       fill(g, { x: box.x + 14, y: box.y + box.h - 10, w: (box.w - 28) * sweep, h: 3 }, colors.look);
     });
-  },
-});
-
-/** Rows of a keyboard, each with how far it is shifted, in keys. */
-const KEYBOARD: [string, number][] = [["`1234567890-=", 0], ["qwertyuiop[]\\", 0.5], ["asdfghjkl;'", 0.8], ["zxcvbnm,./", 1.3]];
-
-/** The key that types a sign with shift held. */
-const SHIFTED = new Map([..."~!@#$%^&*()_+{}|:\"<>?"].map((char, index) => [char, "`1234567890-=[]\\;',./"[index] as string]));
-
-/** A keyboard whose keys light up as the code is typed. */
-export const keys = defineAnimation<"edit">({
-  id: "terminal/keys",
-  handles: "edit",
-  whole: true,
-  needs: ["lines"],
-  min: 1.2,
-  draw(g, shot) {
-    const { data, p, out, scene, theme, frame, seconds, step } = shot;
-    const { colors } = theme;
-    const tone = shades(theme);
-    const home = atHome(scene);
-    const added = data.lines.filter((line) => line.op === "+");
-    const typed = (at: number) => {
-      const progress = streamLines(data.lines, written(at));
-      return data.lines.map((line, index) => (line.op === "+" ? streamed(line.text, progress[index] as number) : "")).join("");
-    };
-    // A key stays lit for a moment, which is what makes fast typing visible.
-    const lit = new Map<string, number>();
-    const all = typed(p);
-    const steps = 6;
-    let until = all.length;
-    for (let back = 1; back <= steps; back++) {
-      const from = typed(p - (back * 0.03) / seconds).length;
-      for (const char of all.slice(from, until).slice(-3)) {
-        const lower = char.toLowerCase();
-        const key = SHIFTED.get(lower) ?? lower;
-        lit.set(key, Math.max(lit.get(key) ?? 0, 1 - (back - 1) / steps));
-      }
-      until = from;
-    }
-    const cap = frame.width > frame.height ? 38 : 30;
-    const [w, h] = [cap * 13.5 + 32, cap * 5 + 32];
-    const pane = home ? panes(frame).editor : { x: 0, y: 0, w: frame.width, h: frame.height };
-    const inset = home && frame.width > frame.height ? 142 : 24;
-    const box = { x: pane.x + pane.w - w - inset, y: pane.y + pane.h - h - 24, w, h };
-    // While others work, their windows need the room.
-    const { start, end } = scene.steps.find((item) => item.step.id === step.id) ?? { start: 0, end: 0 };
-    const alone = !scene.steps.some((item) => item.step.agent !== step.agent && item.start < end && item.end > start);
-    if (added.length > 0 && (alone || !home)) pop(g, box, p * 1.4, Math.max(out, part(p, 0.88, 0.98)), () => {
-      float(g, scene, box, tone.line);
-      const key = (area: Box, heat: number) => {
-        rounded(g, { ...area, y: area.y + 3 * heat }, 6);
-        g.fillStyle = tone.bar;
-        g.fill();
-        if (heat <= 0) return;
-        g.fillStyle = fade(colors.agent, heat);
-        g.fill();
-        glow(g, middle(area), cap * 1.5, colors.agent, 0.35 * heat);
-      };
-      for (const [row, [chars, shift]] of KEYBOARD.entries()) {
-        for (const [index, char] of [...chars].entries()) key({ x: box.x + 16 + (index + shift) * cap, y: box.y + 16 + row * cap, w: cap - 6, h: cap - 6 }, lit.get(char) ?? 0);
-      }
-      key({ x: box.x + 16 + cap * 3.3, y: box.y + 16 + 4 * cap, w: cap * 5.6, h: cap - 6 }, lit.get(" ") ?? 0);
-    });
-    if (home) {
-      g.lineWidth = 4;
-      g.strokeStyle = fade(colors.good, 0.75 * Math.min(part(p, 0, 0.08), 1 - part(p, 0.84, 1)));
-      g.strokeRect(pane.x + 2, pane.y + 2, pane.w - 4, pane.h - 4);
-    } else codeBeside(g, shot);
   },
 });
 
