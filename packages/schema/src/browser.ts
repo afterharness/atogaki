@@ -3,6 +3,7 @@ import type { Storyboard } from "./storyboard.js";
 
 export type * from "./event.js";
 export type * from "./storyboard.js";
+export type * from "./theme.js";
 
 /** Harnesses by the names people know them by. */
 export const HARNESSES: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", opencode: "OpenCode", pi: "Pi" };

@@ -1,49 +1,6 @@
-/** Colors of the surroundings at one moment. */
-export interface Scenery {
-  /** Top of the background. */
-  sky: string;
-  /** Bottom of the background. */
-  horizon: string;
-  /** What the files stand on. */
-  ground: string;
-  /** Lines and marks on the ground, and quiet text. */
-  line: string;
-}
+import type { Theme } from "@ekonte/schema/browser";
 
-/**
- * A look: colors and type, as plain data. Themes never contain code, so any
- * theme can be combined with any pack. All colors are `#rrggbb`.
- *
- * The scenery moves from `start` to `finish` over the whole film, so the
- * scene itself shows how far along the work is.
- */
-export interface Theme {
-  id: string;
-  start: Scenery;
-  finish: Scenery;
-  colors: {
-    /** Backing of tags, code, and commands. */
-    panel: string;
-    onPanel: string;
-    mutedOnPanel: string;
-    /** The agent, and light coming from it. */
-    agent: string;
-    /** Reading and searching. */
-    look: string;
-    good: string;
-    bad: string;
-    /** Files, one color per folder. */
-    files: string[];
-  };
-  fonts: {
-    /** The opening prompt. */
-    display: string;
-    /** Everything else: names, code, and commands. */
-    code: string;
-  };
-  /** Font files, as npm paths resolved from the package that ships the theme. */
-  files: { family: string; weight: number; file: string }[];
-}
+export type { Scenery, Theme } from "@ekonte/schema/browser";
 
 const TYPE = {
   fonts: { display: "JetBrains Mono", code: "JetBrains Mono" },

@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "start": {
+      "type": "object",
+      "properties": {
+        "sky": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Top of the background"
+        },
+        "horizon": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Bottom of the background"
+        },
+        "ground": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "What the files stand on"
+        },
+        "line": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Lines and marks on the ground, and quiet text"
+        }
+      },
+      "required": [
+        "sky",
+        "horizon",
+        "ground",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "finish": {
+      "type": "object",
+      "properties": {
+        "sky": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Top of the background"
+        },
+        "horizon": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Bottom of the background"
+        },
+        "ground": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "What the files stand on"
+        },
+        "line": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Lines and marks on the ground, and quiet text"
+        }
+      },
+      "required": [
+        "sky",
+        "horizon",
+        "ground",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "colors": {
+      "type": "object",
+      "properties": {
+        "panel": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Backing of tags, code, and commands"
+        },
+        "onPanel": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$"
+        },
+        "mutedOnPanel": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$"
+        },
+        "agent": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "The agent, and light coming from it"
+        },
+        "look": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Reading and searching"
+        },
+        "good": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$"
+        },
+        "bad": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$"
+        },
+        "files": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$"
+          },
+          "description": "Files, one color per folder"
+        }
+      },
+      "required": [
+        "panel",
+        "onPanel",
+        "mutedOnPanel",
+        "agent",
+        "look",
+        "good",
+        "bad",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "fonts": {
+      "type": "object",
+      "properties": {
+        "display": {
+          "type": "string",
+          "description": "The opening prompt"
+        },
+        "code": {
+          "type": "string",
+          "description": "Everything else: names, code, and commands. Has to be monospaced"
+        }
+      },
+      "required": [
+        "display",
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "file": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "family",
+          "weight",
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Font files, as npm paths or paths from the folder the theme is in. Text is drawn in the weights 500 and 800"
+    }
+  },
+  "required": [
+    "id",
+    "start",
+    "finish",
+    "colors",
+    "fonts",
+    "files"
+  ],
+  "additionalProperties": false
+}

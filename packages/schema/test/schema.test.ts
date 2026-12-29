@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { formatSession, jsonSchemas, parseSession, SessionEvent, type Session } from "@ekonte/schema";
+import { formatSession, jsonSchemas, parsePackManifest, parseSession, parseTheme, SessionEvent, type Session } from "@ekonte/schema";
 
 const session: Session = {
   header: {
@@ -32,4 +32,25 @@ test("published JSON Schemas match the types", () => {
     if (process.env.UPDATE_SCHEMAS) writeFileSync(file, text);
     expect(readFileSync(file, "utf8")).toBe(text);
   }
+});
+
+test("a theme with a missing color, a color that is none, or no font file is refused", () => {
+  const theme = JSON.parse(readFileSync(new URL("../../pack-terminal/theme.json", import.meta.url), "utf8"));
+  const without = (change: (copy: any) => void) => {
+    const copy = structuredClone(theme);
+    change(copy);
+    return () => parseTheme(JSON.stringify(copy));
+  };
+  expect(without(() => {})()).toEqual(theme);
+  expect(without((copy) => delete copy.colors.look)).toThrow(/colors\.look/);
+  expect(without((copy) => (copy.colors.good = "green"))).toThrow(/colors\.good/);
+  expect(without((copy) => (copy.fonts.display = "Silkscreen"))).toThrow(/no file for the font "Silkscreen"/);
+});
+
+test("a pack's manifest has to bring something, and has no unknown parts", () => {
+  expect(parsePackManifest({ theme: "theme.json" })).toEqual({ theme: "theme.json", animations: {} });
+  expect(() => parsePackManifest({})).toThrow(/needs an entry, a theme, or sounds/);
+  expect(() => parsePackManifest({ entry: "index.js", sound: "sounds.json" })).toThrow(/sound/);
+  expect(() => parsePackManifest({ entry: "index.js", animations: { reads: ["scan"] } })).toThrow(/reads/);
+  expect(() => parsePackManifest({ theme: "theme.json", animations: { read: ["scan"] } })).toThrow(/no entry/);
 });
