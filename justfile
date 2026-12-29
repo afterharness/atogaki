@@ -38,3 +38,10 @@ test-packs: build
 # Make the files of a release in dist/release, without publishing them
 release:
     scripts/release.sh
+
+# Show what install.sh looks like, in a temporary home folder that is removed afterwards
+preview-install:
+    #!/bin/sh
+    home=$(mktemp -d)
+    trap 'rm -rf "$home"' EXIT
+    HOME=$home sh install.sh
