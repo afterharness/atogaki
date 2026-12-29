@@ -1,0 +1,23 @@
+{
+  "name": "@atogaki/packs",
+  "version": "0.2.1",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "included",
+    "included.json"
+  ],
+  "dependencies": {
+    "@atogaki/library": "*",
+    "@atogaki/schema": "*",
+    "zod": "^4.6.7"
+  }
+}

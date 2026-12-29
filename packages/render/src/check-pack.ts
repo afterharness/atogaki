@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
+import { included } from "@atogaki/packs";
 import { schedule, Size, type Storyboard } from "@atogaki/schema";
 import { contrast, type Theme } from "@atogaki/stage";
 import { compose, type ComposeOptions } from "./compose.js";
@@ -33,8 +34,8 @@ const POSES = [0.1, 0.25, 0.4, 0.55, 0.7, 0.9];
 /** Least contrast between a panel and the text on it, as WCAG asks for. */
 const READABLE = 4.5;
 
-/** The built-in worlds that a theme is tried on, as it can be chosen for any of them. */
-const WORLDS = ["core", "arcade", "blueprint", "terminal"];
+/** The worlds that a theme is tried on: those that everyone has, as it can be chosen for any of them. */
+const worlds = async (): Promise<string[]> => ["core", ...(await included()).map(({ name }) => name)];
 
 const error = (code: string, message: string): Finding => ({ kind: "runtime", code, severity: "error", message });
 
@@ -123,7 +124,7 @@ export async function checkPack(name: string, options: CheckOptions = {}): Promi
     if (pack.theme) {
       const { theme } = pack;
       add("theme", async () => checkTheme(theme));
-      for (const world of WORLDS.filter((world) => world !== pack.id && (world !== "core" || pack.entry))) {
+      for (const world of (await worlds()).filter((world) => world !== pack.id && (world !== "core" || pack.entry))) {
         add(`theme on ${world}`, (dir) => film({ ...full, pack: world, theme: name }, dir, sizes[0] as Size, { mute: true }));
       }
     }

@@ -12,14 +12,14 @@
 
 A pack is a folder with a `package.json`. It can bring a theme, animations, a world, and sounds, in any combination. Whatever it leaves out comes from the core pack, so make only what the user asked for.
 
-Before you write anything, read the sections of [pack-api.md](pack-api.md) that the table names. It covers the whole API. The built-in packs are complete examples: `atogaki pack guide` prints the folder that they are in.
+Before you write anything, read the sections of [pack-api.md](pack-api.md) that the table names. It covers the whole API. The packs that the user has are complete examples: `atogaki pack guide` prints where their code is.
 
 ## Choose the smallest thing that does it
 
 | The user wants | Make | Read in pack-api.md |
 | --- | --- | --- |
 | Other colors or fonts | Only a `theme.json`. No code | Themes |
-| Another way to show reads, edits, commands, and so on | Animations | Drawing, How an animation is chosen |
+| Another way to show reads, edits, commands, and so on | Animations | Animations |
 | Another place for the film to happen in | A world, with animations that suit it | Worlds |
 | Other sounds | A `sounds.json`. No code | Sounds |
 
@@ -39,6 +39,8 @@ Before you write anything, read the sections of [pack-api.md](pack-api.md) that 
 6. **Hand over.** Tell the user what you made and where the pictures are, and give them the command to try it on a session of theirs: `atogaki plan latest --pack <folder>`, `--with <folder>` to add its animations to another pack, or `--theme <folder>` for only its colors. To render a video for them, follow the steps in the skill's main page: the text on screen needs their approval first.
 
 Put pictures in a temporary folder, not in the pack.
+
+If they want to share the pack, read "Publish a pack" in [pack-api.md](pack-api.md). `atogaki pack build <folder>` tells what is still missing. Opening a pull request with it is their decision.
 
 ## Look at the pictures
 
@@ -62,6 +64,7 @@ For a theme, look at the film sheets: dark and light scenery both appear, files 
 - Use positions from `file.view` and `agent`, and sizes from `frame`. Both frame shapes and all worlds have to work.
 - An animation for `edit` has to show the code: use `diff`, or end with `codeBeside(g, shot)`.
 - Do not load anything from the network. Fonts and recordings are files in the pack or npm packages, with a license that allows use in videos.
+- Import only `@atogaki/stage` and files in the pack's own folder. Files anywhere else are refused.
 
 ## When the test reports something
 
@@ -75,6 +78,7 @@ For a theme, look at the film sheets: dark and light scenery both appear, files 
 | `the id of the pack is …` | Use the same name in `package.json` and `definePack` |
 | `pale_theme`, `hard to read` | Move that color further from `panel` in lightness |
 | `text is … px` | Use at least 20 px, or 24 for what matters |
+| `can only use files in its own folder` | Copy the file into the pack |
 | `hidden text is drawn with fillText` | Use `write` or a helper |
 
 Fix the pack, and not the test. If you think that Atogaki itself is wrong, tell the user.

@@ -2,5 +2,5 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "rootDir": "src", "outDir": "dist", "types": ["node"] },
   "include": ["src"],
-  "references": [{ "path": "../schema" }, { "path": "../director" }, { "path": "../stage" }]
+  "references": [{ "path": "../schema" }, { "path": "../packs" }, { "path": "../director" }, { "path": "../stage" }]
 }

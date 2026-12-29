@@ -13,7 +13,20 @@ A pack brings a world, a set of animations for each kind of action, and sounds.
 | `blueprint` | A floor plan |
 | `terminal` | An editor with a file tree, tabs, and a shell |
 
-`--pack`, `--with`, and `--theme` also take packs by others: a folder, or the name of an npm package that is installed in the current folder.
+`--pack`, `--with`, and `--theme` take any pack that `atogaki pack list` shows, or the path of a folder.
+
+### Get more packs
+
+Packs by others are published in a gallery at <https://atogaki.dev/gallery/>. When the user wants a look that none of the four has, search there before you make a new one:
+
+```sh
+atogaki pack search [word...]      # what is published
+atogaki pack install <name>
+atogaki pack update                # newer versions of all that are there
+atogaki pack remove <name>
+```
+
+A pack is code from someone else. Tell the user its name and author, and ask before you install it. Give them the link to the gallery if they want to see it move first.
 
 ## Options
 

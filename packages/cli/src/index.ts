@@ -4,10 +4,12 @@ import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { toAbstract } from "@atogaki/director";
+import { listPacks } from "@atogaki/packs";
 import { checkPack, compose, listAnimations, locate, preview, render } from "@atogaki/render";
 import { Cut, duration, onScreenText, schedule, Size, type Storyboard } from "@atogaki/schema";
 import { addToLibrary, detail, recordReel } from "./library.js";
 import { examples, guide, newPack } from "./new-pack.js";
+import { installPacks, printPacks, removePacks, searchPacks, updatePacks, writePack } from "./packs.js";
 import { policyFor, savedStyle } from "./policy.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
 import { approve, isApproved, openProject, textHash, type Project } from "./store.js";
@@ -21,13 +23,23 @@ const HELP = `atogaki: turn a coding agent session into a short video
   atogaki render [storyboard]   write the video
   atogaki library add <path...> add videos made earlier; a path is a file or a folder
   atogaki validate [storyboard] check a storyboard edited by hand or by a model
-  atogaki animations [pack...]  list the animations of these packs, or of all built-in ones
-  atogaki pack new <folder>     start a pack of your own: an animation and a theme
-  atogaki pack test [pack]      test a pack; pack is a name or a folder
-  atogaki pack guide            print where the guide and the built-in packs are
+  atogaki animations [pack...]  list the animations of these packs, or of all you have
   atogaki --version             print the version
 
-Packs, for pack test
+Packs
+  atogaki pack search [word...] list published packs
+  atogaki pack install <name>   install a published pack, or a .tgz file
+  atogaki pack list             list the packs you have, and their folders
+  atogaki pack update [name]    get newer versions of these packs, or of all you have
+  atogaki pack remove <name>    delete an installed pack
+
+Making packs
+  atogaki pack new <folder>     start a pack of your own: an animation and a theme
+  atogaki pack test [pack]      test a pack; pack is a name or a folder
+  atogaki pack build [pack]     put a pack in a .tgz file, in the folder of --out
+  atogaki pack guide            print where the guide and the code of your packs are
+
+For pack test
   --animations <id,...>         test only these animations, which is faster
   --size 16:9|1:1               test only this frame shape
   --stills <folder>             save pictures of every animation and of a whole film
@@ -41,8 +53,8 @@ Planning
 
 Style, for plan, preview, and render
   --pack <name>                 the world it plays in, and its animations:
-                                core, arcade, blueprint, terminal, an npm package,
-                                or a folder
+                                core, arcade, blueprint, terminal, any other that
+                                you have, or a folder
   --with <pack,...>             let the animations of more packs join in
   --animations <id,...>         choose animations: core/scan, core/*, or !core/scan
   --theme <name>                dawn, night, the theme of any pack, or a JSON file
@@ -332,9 +344,28 @@ async function version(): Promise<string> {
   return manifest.version;
 }
 
-/** Starts a pack, tests one, or tells where to read about them. */
-async function pack(command: string | undefined, target: string | undefined, values: Values): Promise<number> {
+/** Everything to do with packs: getting them, and making them. */
+async function pack(command: string | undefined, targets: string[], values: Values): Promise<number> {
+  const [target] = targets;
   switch (command) {
+    case "search":
+      await searchPacks(targets, say);
+      return 0;
+    case "install":
+      await installPacks(targets, say);
+      return 0;
+    case "list":
+      await printPacks(say);
+      return 0;
+    case "update":
+      await updatePacks(targets, say);
+      return 0;
+    case "remove":
+      await removePacks(targets, say);
+      return 0;
+    case "build":
+      await writePack(target ?? ".", values.out ?? ".", say);
+      return 0;
     case "new": {
       if (!target) throw new Error("name the folder for the new pack");
       const { dir, name, files } = await newPack(target);
@@ -347,10 +378,11 @@ async function pack(command: string | undefined, target: string | undefined, val
       return testPack(target ?? ".", values);
     case "guide":
       say(guide());
-      say(`The built-in packs are in ${join(examples(), "pack-*")}`);
+      say(`The code of the core pack is in ${examples()}`);
+      for (const { name, dir } of await listPacks()) say(`The code of ${name} is in ${dir}`);
       return 0;
     default:
-      throw new Error("the pack commands are `atogaki pack new`, `atogaki pack test`, and `atogaki pack guide`");
+      throw new Error("the pack commands are search, install, list, update, remove, new, test, build, and guide; see atogaki --help");
   }
 }
 
@@ -389,7 +421,7 @@ async function run(args: string[]): Promise<number> {
       }
       return 0;
     case "pack":
-      return pack(target, positionals[2], values);
+      return pack(target, positionals.slice(2), values);
     default:
       throw new Error(`unknown command "${command}"; see atogaki --help`);
   }

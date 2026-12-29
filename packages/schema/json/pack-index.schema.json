@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "packs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          },
+          "api": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "author": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "theme": {
+            "type": "boolean",
+            "description": "It has colors and fonts of its own"
+          },
+          "sounds": {
+            "type": "boolean",
+            "description": "It has sounds of its own"
+          },
+          "animations": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Names of its animations by action"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Checksum of the archive"
+          },
+          "bytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Size of the archive"
+          },
+          "archive": {
+            "type": "string",
+            "format": "uri",
+            "description": "Address of the archive"
+          },
+          "source": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where to read its code"
+          },
+          "poster": {
+            "description": "A picture of it",
+            "type": "string",
+            "format": "uri"
+          },
+          "preview": {
+            "description": "A short video of it",
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "api",
+          "description",
+          "author",
+          "license",
+          "theme",
+          "sounds",
+          "animations",
+          "sha256",
+          "bytes",
+          "archive",
+          "source"
+        ]
+      }
+    }
+  },
+  "required": [
+    "v",
+    "packs"
+  ]
+}

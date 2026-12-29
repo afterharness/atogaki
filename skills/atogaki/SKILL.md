@@ -1,6 +1,6 @@
 ---
 name: atogaki
-description: Turns a coding agent session into a short video or GIF with the `atogaki` command line tool, and makes packs that change how those videos look and sound. Use when the user asks for a reel, video, GIF, demo, or recap of a coding session, a commit, or a pull request; wants to plan, restyle, review, or render an Atogaki storyboard; or wants their own theme, colors, animation, scene, or sound effects for Atogaki, or help with what `atogaki pack test` reports.
+description: Turns a coding agent session into a short video or GIF with the `atogaki` command line tool, and makes packs that change how those videos look and sound. Use when the user asks for a reel, video, GIF, demo, or recap of a coding session, a commit, or a pull request; wants to plan, restyle, review, or render an Atogaki storyboard; wants to find or install packs; or wants their own theme, colors, animation, scene, or sound effects for Atogaki, or help with what `atogaki pack test` reports.
 license: MIT
 compatibility: Needs macOS or Linux, a shell, the atogaki command line tool, and ffmpeg.
 ---
@@ -16,7 +16,7 @@ If the command is missing, or something it needs is, read [references/install.md
 | The user wants | Read |
 | --- | --- |
 | A video or a GIF | This page |
-| Another look, shape, or length, or to keep a look for later | [references/looks.md](references/looks.md) |
+| Another look, shape, or length, a pack by someone else, or to keep a look for later | [references/looks.md](references/looks.md) |
 | A theme, animation, scene, or sounds of their own | [references/making-packs.md](references/making-packs.md) first, then the parts of [references/pack-api.md](references/pack-api.md) that it names |
 | To install or update Atogaki, or to get past an error | [references/install.md](references/install.md) |
 

@@ -1,6 +1,7 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { packageDir } from "@atogaki/render";
+import { PACK_API } from "@atogaki/schema";
 import { THEMES } from "@atogaki/stage";
 
 /**
@@ -9,8 +10,8 @@ import { THEMES } from "@atogaki/stage";
  */
 export const guide = (): string => resolve(import.meta.dirname, "../../../skills/atogaki/references/pack-api.md");
 
-/** The folder with the built-in packs, whose source is there to learn from. */
-export const examples = (): string => resolve(import.meta.dirname, "../..");
+/** The source of the core pack, which is there to learn from. Installed packs come with theirs too. */
+export const examples = (): string => join(packageDir("@atogaki/pack-core"), "src");
 
 /** The code of a new pack: one animation, short enough to be replaced. */
 const code = (name: string) => `import { defineAnimation, definePack, easeOut, fade, part, ring, terminal } from "@atogaki/stage";
@@ -59,7 +60,7 @@ export async function newPack(folder: string): Promise<{ dir: string; name: stri
       name,
       version: "0.1.0",
       type: "module",
-      atogaki: { entry: "index.js", theme: "theme.json", animations: { run: ["shockwave"] } },
+      atogaki: { api: PACK_API, entry: "index.js", theme: "theme.json", animations: { run: ["shockwave"] } },
     }),
     "index.js": code(name),
     "theme.json": json({ ...THEMES.dawn, id: name }),

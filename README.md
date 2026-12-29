@@ -77,6 +77,22 @@ While several subagents are at work, every pack keeps an overview of all of them
 
 Every pack has its own sounds. The city has mallets, wind, and thunder, the platform game has the beeps of an old console, the floor plan has pencil strokes and a rubber stamp, and the editor has keystrokes and scans. `--mute` leaves them out.
 
+### Get more packs
+
+These four come with Atogaki. More are in the [gallery](https://atogaki.dev/gallery/), made by anyone who wants to:
+
+```sh
+atogaki pack search                                # what is published
+atogaki pack install <name>                        # into ~/.atogaki/packs
+atogaki pack list                                  # what you have, and where
+atogaki pack update                                # newer versions of all of them
+atogaki pack remove <name>
+```
+
+They live in [`atogaki-packs`](https://github.com/afterharness/atogaki-packs), where every version is reviewed before it is published. Installing one runs nothing. A pack's code only runs in the page that draws the video, can only read its own files, and has no network while it renders.
+
+### Mix them
+
 Animations are chosen separately, and work in any world. The sounds stay those of the `--pack`:
 
 ```sh
@@ -106,7 +122,7 @@ atogaki plan latest --with ./my-pack               # joins in with the city
 atogaki plan latest --pack terminal --theme ./my-pack    # only its colors
 ```
 
-The [guide to packs](https://atogaki.dev/packs/) explains all of it. A coding agent with the [skill](skills/atogaki/SKILL.md) can do it for you.
+The [guide to packs](https://atogaki.dev/packs/) explains all of it. A coding agent with the [skill](skills/atogaki/SKILL.md) can do it for you. To share a pack, [add it to `atogaki-packs`](https://github.com/afterharness/atogaki-packs/blob/main/CONTRIBUTING.md), or send someone the file that `atogaki pack build` makes.
 
 ## Edit the cut
 
@@ -147,6 +163,8 @@ Sessions are only ever read. Atogaki's own files live in `~/.atogaki`.
 
 Without a file, a repo is `public` only if every git remote belongs to one of your own accounts, which are read from `~/.atogaki/config.json` (`{"accounts": ["you"]}`) and the GitHub CLI's config. Everything else is `abstract`. Your own config can also set a `policy`, which can only make things stricter.
 
+**The network** is only used to download things: Chrome before the first render, and packs when you search for, install, or update them. The browser that renders a video has no network at all, so a pack cannot send your session anywhere. `atogaki preview` opens in your own browser, where the page itself blocks requests and navigation. A pack that sets out to get around that could, so preview only with packs you trust.
+
 ## How it works
 
 ```text
@@ -159,7 +177,8 @@ session file → capture + redact → session.jsonl → director → storyboard.
 | `adapters` | One reader per agent, plus redaction |
 | `director` | Scores a session, picks its steps, and sets the pace |
 | `stage` | Runs in the page: tracks files, agents, and camera, and picks animations. Public API for packs |
-| `pack-core`, `pack-arcade`, `pack-blueprint`, `pack-terminal` | Worlds and animations |
+| `pack-core` | The city, and the animations that every film falls back on. The other packs are in [`atogaki-packs`](https://github.com/afterharness/atogaki-packs) |
+| `packs` | Installs published packs, and finds those on this computer |
 | `render` | The only code that knows about HyperFrames |
 | `library` | The list of rendered videos, in `~/.atogaki/library.json`, and their posters |
 | `cli` | The `atogaki` command |
@@ -174,14 +193,19 @@ You need Node 22.19 or newer, `ffmpeg`, and [`just`](https://just.systems).
 just install                  # builds, and links `atogaki` in ~/.local/bin to this checkout
 just install-skill            # copies this checkout's skill to your coding agents
 just test                     # unit tests
-just test-packs               # renders every pack in every size and checks it
+just test-packs               # renders the core pack in every size and checks it
+just test-network             # checks that pack code cannot send anything out of a render
 just release                  # makes the files of a release, without publishing them
 ```
+
+Before a release, `just pin-packs` takes the newest `arcade`, `blueprint`, and `terminal` along, and `just test-published` tests every published pack with this checkout. Run the second one after any change to `stage` or to the formats of packs, too. If packs made before the change cannot work any more, raise `PACK_API` in `packages/schema/src/pack.ts`.
+
+To work on a published pack, clone `atogaki-packs` next to this checkout.
 
 `just install` takes the place of an installed `atogaki`. Run it again after pulling changes. To go back to a released version, run `just uninstall` and then the installer.
 
 ## License
 
-Atogaki is open source under the [MIT License](LICENSE). Two things it uses have terms of their own.
+Atogaki is open source under the [MIT License](LICENSE), and every pack under a license of its own. Two things it uses have terms of their own.
 
 Sounds are synthesized from a description in the pack, except for the keystrokes, which are cut from a recording that comes with HyperFrames ([Pixabay Content License](https://pixabay.com/service/license-summary/)). The timeline is driven by [GSAP](https://gsap.com/standard-license), which is free to use but not open source: read its terms before you redistribute this project.

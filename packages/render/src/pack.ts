@@ -1,8 +1,9 @@
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { listPacks, locatePack } from "@atogaki/packs";
 import { parsePackManifest, parseSounds, parseTheme, type Sounds } from "@atogaki/schema";
 import { THEMES, type Theme } from "@atogaki/stage";
 
@@ -27,13 +28,32 @@ export interface ThemeRef {
   dir: string;
 }
 
-const BUILT_IN = new Set(["core", "arcade", "blueprint", "terminal"]);
+/** The core pack's package. It is a part of Atogaki, since every film falls back on it. */
+const CORE = "@atogaki/pack-core";
 
-/** Whether a name is the path of a pack or theme instead of its name. */
-const isPath = (name: string) => isAbsolute(name) || name.startsWith(".");
+/** Whether a name is the path of a pack or theme instead of its name. A name has no slash in it, except after an npm scope. */
+const isPath = (name: string) => isAbsolute(name) || name.startsWith(".") || (name.includes("/") && !name.startsWith("@"));
 
 /** Makes the path of a pack or theme absolute, so that it works from any folder, and leaves names alone. */
 export const locate = (name: string, from = process.cwd()): string => (isPath(name) ? resolve(from, name) : name);
+
+/** Whether a path is inside a folder, once all links on the way are followed. */
+export function isInside(path: string, dir: string): boolean {
+  const way = relative(realpathSync(dir), realpathSync(path));
+  return way !== ".." && !way.startsWith(`..${sep}`) && !isAbsolute(way);
+}
+
+/**
+ * Finds a file that a pack names. A pack only gets at what is in its own
+ * folder: it may be someone else's, and what it reads can end up in a film.
+ * @throws when the file is missing or somewhere else.
+ */
+function partOf(dir: string, file: string): string {
+  const path = resolve(dir, file);
+  if (!existsSync(path)) throw new Error(`${path} not found`);
+  if (!isInside(path, dir)) throw new Error(`${file} is outside of ${dir}, and a pack can only use files in its own folder`);
+  return path;
+}
 
 /**
  * Reads and checks one of a pack's JSON files.
@@ -57,7 +77,18 @@ function findPackage(name: string, from: string): string | null {
 }
 
 /**
- * Locates a pack by built-in name, npm package name, or folder path.
+ * Finds a pack's folder: the core pack, one that is installed or came with
+ * Atogaki, an npm package, or a path. Published packs come before npm, so that
+ * a package in the current folder cannot pass for one of them.
+ */
+async function findPack(name: string, cwd: string): Promise<string | null> {
+  if (isPath(name)) return resolve(cwd, name);
+  if (name === "core") return packageDir(CORE);
+  return (await locatePack(name))?.dir ?? findPackage(name, cwd);
+}
+
+/**
+ * Locates a pack by its name or the path of its folder.
  *
  * Only `package.json`, the theme, and the sounds are read, all plain JSON. Pack code
  * is third-party code, so it never runs in Node.
@@ -65,34 +96,34 @@ function findPackage(name: string, from: string): string | null {
  * @throws when the pack is missing, or a part of it is not valid.
  */
 export async function resolvePack(name: string, cwd = process.cwd()): Promise<PackRef> {
-  const packageName = BUILT_IN.has(name) ? `@atogaki/pack-${name}` : name;
-  const dir = isPath(name) ? resolve(cwd, name) : (findPackage(packageName, cwd) ?? findPackage(packageName, import.meta.dirname));
+  const dir = await findPack(name, cwd);
   if (!dir || !existsSync(join(dir, "package.json"))) {
-    throw new Error(`pack "${name}" not found; install it with npm, or give the path to its folder`);
+    throw new Error(isPath(name) ? `there is no pack in ${dir}` : `pack "${name}" not found; if it is a published one, get it with: atogaki pack install ${name}`);
   }
   const manifest = await readPart(join(dir, "package.json"), (text) => {
     const { name: called, atogaki } = JSON.parse(text) as { name?: unknown; atogaki?: unknown };
     if (typeof called !== "string" || called === "") throw new Error("a pack needs a name");
     if (atogaki === undefined) throw new Error(`${called} is not an Atogaki pack: there is no "atogaki" in it`);
-    return { name: called, ...parsePackManifest(atogaki) };
+    return { name: called === CORE ? "core" : called, ...parsePackManifest(atogaki) };
   });
-  const entry = manifest.entry && join(dir, manifest.entry);
-  if (entry && !existsSync(entry)) throw new Error(`${entry} not found, which package.json names as the entry of ${manifest.name}`);
-  const theme = manifest.theme ? await readPart(join(dir, manifest.theme), parseTheme) : undefined;
-  const sounds = manifest.sounds ? await readPart(join(dir, manifest.sounds), parseSounds) : undefined;
+  const theme = manifest.theme ? await readPart(partOf(dir, manifest.theme), parseTheme) : undefined;
+  const sounds = manifest.sounds ? await readPart(partOf(dir, manifest.sounds), parseSounds) : undefined;
   return {
-    id: BUILT_IN.has(name) ? name : manifest.name,
+    id: manifest.name,
     dir,
     animations: manifest.animations,
-    ...(entry ? { entry } : {}),
+    ...(manifest.entry ? { entry: partOf(dir, manifest.entry) } : {}),
     ...(theme ? { theme } : {}),
     ...(sounds ? { sounds } : {}),
   };
 }
 
-/** The animations of the given packs, or of every built-in one, by action. */
+/** Names of all packs that can be used by name, with the core pack first. */
+export const packNames = async (): Promise<string[]> => ["core", ...(await listPacks()).map(({ name }) => name)];
+
+/** The animations of the given packs, or of every pack on this computer, by action. */
 export async function listAnimations(names: string[], cwd?: string): Promise<{ pack: string; animations: Record<string, string[]> }[]> {
-  const refs = await Promise.all((names.length > 0 ? names : [...BUILT_IN]).map((name) => resolvePack(name, cwd)));
+  const refs = await Promise.all((names.length > 0 ? names : await packNames()).map((name) => resolvePack(name, cwd)));
   return refs.map(({ id, animations }) => ({ pack: id, animations }));
 }
 
@@ -131,8 +162,9 @@ export async function resolveTheme(name: string | undefined, packs: PackRef[], c
   }
   const known = own(packs.find((pack) => pack.theme?.id === name)) ?? builtIn(name);
   if (known) return known;
-  if (!isPath(name) && !BUILT_IN.has(name) && !findPackage(name, cwd)) {
-    throw new Error(`unknown theme "${name}"; try ${[...Object.keys(THEMES), "arcade", "blueprint", "terminal"].join(", ")}, or the path of a theme or a pack`);
+  if (!(await findPack(name, cwd))) {
+    const known = (await listPacks()).map((pack) => pack.name);
+    throw new Error(`unknown theme "${name}"; try ${[...Object.keys(THEMES), ...known].join(", ")}, or the path of a theme or a pack`);
   }
   const theme = own(await resolvePack(name, cwd));
   if (!theme) throw new Error(`the pack "${name}" has no theme of its own`);
@@ -140,19 +172,19 @@ export async function resolveTheme(name: string | undefined, packs: PackRef[], c
 }
 
 /**
- * Resolves a font or recording: a path from the folder of the pack or theme
+ * Resolves a font or recording: a path in the folder of the pack or theme
  * that names it, or an npm path, looked for from there first and from this
  * package second.
+ * @throws when it is missing, or outside of both.
  */
 export function filePath(file: string, dir: string): string {
-  const local = join(dir, file);
-  if (existsSync(local)) return local;
+  if (existsSync(resolve(dir, file))) return partOf(dir, file);
   const parts = file.split("/");
   const packageName = parts.splice(0, file.startsWith("@") ? 2 : 1).join("/");
-  for (const from of file.startsWith(".") ? [] : [dir, import.meta.dirname]) {
+  for (const from of file.startsWith(".") || isAbsolute(file) ? [] : [dir, import.meta.dirname]) {
     const found = findPackage(packageName, from);
     const path = found && join(found, ...parts);
-    if (path && existsSync(path)) return path;
+    if (path && existsSync(path) && isInside(path, found)) return path;
   }
   throw new Error(`file ${file} not found, neither in ${dir} nor in an installed package`);
 }
