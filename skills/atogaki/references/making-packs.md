@@ -1,17 +1,22 @@
----
-name: atogaki-pack
-description: Create, change, or test an Atogaki pack, which is a theme (colors and fonts), animations, a world, or sounds for the videos that the `atogaki` command line tool makes. Use when the user wants their own look, theme, color scheme, animation, animation style, scene, or sound effects for Atogaki reels, or when `atogaki pack test` reports something.
----
+# Making a pack
 
-# Writing an Atogaki pack
+## Contents
+
+- [Choose the smallest thing that does it](#choose-the-smallest-thing-that-does-it)
+- [Steps](#steps)
+- [Look at the pictures](#look-at-the-pictures)
+- [Rules for the code](#rules-for-the-code)
+- [When the test reports something](#when-the-test-reports-something)
+
+## What a pack is
 
 A pack is a folder with a `package.json`. It can bring a theme, animations, a world, and sounds, in any combination. Whatever it leaves out comes from the core pack, so make only what the user asked for.
 
-Read the guide before you write anything. `atogaki pack guide` prints where it is. It covers the whole API, and the built-in packs next to it, in `../packages/pack-*`, are complete examples. If `atogaki` is missing, tell the user to run `just install` in the Atogaki repo.
+Before you write anything, read the sections of [pack-api.md](pack-api.md) that the table names. It covers the whole API. The built-in packs are complete examples: `atogaki pack guide` prints the folder that they are in.
 
 ## Choose the smallest thing that does it
 
-| The user wants | Make | Read in the guide |
+| The user wants | Make | Read in pack-api.md |
 | --- | --- | --- |
 | Other colors or fonts | Only a `theme.json`. No code | Themes |
 | Another way to show reads, edits, commands, and so on | Animations | Drawing, How an animation is chosen |
@@ -31,7 +36,7 @@ Read the guide before you write anything. `atogaki pack guide` prints where it i
 
    Then open `<pictures>/shockwave-1x1.jpg` and judge it, as described below. Change, test, and look again until it is good.
 5. **Test everything**, in both frame shapes: `atogaki pack test <folder> --stills <pictures>`. It must end with 0 errors. Look at the sheets of the whole film, `film-16x9*.jpg` and `film-1x1*.jpg`, and at every animation in both shapes.
-6. **Hand over.** Tell the user what you made and where the pictures are, and give them the command to try it on a session of theirs: `atogaki plan latest --pack <folder>`, `--with <folder>` to add its animations to another pack, or `--theme <folder>` for only its colors. To render a video for them, follow the `atogaki` skill: the text on screen needs their approval first.
+6. **Hand over.** Tell the user what you made and where the pictures are, and give them the command to try it on a session of theirs: `atogaki plan latest --pack <folder>`, `--with <folder>` to add its animations to another pack, or `--theme <folder>` for only its colors. To render a video for them, follow the steps in the skill's main page: the text on screen needs their approval first.
 
 Put pictures in a temporary folder, not in the pack.
 

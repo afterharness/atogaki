@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +8,7 @@ import { checkPatterns, resolvePack, sampleBoards } from "@atogaki/render";
 import { THEMES } from "@atogaki/stage";
 import { main } from "../src/index.js";
 import { recordReel } from "../src/library.js";
-import { guide, newPack } from "../src/new-pack.js";
+import { examples, guide, newPack } from "../src/new-pack.js";
 import { parseRemote, policyFor, savedStyle } from "../src/policy.js";
 import { approve, isApproved, openProject, textHash } from "../src/store.js";
 
@@ -228,5 +228,28 @@ describe("a new pack", () => {
     await expect(newPack(join(root, "..."))).rejects.toThrow("does not make a name");
   }, 30_000);
 
-  it("comes with a guide", () => expect(existsSync(guide())).toBe(true));
+  it("comes with a guide, and with packs to learn from", () => {
+    expect(existsSync(guide())).toBe(true);
+    for (const name of ["core", "arcade", "blueprint", "terminal"]) expect(existsSync(join(examples(), `pack-${name}`, "src"))).toBe(true);
+  });
+});
+
+describe("the agent skill", () => {
+  const dir = join(import.meta.dirname, "../../../skills/atogaki");
+  const pages = ["SKILL.md", ...readdirSync(join(dir, "references")).map((name) => join("references", name))];
+  const linksOf = (page: string) => Array.from(readFileSync(join(dir, page), "utf8").matchAll(/\]\(([^)]+)\)/g), (match) => match[1] as string);
+
+  it("links to every reference, and to nothing that is not there", () => {
+    const main = linksOf("SKILL.md");
+    expect(pages.slice(1).filter((page) => !main.includes(page))).toEqual([]);
+    for (const page of pages) {
+      const headings = Array.from(readFileSync(join(dir, page), "utf8").matchAll(/^#+ (.+)$/gm), (match) =>
+        (match[1] as string).toLowerCase().replace(/[^a-z0-9 -]/g, "").replaceAll(" ", "-"),
+      );
+      for (const link of linksOf(page).filter((target) => !target.startsWith("https://"))) {
+        if (link.startsWith("#")) expect(headings).toContain(link.slice(1));
+        else expect(existsSync(join(dir, page, "..", link)), `${page} links to ${link}`).toBe(true);
+      }
+    }
+  });
 });

@@ -7,7 +7,7 @@ import { toAbstract } from "@atogaki/director";
 import { checkPack, compose, listAnimations, locate, preview, render } from "@atogaki/render";
 import { Cut, duration, onScreenText, schedule, Size, type Storyboard } from "@atogaki/schema";
 import { addToLibrary, detail, recordReel } from "./library.js";
-import { guide, newPack } from "./new-pack.js";
+import { examples, guide, newPack } from "./new-pack.js";
 import { policyFor, savedStyle } from "./policy.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
 import { approve, isApproved, openProject, textHash, type Project } from "./store.js";
@@ -24,7 +24,7 @@ const HELP = `atogaki: turn a coding agent session into a short video
   atogaki animations [pack...]  list the animations of these packs, or of all built-in ones
   atogaki pack new <folder>     start a pack of your own: an animation and a theme
   atogaki pack test [pack]      test a pack; pack is a name or a folder
-  atogaki pack guide            print where the guide to writing packs is
+  atogaki pack guide            print where the guide and the built-in packs are
 
 Packs, for pack test
   --animations <id,...>         test only these animations, which is faster
@@ -339,6 +339,7 @@ async function pack(command: string | undefined, target: string | undefined, val
       return testPack(target ?? ".", values);
     case "guide":
       say(guide());
+      say(`The built-in packs are in ${join(examples(), "pack-*")}`);
       return 0;
     default:
       throw new Error("the pack commands are `atogaki pack new`, `atogaki pack test`, and `atogaki pack guide`");

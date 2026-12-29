@@ -3,8 +3,14 @@ import { basename, join, resolve } from "node:path";
 import { packageDir } from "@atogaki/render";
 import { THEMES } from "@atogaki/stage";
 
-/** The guide to writing packs, which comes with this checkout. */
-export const guide = (): string => resolve(import.meta.dirname, "../../../docs/packs.md");
+/**
+ * The guide to writing packs. It is part of the agent skill, so that agents and
+ * people read the same one, and it comes with every installation.
+ */
+export const guide = (): string => resolve(import.meta.dirname, "../../../skills/atogaki/references/pack-api.md");
+
+/** The folder with the built-in packs, whose source is there to learn from. */
+export const examples = (): string => resolve(import.meta.dirname, "../..");
 
 /** The code of a new pack: one animation, short enough to be replaced. */
 const code = (name: string) => `import { defineAnimation, definePack, easeOut, fade, part, ring, terminal } from "@atogaki/stage";
@@ -33,7 +39,7 @@ export default definePack({ id: "${name}", name: "${name}", animations: [shockwa
  * Writes a small pack that works, as a start for a new one: an animation, a
  * theme, and settings that let an editor or \`tsc\` check it in any folder.
  *
- * Those settings point at this checkout, so they are kept out of git.
+ * Those settings point at this installation, so they are kept out of git.
  *
  * @returns the folder, the pack's name, and the files in it.
  * @throws when the folder already has something in it.

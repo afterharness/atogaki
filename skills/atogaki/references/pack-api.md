@@ -1,5 +1,18 @@
 # Writing a pack
 
+## Contents
+
+- [Start one](#start-one)
+- [What the stage does for you](#what-the-stage-does-for-you)
+- [How an animation is chosen](#how-an-animation-is-chosen)
+- [Drawing](#drawing)
+- [Worlds](#worlds)
+- [Themes](#themes)
+- [Sounds](#sounds)
+- [Testing](#testing)
+
+## What a pack is
+
 A pack is an npm package or a folder. It can bring a theme, animations, a world, and sounds, in any combination. A theme is colors and fonts. An animation shows one kind of action, such as a file being read. A world is the place the whole film happens in. Whatever a pack leaves out comes from the core pack, so one animation, or a theme alone, is a useful start.
 
 ## Start one
@@ -84,7 +97,7 @@ An animation can play a step when all of these hold:
 - The step lasts at least `min` seconds.
 - `spotlight: true` is only for the film's turning point, and then goes first.
 
-Among those that fit, more specific ones are likelier and repeats are avoided. The choice depends only on the storyboard's seed. The data of every action is described in [`storyboard.schema.json`](../packages/schema/json/storyboard.schema.json).
+Among those that fit, more specific ones are likelier and repeats are avoided. The choice depends only on the storyboard's seed. The data of every action is described in [`storyboard.schema.json`](https://github.com/afterharness/atogaki/blob/main/packages/schema/json/storyboard.schema.json).
 
 ## Drawing
 
@@ -132,15 +145,15 @@ const world = {
 - `layout` gives every file a place once, in units of your choosing. `file.group` tells which folder it is in.
 - `box` is the space a file takes at a number of lines. The camera and all animations go by it.
 - `ground` and `files` draw in your units, with the camera already applied. `backdrop` and `agent` draw in screen pixels.
-- Show the state each file has: `born`, `seen`, `heat`, `fresh`, and `bad`. Their meaning is documented in [`scene.ts`](../packages/stage/src/scene.ts).
+- Show the state each file has: `born`, `seen`, `heat`, `fresh`, and `bad`. Their meaning is documented in [`scene.ts`](https://github.com/afterharness/atogaki/blob/main/packages/stage/src/scene.ts).
 - `scene.steps` has every step with its time, for things that stay after a step is over, such as a command history.
-- `arrange` moves files as new ones appear, and `scroll` is for a world that is one fixed picture with a list of files in it. [`pack-terminal/src/screen.ts`](../packages/pack-terminal/src/screen.ts) uses both.
+- `arrange` moves files as new ones appear, and `scroll` is for a world that is one fixed picture with a list of files in it. [`pack-terminal/src/screen.ts`](https://github.com/afterharness/atogaki/blob/main/packages/pack-terminal/src/screen.ts) uses both.
 - `course` plans the way through the whole film at once, for a world in which everybody keeps moving. It is given every step and every visit with its time, and returns functions of time for where agents, files, and the camera are. The stage then leaves all three to it.
 - `board` sets a part of the frame aside for code. A panel beside a file would slide away in a world that moves.
 - `crew` is the overview that is on screen while two or more subagents work. Without it, the stage draws a strip along the top. `room` says how many pixels it needs at the top of the frame, which panels, tags, and the camera then keep clear of, and `draw` shows `crew.members`: what each is doing now, everything it has done, and its lines. `crewStrip` takes another backing for its cells, and `crewCells`, `crewEntry`, `crewSign`, and `crewTrack` are the parts to build your own from. `member.color` is also the `color` of that agent, so use it for both.
 - `travel: "hop"` makes agents jump from file to file, and `hover` keeps them above.
 
-[`pack-core/src/city.ts`](../packages/pack-core/src/city.ts) is a complete example of a world that stands still. The arcade pack has one that moves: [`course.ts`](../packages/pack-arcade/src/course.ts) turns the timeline into a level, and [`level.ts`](../packages/pack-arcade/src/level.ts) draws it.
+[`pack-core/src/city.ts`](https://github.com/afterharness/atogaki/blob/main/packages/pack-core/src/city.ts) is a complete example of a world that stands still. The arcade pack has one that moves: [`course.ts`](https://github.com/afterharness/atogaki/blob/main/packages/pack-arcade/src/course.ts) turns the timeline into a level, and [`level.ts`](https://github.com/afterharness/atogaki/blob/main/packages/pack-arcade/src/level.ts) draws it.
 
 ## Themes
 
@@ -159,7 +172,7 @@ A theme is a JSON file with no code, so any theme can be used with any pack. `--
 | `fonts` | `display` for the opening prompt, and `code` for everything else, which has to be monospaced |
 | `files` | A font file for each family and weight. Text is drawn in the weights 500 and 800 |
 
-Colors are written as `#rrggbb`. Font files are npm paths, such as `@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2`, or paths from the folder of the theme, such as `./fonts/mine.woff2`. The full format is in [`theme.schema.json`](../packages/schema/json/theme.schema.json), and [`pack-arcade/theme.json`](../packages/pack-arcade/theme.json) is an example.
+Colors are written as `#rrggbb`. Font files are npm paths, such as `@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2`, or paths from the folder of the theme, such as `./fonts/mine.woff2`. The full format is in [`theme.schema.json`](https://github.com/afterharness/atogaki/blob/main/packages/schema/json/theme.schema.json), and [`pack-arcade/theme.json`](https://github.com/afterharness/atogaki/blob/main/packages/pack-arcade/theme.json) is an example.
 
 ## Sounds
 
@@ -192,7 +205,7 @@ A pack can bring sounds as JSON, named in `package.json` as `"sounds": "sounds.j
 - Give a cue several voices and they take turns. `climb` moves the pitch from hit to hit, and `every` keeps hits apart. Use all three: a sound that repeats exactly gets tiring fast.
 - `bed` is one quiet voice under the whole film.
 
-The full format is in [`sounds.schema.json`](../packages/schema/json/sounds.schema.json), and the built-in packs are complete examples: [`core`](../packages/pack-core/sounds.json), [`arcade`](../packages/pack-arcade/sounds.json), [`blueprint`](../packages/pack-blueprint/sounds.json), and [`terminal`](../packages/pack-terminal/sounds.json).
+The full format is in [`sounds.schema.json`](https://github.com/afterharness/atogaki/blob/main/packages/schema/json/sounds.schema.json), and the built-in packs are complete examples: [`core`](https://github.com/afterharness/atogaki/blob/main/packages/pack-core/sounds.json), [`arcade`](https://github.com/afterharness/atogaki/blob/main/packages/pack-arcade/sounds.json), [`blueprint`](https://github.com/afterharness/atogaki/blob/main/packages/pack-blueprint/sounds.json), and [`terminal`](https://github.com/afterharness/atogaki/blob/main/packages/pack-terminal/sounds.json).
 
 ## Testing
 
@@ -207,4 +220,4 @@ It reports errors that your code throws, conditions that no step can meet, block
 
 It cannot tell whether an animation looks good, or whether there is anything to see at all. `--stills` saves pictures for that: a sheet per animation that shows it at 10, 25, 40, 55, 70, and 90 percent, and sheets of a whole film. Then watch and listen to a render too.
 
-To have a coding agent write a pack, install the `atogaki-pack` skill with `just install-skill`. It knows how to test one and what to look for in the pictures.
+A coding agent with the `atogaki` skill can write a pack for you. It knows how to test one and what to look for in the pictures.

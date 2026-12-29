@@ -23,9 +23,9 @@ install: build
 uninstall:
     rm -f "{{bin}}/atogaki"
 
-# Copy the agent skills, for making videos and for writing packs, to Claude Code, Codex, OpenCode, and Pi
+# Copy this checkout's agent skill to Claude Code, Codex, OpenCode, and Pi
 install-skill:
-    @for dir in {{skills}}; do for skill in atogaki atogaki-pack; do mkdir -p "$dir/$skill" && cp "skills/$skill/SKILL.md" "$dir/$skill/SKILL.md" && echo "Installed $dir/$skill"; done; done
+    @for dir in {{skills}}; do rm -rf "$dir/atogaki" && mkdir -p "$dir" && cp -R skills/atogaki "$dir/atogaki" && echo "Installed $dir/atogaki"; done
 
 # Run the unit tests
 test: build

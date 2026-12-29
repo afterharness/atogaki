@@ -14,7 +14,7 @@ You need Node 22.19 or newer, `ffmpeg`, and [`just`](https://just.systems). The 
 
 ```sh
 just install                  # builds, and links `atogaki` into ~/.local/bin
-just install-skill            # optional: teaches Claude Code, Codex, OpenCode, and Pi to use it, and to write packs
+just install-skill            # optional: teaches Claude Code, Codex, OpenCode, and Pi to use it
 
 atogaki                       # pick a recent session, review the text, get a video
 ```
@@ -84,7 +84,7 @@ atogaki plan latest --with ./my-pack               # joins in with the city
 atogaki plan latest --pack terminal --theme ./my-pack    # only its colors
 ```
 
-[Writing a pack](docs/packs.md) explains all of it, and the `atogaki-pack` skill lets a coding agent do it.
+[Writing a pack](skills/atogaki/references/pack-api.md) explains all of it. A coding agent with the [skill](skills/atogaki/SKILL.md) can do it for you.
 
 ## Edit the cut
 
