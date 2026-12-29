@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
+import { home } from "@ekonte/library";
 import { locate } from "@ekonte/render";
 import { Storyboard } from "@ekonte/schema";
 import { z } from "zod";
@@ -46,9 +47,6 @@ const exec = promisify(execFile);
 export async function git(cwd: string, ...args: string[]): Promise<string> {
   return exec("git", ["-C", cwd, ...args]).then(({ stdout }) => stdout.trim(), () => "");
 }
-
-/** Ekonte's own folder; `EKONTE_HOME` moves it. */
-export const home = () => process.env.EKONTE_HOME ?? join(homedir(), ".ekonte");
 
 /**
  * Reads a JSON settings file; null when it does not exist.

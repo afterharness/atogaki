@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { home } from "@ekonte/library";
 import { formatSession, onScreenText, parseStoryboard, type Session, type Storyboard } from "@ekonte/schema";
-import { home } from "./policy.js";
 
 /** A storyboard on disk and where its session came from. */
 export interface Project {
