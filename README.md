@@ -11,6 +11,8 @@ The video is one scene that changes as the transcript plays. It opens with the p
 
 No model is needed, nothing is uploaded, and nothing is rendered until you have approved every word on screen.
 
+The documentation is at [atogaki.dev](https://atogaki.dev).
+
 ## Get started
 
 ### With your coding agent
@@ -35,7 +37,7 @@ curl -fsSL https://atogaki.dev/install.sh | sh
 
 This works on macOS and Linux. It brings its own copy of Node, needs no `sudo`, and writes only to `~/.local/share/atogaki` and `~/.local/bin/atogaki`. Run it again to update, and delete those two to uninstall.
 
-Rendering also needs [`ffmpeg`](https://ffmpeg.org/download.html), such as from `brew install ffmpeg` or `sudo apt install ffmpeg`. The first render downloads a pinned headless Chrome. There is none for Linux on arm64, so [use Chromium](skills/atogaki/references/install.md#chrome) there.
+Rendering also needs [`ffmpeg`](https://ffmpeg.org/download.html), such as from `brew install ffmpeg` or `sudo apt install ffmpeg`. The first render downloads a pinned headless Chrome. There is none for Linux on arm64, so [use Chromium](https://atogaki.dev/install/#chrome) there.
 
 ```sh
 atogaki                       # pick a recent session, review the text, get a video
@@ -104,7 +106,7 @@ atogaki plan latest --with ./my-pack               # joins in with the city
 atogaki plan latest --pack terminal --theme ./my-pack    # only its colors
 ```
 
-[Writing a pack](skills/atogaki/references/pack-api.md) explains all of it. A coding agent with the [skill](skills/atogaki/SKILL.md) can do it for you.
+The [guide to packs](https://atogaki.dev/packs/) explains all of it. A coding agent with the [skill](skills/atogaki/SKILL.md) can do it for you.
 
 ## Edit the cut
 
