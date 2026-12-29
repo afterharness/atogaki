@@ -2,9 +2,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Catalog } from "@atogaki/library";
-import { checkPatterns, resolvePack, sampleBoards } from "@atogaki/render";
+import { buildPack, checkPatterns, resolvePack, sampleBoards } from "@atogaki/render";
 import { THEMES } from "@atogaki/stage";
 import { main } from "../src/index.js";
 import { recordReel } from "../src/library.js";
@@ -239,6 +240,56 @@ describe("a new pack", () => {
   it("comes with a guide, and with a pack to learn from", () => {
     expect(existsSync(guide())).toBe(true);
     expect(existsSync(join(examples(), "index.ts"))).toBe(true);
+  });
+});
+
+describe("packs", () => {
+  /** Runs a command and gives back its exit code and all that it printed. */
+  async function run(...args: string[]): Promise<{ code: number; text: string }> {
+    let text = "";
+    const keep = (chunk: unknown) => ((text += String(chunk)), true);
+    const spies = [vi.spyOn(process.stdout, "write").mockImplementation(keep), vi.spyOn(process.stderr, "write").mockImplementation(keep)];
+    try {
+      return { code: await main(args), text };
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  }
+
+  /** Publishes a pack that is only a theme, in a list that is a file. */
+  async function publish(name: string, version: string): Promise<void> {
+    const dir = join(root, "source", name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ name, version, description: "Warm evening colors", author: "Sam", license: "MIT", atogaki: { theme: "theme.json" } }));
+    writeFileSync(join(dir, "theme.json"), JSON.stringify({ ...THEMES.night, id: name }));
+    const { archive, release } = await buildPack(dir);
+    writeFileSync(join(root, `${name}.tgz`), archive);
+    const listing = { ...release, archive: String(pathToFileURL(join(root, `${name}.tgz`))), source: "https://example.com" };
+    writeFileSync(join(root, "index.json"), JSON.stringify({ v: 1, packs: [listing] }));
+    process.env.ATOGAKI_PACKS = String(pathToFileURL(join(root, "index.json")));
+  }
+
+  it("are found, installed, updated, and removed by name", async () => {
+    await publish("sunset", "1.0.0");
+    expect((await run("pack", "search", "EVENING")).text).toContain("1.0.0 by Sam, MIT");
+    expect((await run("pack", "search", "winter")).text).toContain("No published pack");
+    expect(await run("pack", "install", "sunst")).toMatchObject({ code: 1, text: expect.stringContaining('no published pack "sunst"') });
+    expect(await run("pack", "install", "sunset")).toMatchObject({ code: 0, text: expect.stringContaining("--pack sunset") });
+    expect((await run("pack", "search")).text).toContain("·  installed");
+    expect((await run("pack", "list")).text).toMatch(/^core .*\n[\s\S]*sunset +1\.0\.0 +installed/);
+    expect((await run("pack", "update")).text).toContain("nothing to update");
+    await publish("sunset", "1.1.0");
+    expect((await run("pack", "update", "sunset")).text).toContain("Installed sunset 1.1.0");
+    expect(await run("pack", "remove", "sunset")).toMatchObject({ code: 0 });
+    expect(await run("pack", "remove", "sunset")).toMatchObject({ code: 1, text: expect.stringContaining("not installed") });
+    expect((await run("pack", "remove", "core")).text).toContain("came with Atogaki");
+  });
+
+  it("go from a folder to an archive that someone else can install", async () => {
+    await publish("sunset", "2.0.0");
+    process.env.ATOGAKI_PACKS = "file:///nowhere/index.json";
+    expect(await run("pack", "build", join(root, "source", "sunset"), "--out", join(root, "dist"))).toMatchObject({ code: 0 });
+    expect((await run("pack", "install", join(root, "dist", "sunset-2.0.0.tgz"))).text).toContain("Installed sunset 2.0.0");
   });
 });
 
