@@ -1,6 +1,6 @@
 ---
 name: ekonte
-description: Turn a coding agent session into a short video or GIF with the `ekonte` command line tool. Use when the user asks for a reel, video, GIF, demo, or recap of a coding session, a commit, or a pull request, or wants to plan, restyle, review, or render an Ekonte storyboard or write an Ekonte pack.
+description: Turn a coding agent session into a short video or GIF with the `ekonte` command line tool. Use when the user asks for a reel, video, GIF, demo, or recap of a coding session, a commit, or a pull request, or wants to plan, restyle, review, or render an Ekonte storyboard. To write a pack, theme, or animation, use the `ekonte-pack` skill instead.
 ---
 
 # Ekonte
@@ -50,7 +50,7 @@ Run `ekonte --help` for all options. If the command is missing, tell the user to
 | `--pack terminal` | An editor with a file tree, tabs, and a shell |
 | `--with <pack,...>` | Animations of other packs join in |
 | `--animations <id,...>` | Choose animations, such as `core/scan`, `core/*`, or `'!core/quake'`; `ekonte animations` lists them |
-| `--theme dawn` / `night` | Other colors |
+| `--theme <name>` | Other colors: `dawn`, `night`, or those of any pack, such as `arcade` |
 | `--cut teaser` / `standard` / `deep` | Length (`plan` only) |
 | `--seed <number>` | A different mix of animations (`plan` only) |
 | `--size 16:9` / `1:1` | Frame shape (`render`) |
@@ -74,4 +74,4 @@ Only use options the user asked for. The user's defaults are in `~/.ekonte/confi
 
 ## Packs
 
-`ekonte pack test <name or folder>` checks a pack. To write one, read `docs/packs.md` in the Ekonte repo.
+Packs by others work like the built-in ones: `--pack`, `--with`, and `--theme` also take an npm package or a folder. To write one, use the `ekonte-pack` skill.

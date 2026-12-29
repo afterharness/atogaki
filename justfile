@@ -23,9 +23,9 @@ install: build
 uninstall:
     rm -f "{{bin}}/ekonte"
 
-# Copy the agent skill to Claude Code, Codex, OpenCode, and Pi
+# Copy the agent skills, for making videos and for writing packs, to Claude Code, Codex, OpenCode, and Pi
 install-skill:
-    @for dir in {{skills}}; do mkdir -p "$dir/ekonte" && cp skills/ekonte/SKILL.md "$dir/ekonte/SKILL.md" && echo "Installed $dir/ekonte"; done
+    @for dir in {{skills}}; do for skill in ekonte ekonte-pack; do mkdir -p "$dir/$skill" && cp "skills/$skill/SKILL.md" "$dir/$skill/SKILL.md" && echo "Installed $dir/$skill"; done; done
 
 # Run the unit tests
 test: build

@@ -1,13 +1,23 @@
 # Writing a pack
 
-A pack is an npm package or a folder. It can bring animations, a world, or both. An animation shows one kind of action, such as a file being read. A world is the place the whole film happens in. Whatever a pack leaves out comes from the core pack, so one animation is a useful start.
+A pack is an npm package or a folder. It can bring a theme, animations, a world, and sounds, in any combination. A theme is colors and fonts. An animation shows one kind of action, such as a file being read. A world is the place the whole film happens in. Whatever a pack leaves out comes from the core pack, so one animation, or a theme alone, is a useful start.
 
-## A pack with one animation
+## Start one
+
+```sh
+ekonte pack new my-pack
+ekonte pack test ./my-pack --stills pictures
+```
+
+The folder can be anywhere: Ekonte supplies `@ekonte/stage` when it bundles a pack, and the `tsconfig.json` in a new pack points at its types, so an editor or `tsc` can check your code. That file names a folder on your computer, so it stays out of git; run `ekonte pack new` in an empty folder to get another. The code can be JavaScript or TypeScript, with no build step.
+
+A new pack has one animation:
 
 ```text
 my-pack/
   package.json
   index.js
+  theme.json
 ```
 
 ```json
@@ -16,6 +26,7 @@ my-pack/
   "type": "module",
   "ekonte": {
     "entry": "index.js",
+    "theme": "theme.json",
     "animations": { "run": ["shockwave"] }
   }
 }
@@ -29,25 +40,29 @@ const shockwave = defineAnimation({
   handles: "run",
   when: { ok: false },
   draw(g, { p, out, data, agent, scene, theme }) {
-    const k = easeOut(part(p, 0.4, 1));
-    ring(g, agent, 700 * k, 20 * (1 - k), fade(theme.colors.bad, 1 - k));
-    terminal(g, scene, data.command, part(p, 0, 0.3), { alpha: 1 - out });
+    const k = part(p, 0.3, 0.9);
+    ring(g, agent, 700 * easeOut(k), 28 * (1 - k), fade(theme.colors.bad, (1 - k) * (1 - out)));
+    terminal(g, scene, data.command, part(p, 0, 0.25), { alpha: 1 - out });
   },
-  affect: ({ p }) => ({ shake: 20 * part(p, 0.4, 0.45) * (1 - part(p, 0.5, 1)) }),
+  affect: ({ p }) => ({ shake: 14 * part(p, 0.3, 0.34) * (1 - part(p, 0.36, 0.7)) }),
 });
 
 export default definePack({ id: "my-pack", name: "My pack", animations: [shockwave] });
 ```
 
-Test it, then use it, on its own or next to others:
+The name in `package.json`, the `id` of the pack, and the first part of every animation's id have to be the same. Use the pack on its own, next to others, or only for its colors:
 
 ```sh
-ekonte pack test ./my-pack
 ekonte plan latest --pack ./my-pack
 ekonte plan latest --pack arcade --with ./my-pack
+ekonte plan latest --pack terminal --theme ./my-pack
 ```
 
-The folder can be anywhere: Ekonte supplies `@ekonte/stage` when it bundles a pack. The package is not on npm yet, so for editor support, keep your pack in this repo's `packages` folder.
+All parts of `ekonte` are optional: `entry`, `theme`, `sounds`, and `animations`. A pack that is only a theme has just that:
+
+```json
+{ "name": "sunset", "ekonte": { "theme": "theme.json" } }
+```
 
 `ekonte.animations` in `package.json` lists your animations by action. Pack code never runs in Node, so this is how `ekonte animations` and `--animations` know them. The pack test reports a list that is out of date.
 
@@ -131,11 +146,24 @@ const world = {
 
 Use `scene.theme.colors` and `scene.scenery` instead of fixed colors, and your pack works with every theme. `scenery` moves from the theme's `start` to its `finish` over the film.
 
-A pack can bring its own theme as JSON, named in `package.json` as `"theme": "theme.json"` next to `entry`. Font files are npm paths, such as `@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2`, or paths inside the pack. See [`pack-arcade/theme.json`](../packages/pack-arcade/theme.json).
+A theme is a JSON file with no code, so any theme can be used with any pack. `--theme` takes `dawn`, `night`, the name of a pack that has a theme, such as `arcade`, or the path of a pack or a theme file. A pack brings its own with `"theme": "theme.json"` in `package.json`.
+
+| | |
+| --- | --- |
+| `id` | Its name, which `--theme` also knows while the pack is in use |
+| `start`, `finish` | The scenery at both ends of the film: `sky`, `horizon`, `ground`, and `line` |
+| `colors.panel` | Behind all text. `onPanel`, `mutedOnPanel`, `agent`, `look`, `good`, and `bad` are drawn on it, and need a contrast of at least 4.5 |
+| `colors.agent`, `look` | The agent and its light; reading and searching |
+| `colors.good`, `bad` | Added lines and passing checks; removed lines and failing ones |
+| `colors.files` | One color per folder, starting over when there are more folders |
+| `fonts` | `display` for the opening prompt, and `code` for everything else, which has to be monospaced |
+| `files` | A font file for each family and weight. Text is drawn in the weights 500 and 800 |
+
+Colors are written as `#rrggbb`. Font files are npm paths, such as `@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2`, or paths from the folder of the theme, such as `./fonts/mine.woff2`. The full format is in [`theme.schema.json`](../packages/schema/json/theme.schema.json), and [`pack-arcade/theme.json`](../packages/pack-arcade/theme.json) is an example.
 
 ## Sounds
 
-A pack can bring sounds as JSON, named in `package.json` as `"sounds": "sounds.json"` next to `entry`. It has no code: the renderer makes the soundtrack from the description. A film uses the sounds of its main pack, not of those that join in.
+A pack can bring sounds as JSON, named in `package.json` as `"sounds": "sounds.json"` next to `entry`. It has no code: the renderer makes the soundtrack from the description. A film uses the sounds of its main pack, not of those that join in. A pack without any gets those of the core pack.
 
 ```json
 {
@@ -168,6 +196,15 @@ The full format is in [`sounds.schema.json`](../packages/schema/json/sounds.sche
 
 ## Testing
 
-`ekonte pack test` plays invented sessions through your pack: one with every action and several agents, one with almost no data, and a tiny one that fails, in each frame shape. It reports script errors, blocked requests, and text that is too small or too pale, and it draws one film twice to check that both are the same.
+```sh
+ekonte pack test ./my-pack --stills pictures                                     # everything
+ekonte pack test ./my-pack --animations my-pack/shockwave --size 1:1 --stills pictures   # one animation, in seconds
+```
 
-It cannot tell whether an animation looks good. Watch and listen to a render too.
+The test plays invented sessions through your pack, in each frame shape: one in which every animation of yours plays once, whatever its conditions, one with every action and several agents, one with almost no data, one with all text hidden, and a tiny one that fails. It also tries your pack in the themes `dawn` and `night`, and your theme on the built-in worlds. It draws two films a second time in another order, to check that frames do not depend on each other.
+
+It reports errors that your code throws, conditions that no step can meet, blocked requests, colors and text that are hard to read, and lists that are out of date. A `render` with a pack that throws fails too, instead of leaving you with a broken video.
+
+It cannot tell whether an animation looks good, or whether there is anything to see at all. `--stills` saves pictures for that: a sheet per animation that shows it at 10, 25, 40, 55, 70, and 90 percent, and sheets of a whole film. Then watch and listen to a render too.
+
+To have a coding agent write a pack, install the `ekonte-pack` skill with `just install-skill`. It knows how to test one and what to look for in the pictures.

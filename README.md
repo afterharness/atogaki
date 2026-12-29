@@ -14,7 +14,7 @@ You need Node 22.19 or newer, `ffmpeg`, and [`just`](https://just.systems). The 
 
 ```sh
 just install                  # builds, and links `ekonte` into ~/.local/bin
-just install-skill            # optional: teaches Claude Code, Codex, OpenCode, and Pi to use it
+just install-skill            # optional: teaches Claude Code, Codex, OpenCode, and Pi to use it, and to write packs
 
 ekonte                        # pick a recent session, review the text, get a video
 ```
@@ -65,13 +65,26 @@ ekonte plan latest --animations '!core/quake'      # everything but this one
 ekonte plan latest --seed 7                        # a different mix
 ```
 
-A list only limits the actions it mentions. A step with no animation left still changes the scene, just more quietly. `--theme dawn` or `night` changes the colors of any world.
+A list only limits the actions it mentions. A step with no animation left still changes the scene, just more quietly. `--theme` changes the colors of any world: `dawn`, `night`, or those of any pack, such as `arcade`.
 
 To keep a look, put it in `~/.ekonte/config.json`:
 
 ```json
 { "style": { "pack": "core", "with": ["arcade"], "animations": ["!core/quake"], "theme": "night" } }
 ```
+
+### Make your own
+
+A theme is one JSON file, and an animation is one function. Both work in every world, and a pack can bring either, or a world and sounds of its own.
+
+```sh
+ekonte pack new my-pack                            # an animation and a theme to start from
+ekonte pack test ./my-pack --stills pictures       # checks it, and shows how it looks
+ekonte plan latest --with ./my-pack                # joins in with the city
+ekonte plan latest --pack terminal --theme ./my-pack     # only its colors
+```
+
+[Writing a pack](docs/packs.md) explains all of it, and the `ekonte-pack` skill lets a coding agent do it.
 
 ## Edit the cut
 
@@ -120,7 +133,7 @@ session file → capture + redact → session.jsonl → director → storyboard.
 
 | Package | Role |
 | --- | --- |
-| `schema` | Session and storyboard formats, with JSON Schemas in `packages/schema/json` |
+| `schema` | Session, storyboard, theme, and sound formats, with JSON Schemas in `packages/schema/json` |
 | `adapters` | One reader per agent, plus redaction |
 | `director` | Scores a session, picks its steps, and sets the pace |
 | `stage` | Runs in the page: tracks files, agents, and camera, and picks animations. Public API for packs |
@@ -129,7 +142,7 @@ session file → capture + redact → session.jsonl → director → storyboard.
 | `library` | The list of rendered videos, in `~/.ekonte/library.json`, and their posters |
 | `cli` | The `ekonte` command |
 
-To make your own look, read [Writing a pack](docs/packs.md). [`examples`](examples) holds storyboards made from the sessions that built this repo; try `ekonte render examples/redaction.json`.
+[`examples`](examples) holds storyboards made from the sessions that built this repo; try `ekonte render examples/redaction.json`.
 
 ## Development
 
