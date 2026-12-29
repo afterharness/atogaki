@@ -138,6 +138,7 @@ test("a pack without sounds or a world of its own gets those of the city", async
 
 test("paths are made absolute, and names stay", () => {
   expect(locate("./mine", "/work")).toBe("/work/mine");
+  expect(locate("packs/mine", "/work")).toBe("/work/packs/mine");
   expect(["dusk", "@me/pack"].map((name) => locate(name, "/work"))).toEqual(["dusk", "@me/pack"]);
 });
 

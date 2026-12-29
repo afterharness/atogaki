@@ -31,8 +31,8 @@ export interface ThemeRef {
 /** The core pack's package. It is a part of Atogaki, since every film falls back on it. */
 const CORE = "@atogaki/pack-core";
 
-/** Whether a name is the path of a pack or theme instead of its name. */
-const isPath = (name: string) => isAbsolute(name) || name.startsWith(".");
+/** Whether a name is the path of a pack or theme instead of its name. A name has no slash in it, except after an npm scope. */
+const isPath = (name: string) => isAbsolute(name) || name.startsWith(".") || (name.includes("/") && !name.startsWith("@"));
 
 /** Makes the path of a pack or theme absolute, so that it works from any folder, and leaves names alone. */
 export const locate = (name: string, from = process.cwd()): string => (isPath(name) ? resolve(from, name) : name);
