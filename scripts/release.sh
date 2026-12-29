@@ -29,8 +29,8 @@ version=$(node packages/cli/bin/atogaki.js --version)
 rm -rf "$out"
 mkdir -p "$out"
 cd "$work"
-# COPYFILE_DISABLE keeps macOS from adding its own hidden files.
-COPYFILE_DISABLE=1 tar -czf "$out/atogaki.tar.gz" \
+# Without the attributes and hidden files of macOS, which tar on Linux warns about.
+COPYFILE_DISABLE=1 tar --no-xattrs -czf "$out/atogaki.tar.gz" \
   --exclude node_modules --exclude test --exclude '*.tsbuildinfo' --exclude 'tsconfig*.json' \
   atogaki/package.json atogaki/package-lock.json atogaki/README.md atogaki/LICENSE atogaki/skills atogaki/packages
 cp atogaki/install.sh "$out/install.sh"

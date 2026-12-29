@@ -63,7 +63,7 @@ verify() {
   else
     sum=$(shasum -a 256 "$1")
   fi
-  [ "${sum%% *}" = "$2" ] || fail "the download of $3 is damaged, or is not the file it should be. Nothing was installed"
+  [ "${sum%% *}" = "$2" ] || fail "the download of $3 is damaged, or is not the file it should be. Nothing was changed"
 }
 
 install_node() {
@@ -91,8 +91,10 @@ install_program() {
   say "Installing what it depends on"
   (
     cd "$new/app"
-    PATH="$new/node/bin:$PATH" npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error </dev/null
-  ) || fail "npm could not install what Atogaki depends on"
+    PATH="$new/node/bin:$PATH" npm ci --cache "$new/cache" --omit=dev --ignore-scripts \
+      --no-audit --no-fund --no-update-notifier --loglevel=error </dev/null >/dev/null
+  ) || fail "npm could not install what Atogaki depends on. Nothing was changed"
+  rm -rf "$new/cache"
 }
 
 write_launcher() {
