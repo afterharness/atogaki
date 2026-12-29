@@ -34,6 +34,14 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+/** Puts a pack that is only a theme where installed ones are. */
+const installTheme = (name: string) => {
+  const dir = join(root, "home", "packs", name);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ name, version: "1.0.0", atogaki: { theme: "theme.json" } }));
+  writeFileSync(join(dir, "theme.json"), JSON.stringify({ ...THEMES.night, id: name }));
+};
+
 const remote = (name: string, url: string) => execFileSync("git", ["-C", repo, "remote", "add", name, url]);
 const repoPolicy = (value: unknown) => writeFileSync(join(repo, ".atogaki", "policy.json"), JSON.stringify(value));
 const userConfig = (value: unknown) => writeFileSync(join(root, "home", "config.json"), JSON.stringify(value));
@@ -160,6 +168,7 @@ describe("library", () => {
   };
 
   it("records a render with its look and steps, and ties looks of the same work together", async () => {
+    installTheme("terminal");
     const board = sampleBoards("core").full;
     const city = await recordReel(board, video("city.mp4"));
     const editor = await recordReel({ ...board, pack: "terminal", theme: "night" }, video("editor.mp4"));
@@ -194,8 +203,7 @@ describe("library", () => {
 
 describe("animations", () => {
   it("names a pattern that matches nothing", async () => {
-    const packs = await Promise.all(["arcade", "core"].map((name) => resolvePack(name)));
-    const core = packs.slice(1);
+    const core = [await resolvePack("core")];
     expect(() => checkPatterns(["core/*", "!core/scan"], core)).not.toThrow();
     expect(() => checkPatterns(["core/scna"], core)).toThrow('"core/scna"');
   });
@@ -228,9 +236,9 @@ describe("a new pack", () => {
     await expect(newPack(join(root, "..."))).rejects.toThrow("does not make a name");
   }, 30_000);
 
-  it("comes with a guide, and with packs to learn from", () => {
+  it("comes with a guide, and with a pack to learn from", () => {
     expect(existsSync(guide())).toBe(true);
-    for (const name of ["core", "arcade", "blueprint", "terminal"]) expect(existsSync(join(examples(), `pack-${name}`, "src"))).toBe(true);
+    expect(existsSync(join(examples(), "index.ts"))).toBe(true);
   });
 });
 

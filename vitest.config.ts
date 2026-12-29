@@ -1,9 +1,12 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 /**
  * Tests run against package sources rather than built output, so a test run
- * never depends on a stale `dist`.
+ * never depends on a stale `dist`. Atogaki's own folder is one that is not
+ * there, so that it never depends on, or touches, what a developer has in theirs.
  */
 export default defineConfig({
   resolve: {
@@ -22,5 +25,5 @@ export default defineConfig({
       },
     ],
   },
-  test: { include: ["packages/*/test/**/*.test.ts"] },
+  test: { include: ["packages/*/test/**/*.test.ts"], env: { ATOGAKI_HOME: join(tmpdir(), "atogaki-no-home") } },
 });

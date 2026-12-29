@@ -4,6 +4,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { toAbstract } from "@atogaki/director";
+import { listPacks } from "@atogaki/packs";
 import { checkPack, compose, listAnimations, locate, preview, render } from "@atogaki/render";
 import { Cut, duration, onScreenText, schedule, Size, type Storyboard } from "@atogaki/schema";
 import { addToLibrary, detail, recordReel } from "./library.js";
@@ -347,7 +348,8 @@ async function pack(command: string | undefined, target: string | undefined, val
       return testPack(target ?? ".", values);
     case "guide":
       say(guide());
-      say(`The built-in packs are in ${join(examples(), "pack-*")}`);
+      say(`The code of the core pack is in ${examples()}`);
+      for (const { name, dir } of await listPacks()) say(`The code of ${name} is in ${dir}`);
       return 0;
     default:
       throw new Error("the pack commands are `atogaki pack new`, `atogaki pack test`, and `atogaki pack guide`");

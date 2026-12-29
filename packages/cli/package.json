@@ -13,10 +13,8 @@
     "@atogaki/adapters": "*",
     "@atogaki/director": "*",
     "@atogaki/library": "*",
-    "@atogaki/pack-arcade": "*",
-    "@atogaki/pack-blueprint": "*",
     "@atogaki/pack-core": "*",
-    "@atogaki/pack-terminal": "*",
+    "@atogaki/packs": "*",
     "@atogaki/render": "*",
     "@atogaki/schema": "*",
     "zod": "^4.6.7"
