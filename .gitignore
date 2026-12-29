@@ -4,3 +4,4 @@ dist/
 reels/
 .DS_Store
 .env
+packages/packs/included/
