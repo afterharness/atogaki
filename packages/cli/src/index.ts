@@ -13,6 +13,7 @@ import { installPacks, printPacks, removePacks, searchPacks, updatePacks, writeP
 import { policyFor, savedStyle } from "./policy.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
 import { approve, isApproved, openProject, textHash, type Project } from "./store.js";
+import { update } from "./update.js";
 
 const HELP = `atogaki: turn a coding agent session into a short video
 
@@ -24,6 +25,7 @@ const HELP = `atogaki: turn a coding agent session into a short video
   atogaki library add <path...> add videos made earlier; a path is a file or a folder
   atogaki validate [storyboard] check a storyboard edited by hand or by a model
   atogaki animations [pack...]  list the animations of these packs, or of all you have
+  atogaki update                get the latest version of Atogaki
   atogaki --version             print the version
 
 Packs
@@ -69,6 +71,10 @@ Rendering
 
 Review
   --approve <code>              approve the text that "atogaki review" printed the code for
+
+For update
+  --check                       only tell whether there is a newer version
+  --force                       install the latest release even in place of a checkout
 `;
 
 const OPTIONS = {
@@ -88,6 +94,8 @@ const OPTIONS = {
   docker: { type: "boolean" },
   mute: { type: "boolean" },
   approve: { type: "string" },
+  check: { type: "boolean" },
+  force: { type: "boolean" },
   port: { type: "string" },
   stills: { type: "string" },
   help: { type: "boolean", short: "h" },
@@ -422,6 +430,10 @@ async function run(args: string[]): Promise<number> {
       return 0;
     case "pack":
       return pack(target, positionals.slice(2), values);
+    case "update":
+      if (target) throw new Error("update always gets the latest version; for another one, see https://atogaki.dev/install/#update");
+      await update({ version: await version(), check: values.check, force: values.force }, say);
+      return 0;
     default:
       throw new Error(`unknown command "${command}"; see atogaki --help`);
   }

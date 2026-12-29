@@ -9,21 +9,30 @@ export const indexAddress = (): string => process.env.ATOGAKI_PACKS ?? "https://
 const PATIENCE = 30_000;
 
 /**
+ * Asks for an address, whatever the answer is.
+ * @throws naming the host, when there is no answer.
+ */
+export function reach(address: string, options: RequestInit = {}): Promise<Response> {
+  return fetch(address, { signal: AbortSignal.timeout(PATIENCE), ...options }).catch((error: Error) => {
+    throw new Error(`could not reach ${new URL(address).host}: ${error.cause instanceof Error ? error.cause.message : error.message}`);
+  });
+}
+
+/**
  * Reads an address, or a file when it is a `file:` one.
  * @throws in words that tell a missing network from a missing file.
  */
-async function load(address: string): Promise<Buffer> {
+export async function load(address: string): Promise<Buffer> {
   if (address.startsWith("file:")) return readFile(fileURLToPath(address));
-  const response = await fetch(address, { signal: AbortSignal.timeout(PATIENCE) }).catch((error: Error) => {
-    throw new Error(`could not reach ${new URL(address).host}: ${error.cause instanceof Error ? error.cause.message : error.message}`);
-  });
+  const response = await reach(address);
   if (!response.ok) throw new Error(`could not download ${address}: the answer was ${response.status}`);
   return Buffer.from(await response.arrayBuffer());
 }
 
 /**
- * The published packs, by name. This and `download` are all that Atogaki asks
- * the network for, and neither says anything about the person or their work.
+ * The published packs, by name. Besides this and `download`, Atogaki itself only
+ * asks the network for its own updates, and only when told to. None of it says
+ * anything about the person or their work.
  * @throws when the list cannot be reached or understood.
  */
 export async function readIndex(): Promise<PackListing[]> {
@@ -35,7 +44,7 @@ export async function readIndex(): Promise<PackListing[]> {
     throw new Error(`the list of packs at ${indexAddress()} is not valid JSON`);
   }
   const result = PackIndex.safeParse(value);
-  if (!result.success) throw new Error("the list of packs is in a form that this version does not know; update Atogaki");
+  if (!result.success) throw new Error("the list of packs is in a form that this version does not know; update Atogaki with: atogaki update");
   return result.data.packs.sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 

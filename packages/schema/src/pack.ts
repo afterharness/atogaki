@@ -40,7 +40,7 @@ export type PackManifest = z.infer<typeof PackManifest>;
 export function apiProblem(api: number): string | null {
   if (api === PACK_API) return null;
   return api > PACK_API
-    ? `it was made for a newer Atogaki (pack API ${api}, and this one has ${PACK_API}); update Atogaki`
+    ? `it was made for a newer Atogaki (pack API ${api}, and this one has ${PACK_API}); update Atogaki with: atogaki update`
     : `it was made for an older Atogaki (pack API ${api}, and this one has ${PACK_API}); look for a newer version of the pack`;
 }
 
