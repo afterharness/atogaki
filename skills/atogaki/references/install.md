@@ -35,6 +35,7 @@ A bare Linux server on x64 may lack libraries that Chrome needs. Installing the 
 | It says | Do |
 | --- | --- |
 | `spawn ffmpeg ENOENT` | Install ffmpeg |
+| `.cache can be changed by another user account` | `~/.cache` was there already, and the user's group may write to it. With the user's consent, run `chmod go-w ~/.cache` |
 | `no saved sessions found` | There is no session on this computer for an agent that Atogaki reads. Pass the path of a session file |
 | `videos are not allowed` | The repo's or the user's policy forbids it. Pass on the reason and stop |
 | `Abstract mode` | The repo is not known to be the user's own. See the rules in the skill |
