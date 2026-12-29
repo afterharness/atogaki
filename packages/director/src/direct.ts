@@ -1,5 +1,5 @@
-import type { Cut, Deed, FileChange, Session, SessionEvent, Step, Storyboard, Tier } from "@ekonte/schema";
-import { duration } from "@ekonte/schema/browser";
+import type { Cut, Deed, FileChange, Session, SessionEvent, Step, Storyboard, Tier } from "@atogaki/schema";
+import { duration } from "@atogaki/schema/browser";
 import { creditModels } from "./credit.js";
 import type { Slice } from "./slice.js";
 import { CHECKS, fileChanges, gather, type Material, type Moment } from "./moments.js";

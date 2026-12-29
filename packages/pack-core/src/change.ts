@@ -1,4 +1,4 @@
-import { arc, besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, lineWeight, middle, mix, panel, part, roomySide, scrolled, shortName, tag, top, type Box, type Brush, type Shot } from "@ekonte/stage";
+import { arc, besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, lineWeight, middle, mix, panel, part, roomySide, scrolled, shortName, tag, top, type Box, type Brush, type Shot } from "@atogaki/stage";
 
 /** `limiter.ts  +38 −2` */
 const summary = (path: string, { added, removed }: { added: number; removed: number }) => `${shortName(path)}  +${added}${removed ? ` −${removed}` : ""}`;

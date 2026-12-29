@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Step, Storyboard } from "@ekonte/schema";
-import { dawn, Film, type World } from "@ekonte/stage";
+import type { Step, Storyboard } from "@atogaki/schema";
+import { dawn, Film, type World } from "@atogaki/stage";
 
 /** Files side by side, as tall as they have lines. */
 const row: World = {

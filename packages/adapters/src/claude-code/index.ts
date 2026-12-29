@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { readdir, readFile, stat } from "node:fs/promises";
-import type { DiffLine } from "@ekonte/schema";
+import type { DiffLine } from "@atogaki/schema";
 import type { Adapter, RawEvent, SessionRef } from "../adapter.js";
 import {
   countHunks,

@@ -1,5 +1,5 @@
 {
-  "name": "@ekonte/pack-arcade",
+  "name": "@atogaki/pack-arcade",
   "version": "0.2.0",
   "license": "MIT",
   "private": true,
@@ -16,12 +16,12 @@
     "theme.json"
   ],
   "dependencies": {
-    "@ekonte/schema": "*",
-    "@ekonte/stage": "*",
+    "@atogaki/schema": "*",
+    "@atogaki/stage": "*",
     "@fontsource/silkscreen": "^6.0.0",
     "@fontsource/jetbrains-mono": "^6.0.1"
   },
-  "ekonte": {
+  "atogaki": {
     "entry": "dist/index.js",
     "theme": "theme.json",
     "sounds": "sounds.json",

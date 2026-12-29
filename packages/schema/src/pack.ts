@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ACTIONS, type Action } from "./storyboard.js";
 
 /**
- * The `ekonte` part of a pack's `package.json`. Every part is optional, but a
+ * The `atogaki` part of a pack's `package.json`. Every part is optional, but a
  * pack has to bring something: what it leaves out comes from the core pack.
  */
 export const PackManifest = z
@@ -19,11 +19,11 @@ export const PackManifest = z
 export type PackManifest = z.infer<typeof PackManifest>;
 
 /**
- * Validates the `ekonte` part of a manifest.
+ * Validates the `atogaki` part of a manifest.
  * @throws with a readable list of problems.
  */
 export function parsePackManifest(value: unknown): PackManifest {
   const result = PackManifest.safeParse(value);
-  if (!result.success) throw new Error(`invalid "ekonte" in package.json:\n${z.prettifyError(result.error)}`);
+  if (!result.success) throw new Error(`invalid "atogaki" in package.json:\n${z.prettifyError(result.error)}`);
   return result.data;
 }

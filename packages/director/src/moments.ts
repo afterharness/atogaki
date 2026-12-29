@@ -1,5 +1,5 @@
-import { keyCommand, splitCommand } from "@ekonte/adapters";
-import { cropLine, type EventOf, type FileChange, type Session, type SessionEvent, type ShellClass, type StepOf } from "@ekonte/schema";
+import { keyCommand, splitCommand } from "@atogaki/adapters";
+import { cropLine, type EventOf, type FileChange, type Session, type SessionEvent, type ShellClass, type StepOf } from "@atogaki/schema";
 import { dropNoise } from "./noise.js";
 import { commitSubjects } from "./slice.js";
 import { quickEdit, readableEdit } from "./pace.js";

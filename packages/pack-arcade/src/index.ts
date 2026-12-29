@@ -1,4 +1,4 @@
-import { definePack } from "@ekonte/stage";
+import { definePack } from "@atogaki/stage";
 import { level } from "./level.js";
 import * as moves from "./moves.js";
 

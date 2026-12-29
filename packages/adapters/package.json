@@ -1,10 +1,10 @@
 {
-  "name": "@ekonte/adapters",
+  "name": "@atogaki/adapters",
   "version": "0.2.0",
   "license": "MIT",
   "private": true,
   "type": "module",
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
   "files": ["dist"],
-  "dependencies": {"@ekonte/schema": "*"}
+  "dependencies": {"@atogaki/schema": "*"}
 }

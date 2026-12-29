@@ -2,8 +2,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-/** Marks files written by Ekonte, so an update never replaces anything else. */
-const MARK = "<!-- written by ekonte reel install -->";
+/** Marks files written by Atogaki, so an update never replaces anything else. */
+const MARK = "<!-- written by atogaki reel install -->";
 
 const config = (home: string) => process.env.XDG_CONFIG_HOME ?? join(home, ".config");
 
@@ -24,7 +24,7 @@ const HARNESSES: Record<string, { name: string; file: (home: string) => string; 
   },
 };
 
-const DESCRIPTION = "Turn this coding session into a short video with Ekonte";
+const DESCRIPTION = "Turn this coding session into a short video with Atogaki";
 
 /**
  * The instructions an agent follows for `/reel`.
@@ -33,20 +33,20 @@ const DESCRIPTION = "Turn this coding session into a short video with Ekonte";
  * mattered. It writes nothing: what is on screen comes from the transcript,
  * and approval stays with the person.
  */
-const STEPS = `Make a short video of the work done in this session with the \`ekonte\` command line tool.
+const STEPS = `Make a short video of the work done in this session with the \`atogaki\` command line tool.
 
-1. Run \`ekonte plan latest\`, and add any options the user gave you, such as \`--cut teaser\`, \`--commit <sha>\`, or \`--pack terminal\`. It prints the steps and the path of a \`storyboard.json\`. Check that the steps are from this session. If they are not, run \`ekonte plan <session id>\` with the right one.
+1. Run \`atogaki plan latest\`, and add any options the user gave you, such as \`--cut teaser\`, \`--commit <sha>\`, or \`--pack terminal\`. It prints the steps and the path of a \`storyboard.json\`. Check that the steps are from this session. If they are not, run \`atogaki plan <session id>\` with the right one.
 2. Read \`storyboard.json\` and edit only that file, and only to choose:
    - Delete steps that are beside the point. Keep the first and the last. Keep a failure if you keep what fixed it.
    - Change \`seconds\` where a step deserves more or less time. Most should stay near one second, and edits between two and five, so the code can be read.
    - Set \`"spotlight": true\` on the one edit that mattered most, and remove it elsewhere.
    - Shorten the opening prompt by cutting sentences from it. Do not reword it.
 3. Leave everything else alone. Do not add captions, titles, or explanations, and do not change commands, output, code, numbers, or outcomes: the video shows what really happened, and nothing else.
-4. Run \`ekonte validate\` and fix what it reports.
-5. Run \`ekonte review\`. It lists every string that will appear on screen. Show the user the full list and ask whether it is fine to publish. Never approve it yourself.
-6. When the user has said yes, run the \`ekonte review --approve <code>\` line that the tool printed, then \`ekonte render\`, and tell the user where the video is. If the text changes after that, start again at step 4.
+4. Run \`atogaki validate\` and fix what it reports.
+5. Run \`atogaki review\`. It lists every string that will appear on screen. Show the user the full list and ask whether it is fine to publish. Never approve it yourself.
+6. When the user has said yes, run the \`atogaki review --approve <code>\` line that the tool printed, then \`atogaki render\`, and tell the user where the video is. If the text changes after that, start again at step 4.
 
-If \`ekonte\` says that videos are not allowed for this repo, stop and pass on the reason.`;
+If \`atogaki\` says that videos are not allowed for this repo, stop and pass on the reason.`;
 
 function commandFile(id: string): string {
   const { skill } = HARNESSES[id] as (typeof HARNESSES)[string];
@@ -65,7 +65,7 @@ export async function installReel(id: string | undefined, home = homedir()): Pro
   if (!harness) throw new Error(`install for which harness? One of ${Object.keys(HARNESSES).join(", ")}`);
   const file = harness.file(home);
   const existing = await readFile(file, "utf8").catch(() => null);
-  if (existing !== null && !existing.includes(MARK)) throw new Error(`${file} already exists and is not from Ekonte; move it away first`);
+  if (existing !== null && !existing.includes(MARK)) throw new Error(`${file} already exists and is not from Atogaki; move it away first`);
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, commandFile(id as string));
   return { file, call: harness.call, name: harness.name };

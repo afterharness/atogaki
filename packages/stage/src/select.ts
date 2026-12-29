@@ -1,4 +1,4 @@
-import type { Step, Storyboard } from "@ekonte/schema/browser";
+import type { Step, Storyboard } from "@atogaki/schema/browser";
 import { createRng } from "./rng.js";
 import type { Animation, Pack } from "./scene.js";
 

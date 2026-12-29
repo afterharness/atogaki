@@ -1,4 +1,4 @@
-import { clamp, contrast, easeInOut, part, shortName, tail, write, type Box, type Brush, type Scene, type World } from "@ekonte/stage";
+import { clamp, contrast, easeInOut, part, shortName, tail, write, type Box, type Brush, type Scene, type World } from "@atogaki/stage";
 import { blank, editing, reading, type Edited } from "./buffer.js";
 import { monitor, shell } from "./shell.js";
 import { arrange, pointer, tree } from "./tree.js";

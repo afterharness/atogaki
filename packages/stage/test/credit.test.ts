@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { creditText } from "@ekonte/stage";
+import { creditText } from "@atogaki/stage";
 
 const models = ["claude-opus-5-6", "claude-haiku-4-5"];
 

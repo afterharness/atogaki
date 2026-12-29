@@ -1,12 +1,12 @@
 import { spawn } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { schedule, type Storyboard } from "@ekonte/schema";
+import { schedule, type Storyboard } from "@atogaki/schema";
 import { packageDir } from "./pack.js";
 
 /**
  * The only module that knows about HyperFrames. It is a young project that
- * releases often, so its version is pinned exactly and everything Ekonte
+ * releases often, so its version is pinned exactly and everything Atogaki
  * needs from it goes through the functions here.
  */
 interface Run {
@@ -80,7 +80,7 @@ export async function render(dir: string, options: RenderOptions): Promise<strin
     if (progress) options.onProgress?.(JSON.parse(progress[1] as string).pct);
   });
   if (result.code !== 0) throw new Error(`render failed:\n${tail(result)}`);
-  const broken = [...new Set(Array.from(result.stderr.matchAll(/ekonte: (.+ failed: .*)/g), (match) => match[1]))];
+  const broken = [...new Set(Array.from(result.stderr.matchAll(/atogaki: (.+ failed: .*)/g), (match) => match[1]))];
   if (broken.length > 0) {
     await rm(target, { force: true });
     throw new Error(`nothing was rendered, because a pack has an error in it:\n${broken.join("\n")}`);

@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import { home } from "@ekonte/library";
-import { formatSession, onScreenText, parseStoryboard, type Session, type Storyboard } from "@ekonte/schema";
+import { home } from "@atogaki/library";
+import { formatSession, onScreenText, parseStoryboard, type Session, type Storyboard } from "@atogaki/schema";
 
 /** A storyboard on disk and where its session came from. */
 export interface Project {
@@ -18,7 +18,7 @@ export interface Project {
 const readText = (path: string) => readFile(path, "utf8").catch(() => null);
 
 /**
- * Saves a planned session under `~/.ekonte/sessions` and makes it the current
+ * Saves a planned session under `~/.atogaki/sessions` and makes it the current
  * one, so that `preview` and `render` need no argument.
  */
 export async function saveProject(name: string, session: Session, board: Storyboard, cwd: string | undefined): Promise<Project> {
@@ -43,7 +43,7 @@ export async function openProject(target: string | undefined, cwd = process.cwd(
     candidates.push(join(home(), "sessions", target, "storyboard.json"));
   } else {
     const current = await readText(join(home(), "current"));
-    if (!current) throw new Error("nothing planned yet; run `ekonte plan` first");
+    if (!current) throw new Error("nothing planned yet; run `atogaki plan` first");
     candidates.push(join(current.trim(), "storyboard.json"));
   }
   for (const file of candidates) {

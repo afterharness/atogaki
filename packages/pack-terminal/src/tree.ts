@@ -1,4 +1,4 @@
-import { clamp, easeOut, fade, mix, write, type AgentState, type Box, type Brush, type FileInfo, type FileState, type Scene } from "@ekonte/stage";
+import { clamp, easeOut, fade, mix, write, type AgentState, type Box, type Brush, type FileInfo, type FileState, type Scene } from "@atogaki/stage";
 import { crop, fill, hash, panes, shades, sign } from "./ui.js";
 
 /** Height of one row. */

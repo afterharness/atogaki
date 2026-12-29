@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import type { DiffLine, EventOf, SessionEvent, ShellClass } from "@ekonte/schema";
+import type { DiffLine, EventOf, SessionEvent, ShellClass } from "@atogaki/schema";
 import { scriptPatches } from "./patches.js";
 import { countHunks } from "./util.js";
 

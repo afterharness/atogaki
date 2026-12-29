@@ -1,7 +1,7 @@
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
-import { duration, type Size, type Storyboard } from "@ekonte/schema";
-import { FRAMES, type Casting, type FilmData } from "@ekonte/stage";
+import { duration, type Size, type Storyboard } from "@atogaki/schema";
+import { FRAMES, type Casting, type FilmData } from "@atogaki/stage";
 import { build } from "esbuild";
 import { hits } from "./cues.js";
 import { checkPatterns, filePath, packageDir, resolvePack, resolveTheme } from "./pack.js";
@@ -66,12 +66,12 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
   const imports = packs.map((item, index) => `import pack${index} from ${JSON.stringify(item.entry)};`);
   await build({
     stdin: {
-      contents: `import { play } from "@ekonte/stage";\n${imports.join("\n")}\nplay([${packs.map((_, index) => `pack${index}`)}], ${isCore});`,
+      contents: `import { play } from "@atogaki/stage";\n${imports.join("\n")}\nplay([${packs.map((_, index) => `pack${index}`)}], ${isCore});`,
       resolveDir: import.meta.dirname,
     },
     bundle: true,
     // Packs share this copy, so one in any folder works without installing it.
-    alias: { "@ekonte/stage": join(packageDir("@ekonte/stage"), "dist", "index.js") },
+    alias: { "@atogaki/stage": join(packageDir("@atogaki/stage"), "dist", "index.js") },
     format: "iife",
     platform: "browser",
     target: "chrome120",
@@ -98,7 +98,7 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${POLICY}">
-<title>Ekonte reel</title>
+<title>Atogaki reel</title>
 <style>${fonts.join("\n")}
 *{margin:0;padding:0}
 body{overflow:hidden;background:${theme.start.sky}}

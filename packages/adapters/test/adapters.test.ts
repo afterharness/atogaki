@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { formatSession, HARNESSES, parseSession, type SessionEvent } from "@ekonte/schema";
+import { formatSession, HARNESSES, parseSession, type SessionEvent } from "@atogaki/schema";
 import { capture, claudeCode, codex, opencode, pi, type Adapter } from "../src/index.js";
 
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
@@ -66,7 +66,7 @@ test("adapters reject each other's files", async () => {
 });
 
 test("a Claude Code session is found even when long rows fill both ends of its file", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "ekonte-"));
+  const dir = await mkdtemp(join(tmpdir(), "atogaki-"));
   const row = (type: string, text: string) =>
     JSON.stringify({ type, sessionId: "s", cwd: "/work/app", message: { role: type, content: text } });
   const long = "x".repeat(80_000);
@@ -86,7 +86,7 @@ describe("OpenCode's database", () => {
 
   /** Builds a database with the columns of version 2 that the adapter reads. */
   beforeAll(async () => {
-    home = await mkdtemp(join(tmpdir(), "ekonte-"));
+    home = await mkdtemp(join(tmpdir(), "atogaki-"));
     await mkdir(join(home, "opencode"));
     const db = new DatabaseSync(join(home, "opencode", "opencode.db"));
     db.exec(`

@@ -1,4 +1,4 @@
-import { clamp, glow, middle, part, rounded, streamed, streamLines, type Box, type Brush, type Shot } from "@ekonte/stage";
+import { clamp, glow, middle, part, rounded, streamed, streamLines, type Box, type Brush, type Shot } from "@atogaki/stage";
 import { written } from "./screen.js";
 import { atHome, float, hash, panes, pop, shades } from "./ui.js";
 

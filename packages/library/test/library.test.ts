@@ -3,7 +3,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { Catalog, importReels, probe, toView, type Reel } from "@ekonte/library";
+import { Catalog, importReels, probe, toView, type Reel } from "@atogaki/library";
 
 let samples: string;
 let root: string;
@@ -16,7 +16,7 @@ const makeVideo = (file: string, size: string) =>
   execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `testsrc=size=${size}:rate=10:duration=1`, "-pix_fmt", file.endsWith(".gif") ? "rgb8" : "yuv420p", file]);
 
 beforeAll(() => {
-  samples = mkdtempSync(join(tmpdir(), "ekonte-samples-"));
+  samples = mkdtempSync(join(tmpdir(), "atogaki-samples-"));
   makeVideo(join(samples, "wide.mp4"), "320x180");
   makeVideo(join(samples, "square.gif"), "120x120");
   makeVideo(join(samples, "tall.mp4"), "180x320");
@@ -25,7 +25,7 @@ beforeAll(() => {
 afterAll(() => rmSync(samples, { recursive: true, force: true }));
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "ekonte-library-"));
+  root = mkdtempSync(join(tmpdir(), "atogaki-library-"));
   home = join(root, "home");
   catalog = new Catalog(home);
 });

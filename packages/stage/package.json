@@ -1,5 +1,5 @@
 {
-  "name": "@ekonte/stage",
+  "name": "@atogaki/stage",
   "version": "0.2.0",
   "license": "MIT",
   "private": true,
@@ -14,7 +14,7 @@
     "dist"
   ],
   "dependencies": {
-    "@ekonte/schema": "*",
+    "@atogaki/schema": "*",
     "gsap": "^3.15.1"
   }
 }

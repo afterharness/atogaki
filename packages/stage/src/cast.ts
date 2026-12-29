@@ -1,4 +1,4 @@
-import type { Action, Step, Storyboard } from "@ekonte/schema/browser";
+import type { Action, Step, Storyboard } from "@atogaki/schema/browser";
 import { report } from "./inspect.js";
 import type { Animation } from "./scene.js";
 import { fits } from "./select.js";

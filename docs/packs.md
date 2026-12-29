@@ -5,11 +5,11 @@ A pack is an npm package or a folder. It can bring a theme, animations, a world,
 ## Start one
 
 ```sh
-ekonte pack new my-pack
-ekonte pack test ./my-pack --stills pictures
+atogaki pack new my-pack
+atogaki pack test ./my-pack --stills pictures
 ```
 
-The folder can be anywhere: Ekonte supplies `@ekonte/stage` when it bundles a pack, and the `tsconfig.json` in a new pack points at its types, so an editor or `tsc` can check your code. That file names a folder on your computer, so it stays out of git; run `ekonte pack new` in an empty folder to get another. The code can be JavaScript or TypeScript, with no build step.
+The folder can be anywhere: Atogaki supplies `@atogaki/stage` when it bundles a pack, and the `tsconfig.json` in a new pack points at its types, so an editor or `tsc` can check your code. That file names a folder on your computer, so it stays out of git; run `atogaki pack new` in an empty folder to get another. The code can be JavaScript or TypeScript, with no build step.
 
 A new pack has one animation:
 
@@ -24,7 +24,7 @@ my-pack/
 {
   "name": "my-pack",
   "type": "module",
-  "ekonte": {
+  "atogaki": {
     "entry": "index.js",
     "theme": "theme.json",
     "animations": { "run": ["shockwave"] }
@@ -33,7 +33,7 @@ my-pack/
 ```
 
 ```js
-import { defineAnimation, definePack, easeOut, fade, part, ring, terminal } from "@ekonte/stage";
+import { defineAnimation, definePack, easeOut, fade, part, ring, terminal } from "@atogaki/stage";
 
 const shockwave = defineAnimation({
   id: "my-pack/shockwave",
@@ -53,18 +53,18 @@ export default definePack({ id: "my-pack", name: "My pack", animations: [shockwa
 The name in `package.json`, the `id` of the pack, and the first part of every animation's id have to be the same. Use the pack on its own, next to others, or only for its colors:
 
 ```sh
-ekonte plan latest --pack ./my-pack
-ekonte plan latest --pack arcade --with ./my-pack
-ekonte plan latest --pack terminal --theme ./my-pack
+atogaki plan latest --pack ./my-pack
+atogaki plan latest --pack arcade --with ./my-pack
+atogaki plan latest --pack terminal --theme ./my-pack
 ```
 
-All parts of `ekonte` are optional: `entry`, `theme`, `sounds`, and `animations`. A pack that is only a theme has just that:
+All parts of `atogaki` are optional: `entry`, `theme`, `sounds`, and `animations`. A pack that is only a theme has just that:
 
 ```json
-{ "name": "sunset", "ekonte": { "theme": "theme.json" } }
+{ "name": "sunset", "atogaki": { "theme": "theme.json" } }
 ```
 
-`ekonte.animations` in `package.json` lists your animations by action. Pack code never runs in Node, so this is how `ekonte animations` and `--animations` know them. The pack test reports a list that is out of date.
+`atogaki.animations` in `package.json` lists your animations by action. Pack code never runs in Node, so this is how `atogaki animations` and `--animations` know them. The pack test reports a list that is out of date.
 
 ## What the stage does for you
 
@@ -197,8 +197,8 @@ The full format is in [`sounds.schema.json`](../packages/schema/json/sounds.sche
 ## Testing
 
 ```sh
-ekonte pack test ./my-pack --stills pictures                                     # everything
-ekonte pack test ./my-pack --animations my-pack/shockwave --size 1:1 --stills pictures   # one animation, in seconds
+atogaki pack test ./my-pack --stills pictures                                    # everything
+atogaki pack test ./my-pack --animations my-pack/shockwave --size 1:1 --stills pictures  # one animation, in seconds
 ```
 
 The test plays invented sessions through your pack, in each frame shape: one in which every animation of yours plays once, whatever its conditions, one with every action and several agents, one with almost no data, one with all text hidden, and a tiny one that fails. It also tries your pack in the themes `dawn` and `night`, and your theme on the built-in worlds. It draws two films a second time in another order, to check that frames do not depend on each other.
@@ -207,4 +207,4 @@ It reports errors that your code throws, conditions that no step can meet, block
 
 It cannot tell whether an animation looks good, or whether there is anything to see at all. `--stills` saves pictures for that: a sheet per animation that shows it at 10, 25, 40, 55, 70, and 90 percent, and sheets of a whole film. Then watch and listen to a render too.
 
-To have a coding agent write a pack, install the `ekonte-pack` skill with `just install-skill`. It knows how to test one and what to look for in the pictures.
+To have a coding agent write a pack, install the `atogaki-pack` skill with `just install-skill`. It knows how to test one and what to look for in the pictures.

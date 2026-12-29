@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import type { Sounds } from "@ekonte/schema";
+import type { Sounds } from "@atogaki/schema";
 import { filePath, type PackRef } from "./pack.js";
 import { RATE, type Recordings } from "./synth.js";
 

@@ -1,4 +1,4 @@
-import type { Action, Deed, Size, Slot, Step, StepOf } from "@ekonte/schema/browser";
+import type { Action, Deed, Size, Slot, Step, StepOf } from "@atogaki/schema/browser";
 import type { Rng } from "./rng.js";
 import type { Theme } from "./theme.js";
 

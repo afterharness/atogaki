@@ -1,5 +1,5 @@
-import { keyCommand } from "@ekonte/adapters";
-import type { EventOf, SessionEvent, ShellClass } from "@ekonte/schema";
+import { keyCommand } from "@atogaki/adapters";
+import type { EventOf, SessionEvent, ShellClass } from "@atogaki/schema";
 
 /** A run of failures of the same check, and how it ended. */
 export interface Struggle {

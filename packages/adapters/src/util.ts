@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import { open, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import type { DiffLine } from "@ekonte/schema";
+import type { DiffLine } from "@atogaki/schema";
 
 /** Loosely typed JSON, for walking formats that other projects own. */
 export type Json = Record<string, any>;

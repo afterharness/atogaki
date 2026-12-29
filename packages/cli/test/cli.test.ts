@@ -3,9 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Catalog } from "@ekonte/library";
-import { checkPatterns, resolvePack, sampleBoards } from "@ekonte/render";
-import { THEMES } from "@ekonte/stage";
+import { Catalog } from "@atogaki/library";
+import { checkPatterns, resolvePack, sampleBoards } from "@atogaki/render";
+import { THEMES } from "@atogaki/stage";
 import { main } from "../src/index.js";
 import { recordReel } from "../src/library.js";
 import { guide, newPack } from "../src/new-pack.js";
@@ -17,14 +17,14 @@ let root: string;
 let repo: string;
 const saved = { ...process.env };
 
-/** Makes a throwaway repo, with Ekonte's and gh's settings in throwaway folders too. */
+/** Makes a throwaway repo, with Atogaki's and gh's settings in throwaway folders too. */
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "ekonte-"));
+  root = mkdtempSync(join(tmpdir(), "atogaki-"));
   repo = join(root, "repo");
-  mkdirSync(join(repo, ".ekonte"), { recursive: true });
+  mkdirSync(join(repo, ".atogaki"), { recursive: true });
   mkdirSync(join(root, "home"));
   mkdirSync(join(root, "gh"));
-  process.env.EKONTE_HOME = join(root, "home");
+  process.env.ATOGAKI_HOME = join(root, "home");
   process.env.GH_CONFIG_DIR = join(root, "gh");
   execFileSync("git", ["init", "-q", repo]);
   execFileSync("git", ["-C", repo, "config", "user.name", "Sam Sample"]);
@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 const remote = (name: string, url: string) => execFileSync("git", ["-C", repo, "remote", "add", name, url]);
-const repoPolicy = (value: unknown) => writeFileSync(join(repo, ".ekonte", "policy.json"), JSON.stringify(value));
+const repoPolicy = (value: unknown) => writeFileSync(join(repo, ".atogaki", "policy.json"), JSON.stringify(value));
 const userConfig = (value: unknown) => writeFileSync(join(root, "home", "config.json"), JSON.stringify(value));
 
 describe("policy", () => {
@@ -82,7 +82,7 @@ describe("policy", () => {
   });
 
   it("refuses to guess when a policy file is broken", async () => {
-    writeFileSync(join(repo, ".ekonte", "policy.json"), "{ policy: deny }");
+    writeFileSync(join(repo, ".atogaki", "policy.json"), "{ policy: deny }");
     await expect(policyFor(repo)).rejects.toThrow("not valid JSON");
     repoPolicy({ policy: "none" });
     await expect(policyFor(repo)).rejects.toThrow("must be public, abstract, or deny");
@@ -175,7 +175,7 @@ describe("library", () => {
   it("knows packs and themes by name, and never by the folder they are in", async () => {
     const mine = join(root, "mine");
     mkdirSync(mine);
-    writeFileSync(join(mine, "package.json"), JSON.stringify({ name: "sunset", ekonte: { theme: "theme.json" } }));
+    writeFileSync(join(mine, "package.json"), JSON.stringify({ name: "sunset", atogaki: { theme: "theme.json" } }));
     writeFileSync(join(mine, "theme.json"), JSON.stringify({ ...THEMES.night, id: "evening" }));
     const reel = await recordReel({ ...sampleBoards(mine).tiny, with: [mine], theme: mine }, video("mine.mp4"));
     expect(reel).toMatchObject({ pack: "sunset", with: ["sunset"], theme: "evening" });
@@ -243,7 +243,7 @@ describe("reel command", () => {
       expect(text).toContain("Never approve it yourself");
       await installReel(id, root);
       writeFileSync(file, "my own command");
-      await expect(installReel(id, root)).rejects.toThrow("not from Ekonte");
+      await expect(installReel(id, root)).rejects.toThrow("not from Atogaki");
       expect(readFileSync(file, "utf8")).toBe("my own command");
     }
     await expect(installReel("vim", root)).rejects.toThrow("which harness");

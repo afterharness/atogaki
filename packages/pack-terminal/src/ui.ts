@@ -1,4 +1,4 @@
-import { clamp, easeBack, fade, middle, mix, part, rounded, type Box, type Brush, type Crew, type Frame, type Scene, type Theme } from "@ekonte/stage";
+import { clamp, easeBack, fade, middle, mix, part, rounded, type Box, type Brush, type Crew, type Frame, type Scene, type Theme } from "@atogaki/stage";
 
 /** Where each part of the screen is, in pixels. */
 export interface Panes {

@@ -1,5 +1,5 @@
-import { classify } from "@ekonte/adapters";
-import type { Header, Session, SessionEvent } from "@ekonte/schema";
+import { classify } from "@atogaki/adapters";
+import type { Header, Session, SessionEvent } from "@atogaki/schema";
 
 type Loose<T> = T extends SessionEvent ? Omit<T, "id" | "agent" | "t"> & Partial<Pick<T, "id" | "agent" | "t">> : never;
 

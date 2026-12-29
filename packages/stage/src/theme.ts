@@ -1,6 +1,6 @@
-import type { Theme } from "@ekonte/schema/browser";
+import type { Theme } from "@atogaki/schema/browser";
 
-export type { Scenery, Theme } from "@ekonte/schema/browser";
+export type { Scenery, Theme } from "@atogaki/schema/browser";
 
 const TYPE = {
   fonts: { display: "JetBrains Mono", code: "JetBrains Mono" },

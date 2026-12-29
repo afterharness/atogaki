@@ -1,4 +1,4 @@
-import { clamp, createRng, easeInOut, easeOut, fade, glow, part, streamed, streamLines, wrapped, write, type Box, type Brush, type Point, type Scene, type Theme } from "@ekonte/stage";
+import { clamp, createRng, easeInOut, easeOut, fade, glow, part, streamed, streamLines, wrapped, write, type Box, type Brush, type Point, type Scene, type Theme } from "@atogaki/stage";
 import { fill, hash, shades } from "./ui.js";
 
 type Lines = Extract<Scene["steps"][number]["step"], { action: "edit" }>["data"]["lines"];

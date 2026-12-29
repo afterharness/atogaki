@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
-import type { Storyboard } from "@ekonte/schema";
-import arcade from "@ekonte/pack-arcade";
-import { sampleBoards } from "@ekonte/render";
-import { dawn, Film, type World } from "@ekonte/stage";
+import type { Storyboard } from "@atogaki/schema";
+import arcade from "@atogaki/pack-arcade";
+import { sampleBoards } from "@atogaki/render";
+import { dawn, Film, type World } from "@atogaki/stage";
 import type { Level } from "../src/course.js";
 
 const world = arcade.world as World;

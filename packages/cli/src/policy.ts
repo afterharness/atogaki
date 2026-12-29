@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
-import { home } from "@ekonte/library";
-import { locate } from "@ekonte/render";
-import { Storyboard } from "@ekonte/schema";
+import { home } from "@atogaki/library";
+import { locate } from "@atogaki/render";
+import { Storyboard } from "@atogaki/schema";
 import { z } from "zod";
 
 /** How much of a repo may be shown, from least to most strict. */
@@ -21,13 +21,13 @@ export interface Policy {
   blocklist: string[];
 }
 
-/** Contents of a repo's `.ekonte/policy.json`. */
+/** Contents of a repo's `.atogaki/policy.json`. */
 interface RepoFile {
   policy?: Level;
   blocklist?: string[];
 }
 
-/** Contents of the user's `~/.ekonte/config.json`. */
+/** Contents of the user's `~/.atogaki/config.json`. */
 export interface UserConfig {
   /** Accounts that count as the user's own: `name` or `github.com/name`. */
   accounts?: string[];
@@ -115,7 +115,7 @@ const stricter = (a: Level, b: Level): Level => (LEVELS.indexOf(a) >= LEVELS.ind
 /** The policy file for a directory: the nearest one, up to the repo's root. */
 async function findRepoFile(cwd: string, root: string): Promise<RepoFile | null> {
   for (let dir = cwd; ; dir = dirname(dir)) {
-    const file = await readSettings<RepoFile>(join(dir, ".ekonte", "policy.json"));
+    const file = await readSettings<RepoFile>(join(dir, ".atogaki", "policy.json"));
     if (file) return file;
     if (dir === root || dir === dirname(dir) || root === "") return null;
   }
@@ -140,7 +140,7 @@ export async function policyFor(cwd: string | undefined): Promise<Policy> {
   let reason: string;
   if (file?.policy) {
     level = file.policy;
-    reason = "set by the repo's .ekonte/policy.json";
+    reason = "set by the repo's .atogaki/policy.json";
   } else {
     const urls = cwd ? (await git(cwd, "config", "--get-regexp", "^remote\\..*\\.url$")).split("\n").filter(Boolean) : [];
     const accounts = [...(user.accounts ?? []), ...(await ghAccounts())].map((name) => name.toLowerCase());
@@ -158,7 +158,7 @@ export async function policyFor(cwd: string | undefined): Promise<Policy> {
   }
   if (user.policy && stricter(level, user.policy) !== level) {
     level = user.policy;
-    reason = "set by your own ~/.ekonte/config.json";
+    reason = "set by your own ~/.atogaki/config.json";
   }
   return { level, reason, blocklist };
 }

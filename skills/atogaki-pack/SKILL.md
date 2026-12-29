@@ -1,13 +1,13 @@
 ---
-name: ekonte-pack
-description: Create, change, or test an Ekonte pack, which is a theme (colors and fonts), animations, a world, or sounds for the videos that the `ekonte` command line tool makes. Use when the user wants their own look, theme, color scheme, animation, animation style, scene, or sound effects for Ekonte reels, or when `ekonte pack test` reports something.
+name: atogaki-pack
+description: Create, change, or test an Atogaki pack, which is a theme (colors and fonts), animations, a world, or sounds for the videos that the `atogaki` command line tool makes. Use when the user wants their own look, theme, color scheme, animation, animation style, scene, or sound effects for Atogaki reels, or when `atogaki pack test` reports something.
 ---
 
-# Writing an Ekonte pack
+# Writing an Atogaki pack
 
 A pack is a folder with a `package.json`. It can bring a theme, animations, a world, and sounds, in any combination. Whatever it leaves out comes from the core pack, so make only what the user asked for.
 
-Read the guide before you write anything. `ekonte pack guide` prints where it is. It covers the whole API, and the built-in packs next to it, in `../packages/pack-*`, are complete examples. If `ekonte` is missing, tell the user to run `just install` in the Ekonte repo.
+Read the guide before you write anything. `atogaki pack guide` prints where it is. It covers the whole API, and the built-in packs next to it, in `../packages/pack-*`, are complete examples. If `atogaki` is missing, tell the user to run `just install` in the Atogaki repo.
 
 ## Choose the smallest thing that does it
 
@@ -20,18 +20,18 @@ Read the guide before you write anything. `ekonte pack guide` prints where it is
 
 ## Steps
 
-1. **Start** with `ekonte pack new <folder>`, in the user's project or wherever they want it. It writes an animation, a theme, and a `tsconfig.json` that knows the types of `@ekonte/stage`. Remove what you do not need, also from `ekonte` in `package.json`. For only a theme, delete `index.js`, `entry`, and `animations`.
-2. **Write.** Keep these names the same: `name` in `package.json`, the `id` in `definePack`, and the first part of every animation's id. List every animation under `ekonte.animations`.
+1. **Start** with `atogaki pack new <folder>`, in the user's project or wherever they want it. It writes an animation, a theme, and a `tsconfig.json` that knows the types of `@atogaki/stage`. Remove what you do not need, also from `atogaki` in `package.json`. For only a theme, delete `index.js`, `entry`, and `animations`.
+2. **Write.** Keep these names the same: `name` in `package.json`, the `id` in `definePack`, and the first part of every animation's id. List every animation under `atogaki.animations`.
 3. **Check the types**, if TypeScript is there: `npx tsc -p <folder>`.
 4. **Test what you are working on**, and look at it. This takes seconds:
 
    ```sh
-   ekonte pack test <folder> --animations my-pack/shockwave --size 1:1 --stills <pictures>
+   atogaki pack test <folder> --animations my-pack/shockwave --size 1:1 --stills <pictures>
    ```
 
    Then open `<pictures>/shockwave-1x1.jpg` and judge it, as described below. Change, test, and look again until it is good.
-5. **Test everything**, in both frame shapes: `ekonte pack test <folder> --stills <pictures>`. It must end with 0 errors. Look at the sheets of the whole film, `film-16x9*.jpg` and `film-1x1*.jpg`, and at every animation in both shapes.
-6. **Hand over.** Tell the user what you made and where the pictures are, and give them the command to try it on a session of theirs: `ekonte plan latest --pack <folder>`, `--with <folder>` to add its animations to another pack, or `--theme <folder>` for only its colors. To render a video for them, follow the `ekonte` skill: the text on screen needs their approval first.
+5. **Test everything**, in both frame shapes: `atogaki pack test <folder> --stills <pictures>`. It must end with 0 errors. Look at the sheets of the whole film, `film-16x9*.jpg` and `film-1x1*.jpg`, and at every animation in both shapes.
+6. **Hand over.** Tell the user what you made and where the pictures are, and give them the command to try it on a session of theirs: `atogaki plan latest --pack <folder>`, `--with <folder>` to add its animations to another pack, or `--theme <folder>` for only its colors. To render a video for them, follow the `atogaki` skill: the text on screen needs their approval first.
 
 Put pictures in a temporary folder, not in the pack.
 
@@ -66,10 +66,10 @@ For a theme, look at the film sheets: dark and light scenery both appear, files 
 | `<id> failed: …` | The code threw at that moment. A `render` with this pack fails too |
 | `never plays` | `when` or `needs` names something that the action does not have, or a value it never has |
 | `hardly ever plays` | Lower `min` |
-| `is missing from ekonte.animations`, `does not exist` | Make the list in `package.json` match the code |
+| `is missing from atogaki.animations`, `does not exist` | Make the list in `package.json` match the code |
 | `the id of the pack is …` | Use the same name in `package.json` and `definePack` |
 | `pale_theme`, `hard to read` | Move that color further from `panel` in lightness |
 | `text is … px` | Use at least 20 px, or 24 for what matters |
 | `hidden text is drawn with fillText` | Use `write` or a helper |
 
-Fix the pack, and not the test. If you think that Ekonte itself is wrong, tell the user.
+Fix the pack, and not the test. If you think that Atogaki itself is wrong, tell the user.

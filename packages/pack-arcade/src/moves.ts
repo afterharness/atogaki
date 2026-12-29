@@ -1,4 +1,4 @@
-import { arc, besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, middle, panel, part, roomySide, shortName, tag, terminal, top, wrap, write, type Brush, type Scene, type Shot } from "@ekonte/stage";
+import { arc, besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, middle, panel, part, roomySide, shortName, tag, terminal, top, wrap, write, type Brush, type Scene, type Shot } from "@atogaki/stage";
 import { levelOf } from "./level.js";
 import { BIRD, BIRD_DOWN, BOSS, burst, CHEST, COIN, HEART, snap, sprite, STAR } from "./sprites.js";
 

@@ -1,5 +1,5 @@
 {
-  "name": "@ekonte/pack-core",
+  "name": "@atogaki/pack-core",
   "version": "0.2.0",
   "license": "MIT",
   "private": true,
@@ -15,10 +15,10 @@
     "sounds.json"
   ],
   "dependencies": {
-    "@ekonte/stage": "*",
-    "@ekonte/schema": "*"
+    "@atogaki/stage": "*",
+    "@atogaki/schema": "*"
   },
-  "ekonte": {
+  "atogaki": {
     "entry": "dist/index.js",
     "sounds": "sounds.json",
     "animations": {

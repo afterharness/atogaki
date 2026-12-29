@@ -1,4 +1,4 @@
-import { cropChange, cropLine, type DiffLine } from "@ekonte/schema";
+import { cropChange, cropLine, type DiffLine } from "@atogaki/schema";
 
 /** Longest code line that is kept. Panels and editors wrap it. */
 export const CODE_WIDTH = 400;

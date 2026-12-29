@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { Catalog, home, importReels, probe, type Reel } from "@ekonte/library";
-import { resolvePack, resolveTheme } from "@ekonte/render";
-import { onScreenText, schedule, type Step, type Storyboard } from "@ekonte/schema";
+import { Catalog, home, importReels, probe, type Reel } from "@atogaki/library";
+import { resolvePack, resolveTheme } from "@atogaki/render";
+import { onScreenText, schedule, type Step, type Storyboard } from "@atogaki/schema";
 
 /** What a step does, in the words of the transcript. */
 export function detail(step: Step): string {

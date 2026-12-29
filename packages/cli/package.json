@@ -1,5 +1,5 @@
 {
-  "name": "ekonte",
+  "name": "atogaki",
   "version": "0.2.0",
   "license": "MIT",
   "private": true,
@@ -10,18 +10,18 @@
     "commands"
   ],
   "dependencies": {
-    "@ekonte/adapters": "*",
-    "@ekonte/director": "*",
-    "@ekonte/library": "*",
-    "@ekonte/pack-arcade": "*",
-    "@ekonte/pack-blueprint": "*",
-    "@ekonte/pack-core": "*",
-    "@ekonte/pack-terminal": "*",
-    "@ekonte/render": "*",
-    "@ekonte/schema": "*",
+    "@atogaki/adapters": "*",
+    "@atogaki/director": "*",
+    "@atogaki/library": "*",
+    "@atogaki/pack-arcade": "*",
+    "@atogaki/pack-blueprint": "*",
+    "@atogaki/pack-core": "*",
+    "@atogaki/pack-terminal": "*",
+    "@atogaki/render": "*",
+    "@atogaki/schema": "*",
     "zod": "^4.6.7"
   },
   "bin": {
-    "ekonte": "bin/ekonte.js"
+    "atogaki": "bin/atogaki.js"
   }
 }

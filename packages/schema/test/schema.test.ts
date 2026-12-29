@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { formatSession, jsonSchemas, parsePackManifest, parseSession, parseTheme, SessionEvent, type Session } from "@ekonte/schema";
+import { formatSession, jsonSchemas, parsePackManifest, parseSession, parseTheme, SessionEvent, type Session } from "@atogaki/schema";
 
 const session: Session = {
   header: {

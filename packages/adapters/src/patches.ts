@@ -1,4 +1,4 @@
-import type { DiffLine } from "@ekonte/schema";
+import type { DiffLine } from "@atogaki/schema";
 import { replaceHunk } from "./util.js";
 
 /** Changes that a script made to one file. */

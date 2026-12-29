@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { FileInfo } from "@ekonte/stage";
+import type { FileInfo } from "@atogaki/stage";
 import { arrange, ROW, rows } from "../src/tree.js";
 
 test("lists folders before files, and joins folders that hold only one folder", () => {

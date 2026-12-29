@@ -1,4 +1,4 @@
-import { definePack } from "@ekonte/stage";
+import { definePack } from "@atogaki/stage";
 import * as floats from "./floats.js";
 import * as passes from "./passes.js";
 import { screen } from "./screen.js";

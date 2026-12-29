@@ -9,15 +9,15 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: "@ekonte/schema/browser",
+        find: "@atogaki/schema/browser",
         replacement: fileURLToPath(new URL("./packages/schema/src/browser.ts", import.meta.url)),
       },
       {
-        find: "@ekonte/library/reel",
+        find: "@atogaki/library/reel",
         replacement: fileURLToPath(new URL("./packages/library/src/reel.ts", import.meta.url)),
       },
       {
-        find: /^@ekonte\/([a-z-]+)$/,
+        find: /^@atogaki\/([a-z-]+)$/,
         replacement: fileURLToPath(new URL("./packages/$1/src/index.ts", import.meta.url)),
       },
     ],

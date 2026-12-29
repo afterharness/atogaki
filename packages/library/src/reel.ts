@@ -1,4 +1,4 @@
-import { Cut, Size, Tier } from "@ekonte/schema";
+import { Cut, Size, Tier } from "@atogaki/schema";
 import { z } from "zod";
 
 /** One step of the storyboard a reel was rendered from, as a line in a list. */
@@ -33,7 +33,7 @@ export const Reel = z.object({
   title: z.string().min(1).max(200),
   file: z.string().describe("Absolute path of the video"),
   format: z.enum(["mp4", "gif"]),
-  size: Size.nullable().describe("Null when the shape is not one Ekonte renders"),
+  size: Size.nullable().describe("Null when the shape is not one Atogaki renders"),
   width: z.number(),
   height: z.number(),
   seconds: z.number(),
@@ -64,6 +64,6 @@ export type ReelPatch = z.infer<typeof ReelPatch>;
 export type ReelView = Omit<Reel, "file"> & {
   /** Name of the file, without its folder. */
   name: string;
-  /** The video was moved or deleted outside of Ekonte. */
+  /** The video was moved or deleted outside of Atogaki. */
   missing: boolean;
 };

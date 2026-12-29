@@ -1,5 +1,5 @@
 /// <reference types="gsap" preserve="true" />
-import type { Step } from "@ekonte/schema/browser";
+import type { Step } from "@atogaki/schema/browser";
 import { credit } from "./credit.js";
 import { crewStrip } from "./crew.js";
 import { castSteps } from "./cast.js";
@@ -54,7 +54,7 @@ function compareLists(packs: Pack[], listed: NonNullable<FilmData["strict"]>): v
     }
     const real = pack.animations.map((item) => `${item.handles} ${item.id}`);
     const said = Object.entries(listed[name] ?? {}).flatMap(([action, names]) => names.map((name) => `${action} ${pack.id}/${name}`));
-    for (const item of real) if (!said.includes(item)) report(`"${item}" is missing from ekonte.animations in the package.json of ${pack.id}`);
+    for (const item of real) if (!said.includes(item)) report(`"${item}" is missing from atogaki.animations in the package.json of ${pack.id}`);
     for (const item of said) if (!real.includes(item)) report(`package.json of ${pack.id} lists "${item}", which does not exist`);
   }
 }

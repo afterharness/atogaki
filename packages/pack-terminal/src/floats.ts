@@ -1,4 +1,4 @@
-import { clamp, codeBeside, defineAnimation, easeBack, easeInOut, easeOut, fade, middle, part, pulse, shortName, streamed, tag, tail, terminal, wrap, write, type Box, type Brush, type Scene, type Shot } from "@ekonte/stage";
+import { clamp, codeBeside, defineAnimation, easeBack, easeInOut, easeOut, fade, middle, part, pulse, shortName, streamed, tag, tail, terminal, wrap, write, type Box, type Brush, type Scene, type Shot } from "@atogaki/stage";
 import { editing, reading } from "./buffer.js";
 import { written } from "./screen.js";
 import { ROW } from "./tree.js";

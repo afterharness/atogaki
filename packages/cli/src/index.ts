@@ -3,9 +3,9 @@ import { rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import { toAbstract } from "@ekonte/director";
-import { checkPack, compose, listAnimations, locate, preview, render } from "@ekonte/render";
-import { Cut, duration, onScreenText, schedule, Size, type Storyboard } from "@ekonte/schema";
+import { toAbstract } from "@atogaki/director";
+import { checkPack, compose, listAnimations, locate, preview, render } from "@atogaki/render";
+import { Cut, duration, onScreenText, schedule, Size, type Storyboard } from "@atogaki/schema";
 import { addToLibrary, detail, recordReel } from "./library.js";
 import { guide, newPack } from "./new-pack.js";
 import { policyFor, savedStyle } from "./policy.js";
@@ -13,52 +13,52 @@ import { installReel } from "./reel.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
 import { approve, isApproved, openProject, textHash, type Project } from "./store.js";
 
-const HELP = `ekonte: turn a coding agent session into a short video
+const HELP = `atogaki: turn a coding agent session into a short video
 
-  ekonte                       pick a recent session and make a reel
-  ekonte plan [session]        write a storyboard; session is an id, a file, or "latest"
-  ekonte preview [storyboard]  open the cut in a browser, reloading on edits
-  ekonte review [storyboard]   list every string that will appear on screen
-  ekonte render [storyboard]   write the video
-  ekonte library add <path...> add videos made earlier; a path is a file or a folder
-  ekonte validate [storyboard] check a storyboard edited by hand or by a model
-  ekonte reel install <harness>
-                               add a /reel command to claude-code, codex, opencode, or pi
-  ekonte animations [pack...]  list the animations of these packs, or of all built-in ones
-  ekonte pack new <folder>     start a pack of your own: an animation and a theme
-  ekonte pack test [pack]      test a pack; pack is a name or a folder
-  ekonte pack guide            print where the guide to writing packs is
+  atogaki                       pick a recent session and make a reel
+  atogaki plan [session]        write a storyboard; session is an id, a file, or "latest"
+  atogaki preview [storyboard]  open the cut in a browser, reloading on edits
+  atogaki review [storyboard]   list every string that will appear on screen
+  atogaki render [storyboard]   write the video
+  atogaki library add <path...> add videos made earlier; a path is a file or a folder
+  atogaki validate [storyboard] check a storyboard edited by hand or by a model
+  atogaki reel install <harness>
+                                add a /reel command to claude-code, codex, opencode, or pi
+  atogaki animations [pack...]  list the animations of these packs, or of all built-in ones
+  atogaki pack new <folder>     start a pack of your own: an animation and a theme
+  atogaki pack test [pack]      test a pack; pack is a name or a folder
+  atogaki pack guide            print where the guide to writing packs is
 
 Packs, for pack test
-  --animations <id,...>        test only these animations, which is faster
-  --size 16:9|1:1              test only this frame shape
-  --stills <folder>            save pictures of every animation and of a whole film
+  --animations <id,...>         test only these animations, which is faster
+  --size 16:9|1:1               test only this frame shape
+  --stills <folder>             save pictures of every animation and of a whole film
 
 Planning
-  --cut teaser|standard|deep   length and pacing (default: standard)
-  --commit <sha>               only the work behind one commit
-  --title <text>               names the output file
-  --seed <number>              pick a different mix of animations
-  --abstract                   hide all code, names, and text
+  --cut teaser|standard|deep    length and pacing (default: standard)
+  --commit <sha>                only the work behind one commit
+  --title <text>                names the output file
+  --seed <number>               pick a different mix of animations
+  --abstract                    hide all code, names, and text
 
 Style, for plan, preview, and render
-  --pack <name>                the world it plays in, and its animations:
-                               core, arcade, blueprint, terminal, an npm package,
-                               or a folder
-  --with <pack,...>            let the animations of more packs join in
-  --animations <id,...>        choose animations: core/scan, core/*, or !core/scan
-  --theme <name>               dawn, night, the theme of any pack, or a JSON file
+  --pack <name>                 the world it plays in, and its animations:
+                                core, arcade, blueprint, terminal, an npm package,
+                                or a folder
+  --with <pack,...>             let the animations of more packs join in
+  --animations <id,...>         choose animations: core/scan, core/*, or !core/scan
+  --theme <name>                dawn, night, the theme of any pack, or a JSON file
 
 Rendering
-  --size 16:9|1:1              frame shape (default: 16:9)
-  --out <file>                 output file; a .gif name makes a GIF
-  --fps 30|60                  frames per second
-  --mute                       leave out the pack's sounds; GIFs never have any
-  --draft                      faster and rougher
-  --docker                     identical files on every machine
+  --size 16:9|1:1               frame shape (default: 16:9)
+  --out <file>                  output file; a .gif name makes a GIF
+  --fps 30|60                   frames per second
+  --mute                        leave out the pack's sounds; GIFs never have any
+  --draft                       faster and rougher
+  --docker                      identical files on every machine
 
 Review
-  --approve <code>             approve the text that "ekonte review" printed the code for
+  --approve <code>              approve the text that "atogaki review" printed the code for
 `;
 
 const OPTIONS = {
@@ -184,7 +184,7 @@ async function review(board: Storyboard, code?: string): Promise<boolean> {
     return true;
   }
   if (!isInteractive()) {
-    say(`Not approved. Read the list, then run: ekonte review --approve ${hash}`);
+    say(`Not approved. Read the list, then run: atogaki review --approve ${hash}`);
     return false;
   }
   const answer = await ask("Is all of this fine to publish? [y/N] ");
@@ -239,7 +239,7 @@ async function renderProject(project: Project, values: Values): Promise<number> 
 
 /** Adds videos made earlier to the library. */
 async function library(command: string | undefined, paths: string[], values: Values): Promise<number> {
-  if (command !== "add") throw new Error("the only library command is `ekonte library add <path...>`");
+  if (command !== "add") throw new Error("the only library command is `atogaki library add <path...>`");
   if (paths.length === 0) throw new Error("name the videos or folders to add");
   const { added, skipped } = await addToLibrary(paths, values.pack);
   for (const reel of added) say(`added    ${reel.title}  ·  ${reel.pack ?? "unknown pack"}`);
@@ -334,7 +334,7 @@ async function pack(command: string | undefined, target: string | undefined, val
       if (!target) throw new Error("name the folder for the new pack");
       const { dir, name, files } = await newPack(target);
       say(`Wrote ${name} to ${dir}: ${files.join(", ")}`);
-      say(`Test it with: ekonte pack test ${/\s/.test(dir) ? JSON.stringify(dir) : dir} --stills stills`);
+      say(`Test it with: atogaki pack test ${/\s/.test(dir) ? JSON.stringify(dir) : dir} --stills stills`);
       say(`How it all works: ${guide()}`);
       return 0;
     }
@@ -344,7 +344,7 @@ async function pack(command: string | undefined, target: string | undefined, val
       say(guide());
       return 0;
     default:
-      throw new Error("the pack commands are `ekonte pack new`, `ekonte pack test`, and `ekonte pack guide`");
+      throw new Error("the pack commands are `atogaki pack new`, `atogaki pack test`, and `atogaki pack guide`");
   }
 }
 
@@ -373,7 +373,7 @@ async function run(args: string[]): Promise<number> {
       describe((await openProject(target)).board);
       return 0;
     case "reel": {
-      if (target !== "install") throw new Error("the only reel command is `ekonte reel install <harness>`");
+      if (target !== "install") throw new Error("the only reel command is `atogaki reel install <harness>`");
       const { name, file, call } = await installReel(positionals[2]);
       say(`Wrote ${file}. Call it with ${call} in ${name}.`);
       return 0;
@@ -387,7 +387,7 @@ async function run(args: string[]): Promise<number> {
     case "pack":
       return pack(target, positionals[2], values);
     default:
-      throw new Error(`unknown command "${command}"; see ekonte --help`);
+      throw new Error(`unknown command "${command}"; see atogaki --help`);
   }
 }
 
@@ -396,7 +396,7 @@ export async function main(args: string[]): Promise<number> {
   try {
     return await run(args);
   } catch (error) {
-    process.stderr.write(`ekonte: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(`atogaki: ${error instanceof Error ? error.message : String(error)}\n`);
     return 1;
   }
 }

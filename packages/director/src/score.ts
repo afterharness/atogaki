@@ -1,4 +1,4 @@
-import type { Session, Tier } from "@ekonte/schema";
+import type { Session, Tier } from "@atogaki/schema";
 import { isNoise } from "./noise.js";
 import { findStruggles } from "./struggle.js";
 

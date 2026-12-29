@@ -1,4 +1,4 @@
-import { clamp, crewEntry, crewLines, crewNames, crewSign, crewTrack, deedColor, deedText, easeOut, part, write, type Box, type Brush, type Crew, type Scene } from "@ekonte/stage";
+import { clamp, crewEntry, crewLines, crewNames, crewSign, crewTrack, deedColor, deedText, easeOut, part, write, type Box, type Brush, type Crew, type Scene } from "@atogaki/stage";
 import { crop, fill, shades, sign, type Sign } from "./ui.js";
 
 interface Line {

@@ -3,8 +3,8 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { parsePackManifest, parseSounds, parseTheme, type Sounds } from "@ekonte/schema";
-import { THEMES, type Theme } from "@ekonte/stage";
+import { parsePackManifest, parseSounds, parseTheme, type Sounds } from "@atogaki/schema";
+import { THEMES, type Theme } from "@atogaki/stage";
 
 /** A pack found on disk. Its code has not been run, only located. */
 export interface PackRef {
@@ -65,16 +65,16 @@ function findPackage(name: string, from: string): string | null {
  * @throws when the pack is missing, or a part of it is not valid.
  */
 export async function resolvePack(name: string, cwd = process.cwd()): Promise<PackRef> {
-  const packageName = BUILT_IN.has(name) ? `@ekonte/pack-${name}` : name;
+  const packageName = BUILT_IN.has(name) ? `@atogaki/pack-${name}` : name;
   const dir = isPath(name) ? resolve(cwd, name) : (findPackage(packageName, cwd) ?? findPackage(packageName, import.meta.dirname));
   if (!dir || !existsSync(join(dir, "package.json"))) {
     throw new Error(`pack "${name}" not found; install it with npm, or give the path to its folder`);
   }
   const manifest = await readPart(join(dir, "package.json"), (text) => {
-    const { name: called, ekonte } = JSON.parse(text) as { name?: unknown; ekonte?: unknown };
+    const { name: called, atogaki } = JSON.parse(text) as { name?: unknown; atogaki?: unknown };
     if (typeof called !== "string" || called === "") throw new Error("a pack needs a name");
-    if (ekonte === undefined) throw new Error(`${called} is not an Ekonte pack: there is no "ekonte" in it`);
-    return { name: called, ...parsePackManifest(ekonte) };
+    if (atogaki === undefined) throw new Error(`${called} is not an Atogaki pack: there is no "atogaki" in it`);
+    return { name: called, ...parsePackManifest(atogaki) };
   });
   const entry = manifest.entry && join(dir, manifest.entry);
   if (entry && !existsSync(entry)) throw new Error(`${entry} not found, which package.json names as the entry of ${manifest.name}`);
@@ -110,7 +110,7 @@ export function checkPatterns(patterns: string[], packs: PackRef[]): void {
   for (const pattern of patterns) {
     const bare = pattern.replace(/^!/, "");
     if (ids.some((id) => matches(id, bare))) continue;
-    throw new Error(`no animation matches "${pattern}" in ${packs.map((pack) => pack.id).join(", ")}; see \`ekonte animations\``);
+    throw new Error(`no animation matches "${pattern}" in ${packs.map((pack) => pack.id).join(", ")}; see \`atogaki animations\``);
   }
 }
 

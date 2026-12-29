@@ -1,13 +1,13 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { stat } from "node:fs/promises";
-import { capture, claudeCode, codex, opencode, pi, type Adapter, type SessionRef } from "@ekonte/adapters";
-import { direct, sliceCommit, toAbstract, type DirectOptions } from "@ekonte/director";
-import type { Storyboard } from "@ekonte/schema";
+import { capture, claudeCode, codex, opencode, pi, type Adapter, type SessionRef } from "@atogaki/adapters";
+import { direct, sliceCommit, toAbstract, type DirectOptions } from "@atogaki/director";
+import type { Storyboard } from "@atogaki/schema";
 import { git, policyFor, type Policy } from "./policy.js";
 import { saveProject, type Project } from "./store.js";
 
-/** Every harness Ekonte can read, in the order they are listed. */
+/** Every harness Atogaki can read, in the order they are listed. */
 export const ADAPTERS: Adapter[] = [claudeCode, codex, opencode, pi];
 
 /** Sessions from all harnesses, newest first. One broken harness hides nothing else. */

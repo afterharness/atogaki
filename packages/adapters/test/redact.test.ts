@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatSession, type Session, type SessionEvent } from "@ekonte/schema";
+import { formatSession, type Session, type SessionEvent } from "@atogaki/schema";
 import { redactor, redactSession } from "../src/redact.js";
 
 const clean = redactor({ home: "/Users/sam", blocklist: ["Acme Corp", "zephyr"] });

@@ -1,6 +1,6 @@
-import { toAbstract } from "@ekonte/director";
-import { ACTIONS, type Action, type Step, type Storyboard } from "@ekonte/schema";
-import type { Casting } from "@ekonte/stage";
+import { toAbstract } from "@atogaki/director";
+import { ACTIONS, type Action, type Step, type Storyboard } from "@atogaki/schema";
+import type { Casting } from "@atogaki/stage";
 import { matches, type PackRef } from "./pack.js";
 
 /** A step without the parts that are the same for all of them. */

@@ -1,4 +1,4 @@
-import { clamp, createRng, easeBack, fade, glow, mix, write, type AgentState, type Box, type Brush, type FileInfo, type FileState, type Point, type Scene, type World } from "@ekonte/stage";
+import { clamp, createRng, easeBack, fade, glow, mix, write, type AgentState, type Box, type Brush, type FileInfo, type FileState, type Point, type Scene, type World } from "@atogaki/stage";
 
 /** Half the width of a grid cell on screen. The height is half of that. */
 const CELL = 50;

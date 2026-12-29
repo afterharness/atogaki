@@ -1,5 +1,5 @@
-import type { Layer, Sounds, Take, Voice } from "@ekonte/schema";
-import { clamp, createRng, type Rng } from "@ekonte/stage";
+import type { Layer, Sounds, Take, Voice } from "@atogaki/schema";
+import { clamp, createRng, type Rng } from "@atogaki/stage";
 import type { Hit } from "./cues.js";
 
 /** Samples per second. */

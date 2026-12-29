@@ -1,4 +1,4 @@
-import type { SessionEvent } from "@ekonte/schema";
+import type { SessionEvent } from "@atogaki/schema";
 
 /** Most models a storyboard names. */
 const MOST = 4;

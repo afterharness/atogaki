@@ -1,5 +1,5 @@
 {
-  "name": "@ekonte/library",
+  "name": "@atogaki/library",
   "version": "0.2.0",
   "license": "MIT",
   "private": true,
@@ -18,7 +18,7 @@
     "dist"
   ],
   "dependencies": {
-    "@ekonte/schema": "*",
+    "@atogaki/schema": "*",
     "zod": "^4.6.7"
   }
 }

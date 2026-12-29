@@ -155,7 +155,7 @@ export type Storyboard = z.infer<typeof Storyboard>;
  */
 export function parseStoryboard(text: string): Storyboard {
   const value = JSON.parse(text);
-  if (value?.v === 1) throw new Error("this storyboard is from an older version of ekonte; run `ekonte plan` again");
+  if (value?.v === 1) throw new Error("this storyboard is from an older version of atogaki; run `atogaki plan` again");
   const result = Storyboard.safeParse(value);
   if (!result.success) throw new Error(`invalid storyboard:\n${z.prettifyError(result.error)}`);
   return result.data;

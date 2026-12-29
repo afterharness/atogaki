@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { duration, onScreenText, schedule, Storyboard, type Cut, type Step } from "@ekonte/schema";
+import { duration, onScreenText, schedule, Storyboard, type Cut, type Step } from "@atogaki/schema";
 import { BLOCK, direct, LONGEST, sliceCommit, toAbstract } from "../src/index.js";
 import { explain } from "../src/direct.js";
 import { gather } from "../src/moments.js";

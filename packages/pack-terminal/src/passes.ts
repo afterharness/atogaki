@@ -1,4 +1,4 @@
-import { arc, clamp, defineAnimation, easeInOut, easeOut, fade, glow, middle, part, pulse, rounded, write, type Box, type Brush, type Scene } from "@ekonte/stage";
+import { arc, clamp, defineAnimation, easeInOut, easeOut, fade, glow, middle, part, pulse, rounded, write, type Box, type Brush, type Scene } from "@atogaki/stage";
 import { centered, command } from "./floats.js";
 import { ROW } from "./tree.js";
 import { atHome, count, crop, fill, float, panes, pop, shades, sign } from "./ui.js";

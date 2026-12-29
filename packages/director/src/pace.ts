@@ -1,4 +1,4 @@
-import type { StepOf } from "@ekonte/schema";
+import type { StepOf } from "@atogaki/schema";
 
 /** Characters of new code that stream in per second, at first and once it is clear what is being written. */
 const TYPING = 190;

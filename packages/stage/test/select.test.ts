@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import type { Step, Storyboard } from "@ekonte/schema";
-import { createRng, defineAnimation, definePack, fits, selectAnimations, shortName, type Animation } from "@ekonte/stage";
+import type { Step, Storyboard } from "@atogaki/schema";
+import { createRng, defineAnimation, definePack, fits, selectAnimations, shortName, type Animation } from "@atogaki/stage";
 
 const animation = (id: string, over: Partial<Animation<"run">> = {}) => defineAnimation<"run">({ id, handles: "run", draw() {}, ...over });
 

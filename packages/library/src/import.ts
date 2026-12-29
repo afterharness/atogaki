@@ -4,7 +4,7 @@ import type { Catalog } from "./catalog.js";
 import { probe } from "./media.js";
 import type { Reel } from "./reel.js";
 
-/** Packs that come with Ekonte, which file names often mention. */
+/** Packs that come with Atogaki, which file names often mention. */
 const PACKS = ["core", "arcade", "blueprint", "terminal"];
 
 /** Words that say nothing about a video by themselves. */

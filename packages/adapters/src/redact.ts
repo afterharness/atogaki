@@ -1,4 +1,4 @@
-import type { Session } from "@ekonte/schema";
+import type { Session } from "@atogaki/schema";
 
 /** What redaction should treat as private beyond the built-in patterns. */
 export interface RedactOptions {

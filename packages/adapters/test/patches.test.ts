@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { EventOf } from "@ekonte/schema";
+import type { EventOf } from "@atogaki/schema";
 import { classify, refineShell } from "../src/shell.js";
 
 /** Runs a Python script in a folder, and then the tests. */

@@ -1,4 +1,4 @@
-import type { Deed, Slot, Storyboard } from "@ekonte/schema/browser";
+import type { Deed, Slot, Storyboard } from "@atogaki/schema/browser";
 import { fade } from "./color.js";
 import { measure, rounded, shortName, write } from "./draw.js";
 import { clamp, easeInOut, easeOut, part } from "./math.js";

@@ -1,4 +1,4 @@
-import { clamp, createRng, crewCells, crewEntry, crewNames, easeBack, easeOut, fade, mix, part, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Frame, type Scene, type World } from "@ekonte/stage";
+import { clamp, createRng, crewCells, crewEntry, crewNames, easeBack, easeOut, fade, mix, part, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Frame, type Scene, type World } from "@atogaki/stage";
 import { at as rngAt, BLOCK, Level, planCourse, TILE, type Fight, type Hole, type Station, type Thing } from "./course.js";
 import { BAT, BOSS, burst, COIN, FIRE, GEM, HEART, HERO, HURT, JUMP, PAGE, PLANT, RUN, snap, sprite, STAR, WALKER, WING } from "./sprites.js";
 

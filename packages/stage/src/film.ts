@@ -1,4 +1,4 @@
-import { duration, schedule, type Size, type Slot, type Step, type Storyboard } from "@ekonte/schema/browser";
+import { duration, schedule, type Size, type Slot, type Step, type Storyboard } from "@atogaki/schema/browser";
 import type { Casting } from "./cast.js";
 import { mix } from "./color.js";
 import { Roster, stripRoom } from "./crew.js";

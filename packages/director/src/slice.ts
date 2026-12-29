@@ -1,4 +1,4 @@
-import type { Session, SessionEvent } from "@ekonte/schema";
+import type { Session, SessionEvent } from "@atogaki/schema";
 import { isNoise } from "./noise.js";
 
 /** The part of a session behind one commit. */

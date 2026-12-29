@@ -1,4 +1,4 @@
-import { besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, panel, part, pulse, roomySide, shortName, tag, terminal, wrap, write, type Box, type Brush, type Point, type Shot } from "@ekonte/stage";
+import { besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, panel, part, pulse, roomySide, shortName, tag, terminal, wrap, write, type Box, type Brush, type Point, type Shot } from "@atogaki/stage";
 
 /** Strokes the current path as far as a pen has got, from 0 to 1. */
 function pen(g: Brush, length: number, p: number, width: number, color: string): void {

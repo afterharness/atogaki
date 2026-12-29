@@ -1,4 +1,4 @@
-import { HARNESSES, type DiffLine, type Step, type Storyboard } from "@ekonte/schema";
+import { HARNESSES, type DiffLine, type Step, type Storyboard } from "@atogaki/schema";
 import { quickEdit } from "./pace.js";
 
 /** Stands for hidden text. The stage draws it as a solid bar. */

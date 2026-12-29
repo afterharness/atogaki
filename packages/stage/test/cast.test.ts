@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Step, Storyboard } from "@ekonte/schema";
-import { castSteps, defineAnimation, type Animation } from "@ekonte/stage";
+import type { Step, Storyboard } from "@atogaki/schema";
+import { castSteps, defineAnimation, type Animation } from "@atogaki/stage";
 import { inspect } from "../src/inspect.js";
 
 const run = (data: object = {}) => ({ command: "npm test", class: "test", ok: true, exit: 0, output: [], ...data });
@@ -37,7 +37,7 @@ test("a condition that can never be met is reported", () => {
   cast({ id: "p/a", when: { ok: "no" } as object });
   cast({ id: "p/a", needs: ["lines"] });
   cast({ id: "p/a", min: 9 });
-  expect(errors.map((text) => text.replace(/^ekonte: p\/a /, "").slice(0, 34))).toEqual([
+  expect(errors.map((text) => text.replace(/^atogaki: p\/a /, "").slice(0, 34))).toEqual([
     'never plays: "when" has "okay", wh', 'never plays: "ok" is a boolean, an', 'never plays: "needs" has "lines", ', "hardly ever plays: it needs 9 s, a",
   ]);
 });

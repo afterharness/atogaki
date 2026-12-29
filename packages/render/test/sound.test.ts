@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { duration, parseSounds, type Sounds } from "@ekonte/schema";
-import { hits, loadRecordings, mix, RATE, resolvePack, sampleBoards, wav } from "@ekonte/render";
+import { duration, parseSounds, type Sounds } from "@atogaki/schema";
+import { hits, loadRecordings, mix, RATE, resolvePack, sampleBoards, wav } from "@atogaki/render";
 
 const { full, bare, tiny } = sampleBoards("terminal");
 const beep = { layers: [{ wave: "sine", hz: 440, decay: 0.05 }] };

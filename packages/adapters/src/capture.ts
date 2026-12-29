@@ -1,6 +1,6 @@
 import { isAbsolute, join, relative } from "node:path";
 import { stripVTControlCharacters } from "node:util";
-import type { Header, Session, SessionEvent } from "@ekonte/schema";
+import type { Header, Session, SessionEvent } from "@atogaki/schema";
 import type { Adapter, RawEvent, RawShell, SessionRef } from "./adapter.js";
 import { redactSession, type RedactOptions } from "./redact.js";
 import { classify, outputFailed, outputPassed, refineShell } from "./shell.js";
@@ -40,7 +40,7 @@ function settle(raw: RawShell): Extract<SessionEvent, { kind: "shell" }> {
 
 /**
  * Reads one session through its adapter and returns it in the shared format,
- * already redacted. This is the only way sessions enter Ekonte.
+ * already redacted. This is the only way sessions enter Atogaki.
  *
  * The core does the work every harness needs done the same way: classifying
  * commands, recovering reads and edits made through the shell, making paths

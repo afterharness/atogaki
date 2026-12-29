@@ -1,4 +1,4 @@
-import { createRng, easeOut, fade, mix, type Brush, type Theme } from "@ekonte/stage";
+import { createRng, easeOut, fade, mix, type Brush, type Theme } from "@atogaki/stage";
 
 /**
  * Pixel art as text: one character per pixel. `.` is empty; the others are

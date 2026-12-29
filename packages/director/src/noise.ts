@@ -1,4 +1,4 @@
-import type { SessionEvent } from "@ekonte/schema";
+import type { SessionEvent } from "@atogaki/schema";
 
 const LOCKFILES =
   /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|Gemfile\.lock|composer\.lock|go\.sum|flake\.lock|[\w.-]+\.lock)$/;

@@ -1,4 +1,4 @@
-import type { EventOf, Fidelity, SessionEvent } from "@ekonte/schema";
+import type { EventOf, Fidelity, SessionEvent } from "@atogaki/schema";
 
 /** Points at one saved session without reading it. */
 export interface SessionRef {

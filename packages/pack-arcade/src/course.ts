@@ -1,4 +1,4 @@
-import { clamp, createRng, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Rng, type Stop } from "@ekonte/stage";
+import { clamp, createRng, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Rng, type Stop } from "@atogaki/stage";
 
 /** Width of a tile of the ground, in world units. The hero is two tiles tall. */
 export const TILE = 48;

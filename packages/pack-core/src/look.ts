@@ -1,4 +1,4 @@
-import { clamp, createRng, defineAnimation, easeInOut, easeOut, fade, glow, middle, part, pulse, rounded, shortName, tag, terminal, top, type Shot } from "@ekonte/stage";
+import { clamp, createRng, defineAnimation, easeInOut, easeOut, fade, glow, middle, part, pulse, rounded, shortName, tag, terminal, top, type Shot } from "@atogaki/stage";
 
 /** Names the files being visited, below each one. */
 export function names(g: CanvasRenderingContext2D, { visits, scene, out }: Pick<Shot, "visits" | "scene" | "out">): void {

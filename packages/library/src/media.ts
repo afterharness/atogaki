@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { stat } from "node:fs/promises";
 import { dirname, extname, join, resolve } from "node:path";
 import { promisify } from "node:util";
-import type { Size } from "@ekonte/schema";
+import type { Size } from "@atogaki/schema";
 import type { Reel } from "./reel.js";
 
 const exec = promisify(execFile);
@@ -28,7 +28,7 @@ export interface Probe {
   height: number;
   seconds: number;
   bytes: number;
-  /** Null when the shape is not one Ekonte renders. */
+  /** Null when the shape is not one Atogaki renders. */
   size: Size | null;
   format: Reel["format"];
 }

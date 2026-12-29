@@ -1,4 +1,4 @@
-import { definePack } from "@ekonte/stage";
+import { definePack } from "@atogaki/stage";
 import * as change from "./change.js";
 import { city } from "./city.js";
 import * as look from "./look.js";

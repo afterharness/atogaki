@@ -1,4 +1,4 @@
-import { clamp, crewStrip, fade, glow, mix, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileInfo, type FileState, type Scene, type World } from "@ekonte/stage";
+import { clamp, crewStrip, fade, glow, mix, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileInfo, type FileState, type Scene, type World } from "@atogaki/stage";
 
 /** Room for a folder's name above its files. */
 const HEAD = 24;

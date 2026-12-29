@@ -1,13 +1,13 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
-import { packageDir } from "@ekonte/render";
-import { THEMES } from "@ekonte/stage";
+import { packageDir } from "@atogaki/render";
+import { THEMES } from "@atogaki/stage";
 
 /** The guide to writing packs, which comes with this checkout. */
 export const guide = (): string => resolve(import.meta.dirname, "../../../docs/packs.md");
 
 /** The code of a new pack: one animation, short enough to be replaced. */
-const code = (name: string) => `import { defineAnimation, definePack, easeOut, fade, part, ring, terminal } from "@ekonte/stage";
+const code = (name: string) => `import { defineAnimation, definePack, easeOut, fade, part, ring, terminal } from "@atogaki/stage";
 
 /** A failing command sends rings out from the agent. */
 const shockwave = defineAnimation({
@@ -53,7 +53,7 @@ export async function newPack(folder: string): Promise<{ dir: string; name: stri
       name,
       version: "0.1.0",
       type: "module",
-      ekonte: { entry: "index.js", theme: "theme.json", animations: { run: ["shockwave"] } },
+      atogaki: { entry: "index.js", theme: "theme.json", animations: { run: ["shockwave"] } },
     }),
     "index.js": code(name),
     "theme.json": json({ ...THEMES.dawn, id: name }),
@@ -61,7 +61,7 @@ export async function newPack(folder: string): Promise<{ dir: string; name: stri
       compilerOptions: {
         target: "ES2023", lib: ["ES2023", "DOM", "DOM.Iterable"], module: "ESNext", moduleResolution: "Bundler",
         strict: true, allowJs: true, checkJs: true, noEmit: true, skipLibCheck: true, types: [],
-        paths: { "@ekonte/stage": [join(packageDir("@ekonte/stage"), "dist", "index.d.ts")] },
+        paths: { "@atogaki/stage": [join(packageDir("@atogaki/stage"), "dist", "index.d.ts")] },
       },
       include: ["**/*.js", "**/*.ts"],
     }),

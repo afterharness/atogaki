@@ -62,7 +62,7 @@ export class Catalog {
   /** Posters being made right now, by reel. */
   readonly #drawing = new Map<string, Promise<string | null>>();
 
-  /** @param home Ekonte's own folder, usually `~/.ekonte`. It is created when first needed. */
+  /** @param home Atogaki's own folder, usually `~/.atogaki`. It is created when first needed. */
   constructor(home: string) {
     this.#home = resolve(home);
     this.#file = join(this.#home, "library.json");

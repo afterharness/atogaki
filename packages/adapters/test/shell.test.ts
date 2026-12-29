@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { EventOf } from "@ekonte/schema";
+import type { EventOf } from "@atogaki/schema";
 import { classify, heredocWrites, keyCommand, outputFailed, refineShell, splitCommand } from "../src/shell.js";
 
 const shell = (command: string): EventOf<"shell"> => ({

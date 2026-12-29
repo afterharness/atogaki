@@ -1,4 +1,4 @@
-import { arc, clamp, defineAnimation, easeBack, easeInOut, easeOut, fade, glow, middle, part, pulse, ring, rounded, tag, terminal, top, wrap, write, type Brush, type Point, type Shot } from "@ekonte/stage";
+import { arc, clamp, defineAnimation, easeBack, easeInOut, easeOut, fade, glow, middle, part, pulse, ring, rounded, tag, terminal, top, wrap, write, type Brush, type Point, type Shot } from "@atogaki/stage";
 
 /** The command in a terminal line, with its last output once it is done. */
 function command(g: Brush, { data, p, out, scene, theme }: Shot<"run">, quick = 0.3): void {

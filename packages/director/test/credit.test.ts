@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { onScreenText } from "@ekonte/schema";
+import { onScreenText } from "@atogaki/schema";
 import { creditModels, direct, modelName, toAbstract } from "../src/index.js";
 import { stubborn } from "./helpers.js";
 

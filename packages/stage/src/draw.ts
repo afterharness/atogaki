@@ -1,4 +1,4 @@
-import type { DiffLine } from "@ekonte/schema/browser";
+import type { DiffLine } from "@atogaki/schema/browser";
 import { contrast, fade } from "./color.js";
 import { report } from "./inspect.js";
 import { clamp, easeOut } from "./math.js";

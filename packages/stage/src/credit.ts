@@ -1,4 +1,4 @@
-import { harnessName, type Storyboard } from "@ekonte/schema/browser";
+import { harnessName, type Storyboard } from "@atogaki/schema/browser";
 import { measure, rounded, write } from "./draw.js";
 import type { Brush, Scene } from "./scene.js";
 

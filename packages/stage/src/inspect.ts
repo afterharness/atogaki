@@ -6,7 +6,7 @@ let strict = false;
 function print(problem: string): void {
   if (problems.has(problem)) return;
   problems.add(problem);
-  console.error(`ekonte: ${problem}`);
+  console.error(`atogaki: ${problem}`);
 }
 
 /** Reports a problem once, as an error in the page, which is where pack tests look for them. */

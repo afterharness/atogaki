@@ -1,5 +1,5 @@
-import { schedule, type Cue, type Sounds, type Step, type Storyboard } from "@ekonte/schema";
-import { clamp, createRng, lineWeight, pieces, type Rng } from "@ekonte/stage";
+import { schedule, type Cue, type Sounds, type Step, type Storyboard } from "@atogaki/schema";
+import { clamp, createRng, lineWeight, pieces, type Rng } from "@atogaki/stage";
 
 /** One sound at one moment. */
 export interface Hit {

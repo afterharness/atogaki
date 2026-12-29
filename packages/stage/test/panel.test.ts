@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { FRAMES, panel, scrolled, type Scene } from "@ekonte/stage";
+import { FRAMES, panel, scrolled, type Scene } from "@atogaki/stage";
 
 const scene = { frame: FRAMES["16:9"], inset: 0 } as Scene;
 const code = (count: number, text = "  const total = sum(values);") => Array.from({ length: count }, () => ({ op: "+" as const, text }));

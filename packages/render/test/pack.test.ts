@@ -2,23 +2,23 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { parseStoryboard } from "@ekonte/schema";
-import { castBoard, checkTheme, compose, filePath, locate, resolvePack, resolveTheme, sampleBoards } from "@ekonte/render";
+import { parseStoryboard } from "@atogaki/schema";
+import { castBoard, checkTheme, compose, filePath, locate, resolvePack, resolveTheme, sampleBoards } from "@atogaki/render";
 
 let root: string;
 const theme = (id: string) => ({ ...JSON.parse(readFileSync(new URL("../../pack-terminal/theme.json", import.meta.url), "utf8")), id });
 
 /** Writes a pack to a folder of its own, away from this repo, the way another developer would have it. */
-function write(name: string, ekonte: object | undefined, files: Record<string, string | object> = {}): string {
+function write(name: string, atogaki: object | undefined, files: Record<string, string | object> = {}): string {
   const dir = join(root, name);
   mkdirSync(dir, { recursive: true });
-  for (const [file, text] of Object.entries({ "package.json": { name, type: "module", ekonte }, ...files })) {
+  for (const [file, text] of Object.entries({ "package.json": { name, type: "module", atogaki }, ...files })) {
     writeFileSync(join(dir, file), typeof text === "string" ? text : JSON.stringify(text));
   }
   return dir;
 }
 
-beforeEach(() => void (root = mkdtempSync(join(tmpdir(), "ekonte-pack-test-"))));
+beforeEach(() => void (root = mkdtempSync(join(tmpdir(), "atogaki-pack-test-"))));
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe("a pack by someone else", () => {
@@ -34,7 +34,7 @@ describe("a pack by someone else", () => {
     write("typo", { entry: "index.js", themes: "theme.json" }, { "index.js": "" });
     write("lost", { entry: "dist/index.js" });
     write("pale", { theme: "theme.json" }, { "theme.json": { ...theme("pale"), colors: {} } });
-    await expect(resolvePack("./plain", root)).rejects.toThrow(/plain is not an Ekonte pack/);
+    await expect(resolvePack("./plain", root)).rejects.toThrow(/plain is not an Atogaki pack/);
     await expect(resolvePack("./typo", root)).rejects.toThrow(/themes/);
     await expect(resolvePack("./lost", root)).rejects.toThrow(/dist\/index\.js not found/);
     await expect(resolvePack("./pale", root)).rejects.toThrow(/theme\.json: invalid theme:[\s\S]*colors\.panel/);

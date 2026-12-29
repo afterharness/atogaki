@@ -1,8 +1,8 @@
-# `ekonte`
+# `atogaki`
 
 Short-form content produced by your coding agents.
 
-An *ekonte* is the storyboard an animation director draws before anything is animated. This tool draws one from a finished coding agent session, then renders it as a 10 to 60 second video.
+An *atogaki* (後書き) is the afterword that a Japanese author writes once the story is done. This tool makes one for a finished coding agent session: it draws a storyboard of what happened, then renders it as a 10 to 60 second video.
 
 The video is one scene that changes as the transcript plays. It opens with the prompt. Then the repo itself is the set: files are buildings that light up when they are read and grow when they are edited, the agent flies between them, and a failing test takes the power out. There are no captions. Every word on screen is from the session: the prompt, commands, code, and file names, and a credit for the harness and the models that did the work.
 
@@ -13,21 +13,21 @@ No model is needed, nothing is uploaded, and nothing is rendered until you have 
 You need Node 22.19 or newer, `ffmpeg`, and [`just`](https://just.systems). The first render downloads a pinned headless Chrome.
 
 ```sh
-just install                  # builds, and links `ekonte` into ~/.local/bin
+just install                  # builds, and links `atogaki` into ~/.local/bin
 just install-skill            # optional: teaches Claude Code, Codex, OpenCode, and Pi to use it, and to write packs
 
-ekonte                        # pick a recent session, review the text, get a video
+atogaki                       # pick a recent session, review the text, get a video
 ```
 
-`ekonte` runs from this checkout, so keep the folder, and run `just install` again after pulling changes.
+`atogaki` runs from this checkout, so keep the folder, and run `just install` again after pulling changes.
 
 Or step by step:
 
 ```sh
-ekonte plan latest            # writes a storyboard and prints its steps
-ekonte preview                # opens it in a browser and reloads on edits
-ekonte review                 # lists every string that will appear
-ekonte render                 # writes the video
+atogaki plan latest           # writes a storyboard and prints its steps
+atogaki preview               # opens it in a browser and reloads on edits
+atogaki review                # lists every string that will appear
+atogaki render                # writes the video
 ```
 
 ## Choose what it shows
@@ -58,16 +58,16 @@ Every pack has its own sounds. The city has mallets, wind, and thunder, the plat
 Animations are chosen separately, and work in any world. The sounds stay those of the `--pack`:
 
 ```sh
-ekonte animations                                  # list them all, by action
-ekonte plan latest --with arcade                   # the city, with arcade animations joining in
-ekonte plan latest --animations core/scan,core/callout   # only this way to read, and this way to edit
-ekonte plan latest --animations '!core/quake'      # everything but this one
-ekonte plan latest --seed 7                        # a different mix
+atogaki animations                                 # list them all, by action
+atogaki plan latest --with arcade                  # the city, with arcade animations joining in
+atogaki plan latest --animations core/scan,core/callout  # only this way to read, and this way to edit
+atogaki plan latest --animations '!core/quake'     # everything but this one
+atogaki plan latest --seed 7                       # a different mix
 ```
 
 A list only limits the actions it mentions. A step with no animation left still changes the scene, just more quietly. `--theme` changes the colors of any world: `dawn`, `night`, or those of any pack, such as `arcade`.
 
-To keep a look, put it in `~/.ekonte/config.json`:
+To keep a look, put it in `~/.atogaki/config.json`:
 
 ```json
 { "style": { "pack": "core", "with": ["arcade"], "animations": ["!core/quake"], "theme": "night" } }
@@ -78,24 +78,24 @@ To keep a look, put it in `~/.ekonte/config.json`:
 A theme is one JSON file, and an animation is one function. Both work in every world, and a pack can bring either, or a world and sounds of its own.
 
 ```sh
-ekonte pack new my-pack                            # an animation and a theme to start from
-ekonte pack test ./my-pack --stills pictures       # checks it, and shows how it looks
-ekonte plan latest --with ./my-pack                # joins in with the city
-ekonte plan latest --pack terminal --theme ./my-pack     # only its colors
+atogaki pack new my-pack                           # an animation and a theme to start from
+atogaki pack test ./my-pack --stills pictures      # checks it, and shows how it looks
+atogaki plan latest --with ./my-pack               # joins in with the city
+atogaki plan latest --pack terminal --theme ./my-pack    # only its colors
 ```
 
-[Writing a pack](docs/packs.md) explains all of it, and the `ekonte-pack` skill lets a coding agent do it.
+[Writing a pack](docs/packs.md) explains all of it, and the `atogaki-pack` skill lets a coding agent do it.
 
 ## Edit the cut
 
-The storyboard is plain JSON. Edit it by hand and run `ekonte validate`, or let your agent do it: `ekonte reel install claude-code` adds a `/reel` command that picks the steps that matter and leaves the approval to you. It also works for `codex`, `opencode`, and `pi`.
+The storyboard is plain JSON. Edit it by hand and run `atogaki validate`, or let your agent do it: `atogaki reel install claude-code` adds a `/reel` command that picks the steps that matter and leaves the approval to you. It also works for `codex`, `opencode`, and `pi`.
 
 ## The library
 
-Every video you render is added to a library in `~/.ekonte/library.json`, with its storyboard, its look, and a poster. Add videos made earlier from a folder, or one by one:
+Every video you render is added to a library in `~/.atogaki/library.json`, with its storyboard, its look, and a poster. Add videos made earlier from a folder, or one by one:
 
 ```sh
-ekonte library add reels
+atogaki library add reels
 ```
 
 ## Which agents it reads
@@ -107,13 +107,13 @@ ekonte library add reels
 | OpenCode | Version 2 database, or an exported version 1 JSON file | Real sessions (database), fixture (export) |
 | Pi | `~/.pi/agent/sessions`, format version 3 | Fixtures written from its documentation |
 
-Sessions are only ever read. Ekonte's own files live in `~/.ekonte`.
+Sessions are only ever read. Atogaki's own files live in `~/.atogaki`.
 
 ## What stays private
 
 **Redaction** happens before anything is written to disk: keys, tokens, passwords, connection strings, high-entropy strings, email addresses, home folder paths, your git name, and any names you list. The model's reasoning is never stored, only how long it took. Automatic redaction can miss things, which is why `render` stops until you approve the text. Changing the text voids the approval.
 
-**Policy** decides how much of a repo may appear. Put it in `.ekonte/policy.json`:
+**Policy** decides how much of a repo may appear. Put it in `.atogaki/policy.json`:
 
 ```json
 { "policy": "abstract", "blocklist": ["Project Falcon"] }
@@ -123,7 +123,7 @@ Sessions are only ever read. Ekonte's own files live in `~/.ekonte`.
 - `abstract` replaces all of them with bars and shapes, and keeps only counts, outcomes, and the name of the harness.
 - `deny` allows no video.
 
-Without a file, a repo is `public` only if every git remote belongs to one of your own accounts, which are read from `~/.ekonte/config.json` (`{"accounts": ["you"]}`) and the GitHub CLI's config. Everything else is `abstract`. Your own config can also set a `policy`, which can only make things stricter.
+Without a file, a repo is `public` only if every git remote belongs to one of your own accounts, which are read from `~/.atogaki/config.json` (`{"accounts": ["you"]}`) and the GitHub CLI's config. Everything else is `abstract`. Your own config can also set a `policy`, which can only make things stricter.
 
 ## How it works
 
@@ -139,10 +139,10 @@ session file → capture + redact → session.jsonl → director → storyboard.
 | `stage` | Runs in the page: tracks files, agents, and camera, and picks animations. Public API for packs |
 | `pack-core`, `pack-arcade`, `pack-blueprint`, `pack-terminal` | Worlds and animations |
 | `render` | The only code that knows about HyperFrames |
-| `library` | The list of rendered videos, in `~/.ekonte/library.json`, and their posters |
-| `cli` | The `ekonte` command |
+| `library` | The list of rendered videos, in `~/.atogaki/library.json`, and their posters |
+| `cli` | The `atogaki` command |
 
-[`examples`](examples) holds storyboards made from the sessions that built this repo; try `ekonte render examples/redaction.json`.
+[`examples`](examples) holds storyboards made from the sessions that built this repo; try `atogaki render examples/redaction.json`.
 
 ## Development
 
@@ -153,6 +153,6 @@ just test-packs               # renders every pack in every size and checks it
 
 ## License
 
-Ekonte is open source under the [MIT License](LICENSE). Two things it uses have terms of their own.
+Atogaki is open source under the [MIT License](LICENSE). Two things it uses have terms of their own.
 
 Sounds are synthesized from a description in the pack, except for the keystrokes, which are cut from a recording that comes with HyperFrames ([Pixabay Content License](https://pixabay.com/service/license-summary/)). The timeline is driven by [GSAP](https://gsap.com/standard-license), which is free to use but not open source: read its terms before you redistribute this project.
