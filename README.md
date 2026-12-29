@@ -2,6 +2,9 @@
 
 Short-form content produced by your coding agents.
 
+> [!WARNING]
+> Atogaki is in development. Commands, file formats, and the pack API can still change between versions, so a new release may break storyboards and packs made with an older one.
+
 An *atogaki* (後書き) is the afterword that a Japanese author writes once the story is done. This tool makes one for a finished coding agent session: it draws a storyboard of what happened, then renders it as a 10 to 60 second video.
 
 The video is one scene that changes as the transcript plays. It opens with the prompt. Then the repo itself is the set: files are buildings that light up when they are read and grow when they are edited, the agent flies between them, and a failing test takes the power out. There are no captions. Every word on screen is from the session: the prompt, commands, code, and file names, and a credit for the harness and the models that did the work.
