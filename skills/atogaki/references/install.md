@@ -10,7 +10,7 @@ curl -fsSL https://atogaki.dev/install.sh | sh
 
 It needs no `sudo`, and brings its own copy of Node. The program goes to `~/.local/share/atogaki`, and the command to `~/.local/bin/atogaki`. If the shell does not find it afterwards, `~/.local/bin` is not on the PATH: call it by its full path for now, and tell the user which line to add to their shell's settings.
 
-- **Update:** run the same command again.
+- **Update:** `atogaki update`. With `--check`, it only tells whether there is a newer version. If it says `unknown command "update"`, the version is 0.3.0 or older: run the installer again. This skill is updated separately, with `npx skills update`.
 - **One version:** `curl -fsSL https://atogaki.dev/install.sh | sh -s -- <version>`
 - **Uninstall:** `rm -rf ~/.local/share/atogaki ~/.local/bin/atogaki`. The user's library, settings, and installed packs are in `~/.atogaki`; leave that folder alone. The downloaded Chrome is in `~/.cache/hyperframes`, which other tools that use HyperFrames share.
 
@@ -37,7 +37,7 @@ A bare Linux server on x64 may lack libraries that Chrome needs. Installing the 
 | `spawn ffmpeg ENOENT` | Install ffmpeg |
 | `.cache can be changed by another user account` | `~/.cache` was there already, and the user's group may write to it. With the user's consent, run `chmod go-w ~/.cache` |
 | `pack "…" not found` | See "Get more packs" in [looks.md](looks.md) for how to get a published pack. The path of a folder has to start with `./` |
-| `it was made for a newer Atogaki` | Update Atogaki |
+| `it was made for a newer Atogaki` | Run `atogaki update` |
 | `it was made for an older Atogaki` | Run `atogaki pack update <name>`. If there is no newer version, the pack does not work any more |
 | `could not reach afterharness.github.io` | The list of published packs needs the network. Packs that are installed do not |
 | `no saved sessions found` | There is no session on this computer for an agent that Atogaki reads. Pass the path of a session file |
@@ -45,3 +45,4 @@ A bare Linux server on x64 may lack libraries that Chrome needs. Installing the 
 | `Abstract mode` | The repo is not known to be the user's own. See the rules in the skill |
 | `Not approved` | The user has to read the list and agree first. Never approve for them |
 | `~/.local/bin/atogaki is not from this installer` | Something else is there, such as a link to a checkout. Ask the user before you move it |
+| `this atogaki was built from a checkout` | The user probably works on Atogaki. Tell them, and never use `--force` unless they ask for it |
