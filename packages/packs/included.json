@@ -1,0 +1,14 @@
+{
+  "arcade": {
+    "version": "1.0.0",
+    "sha256": "72279ea4bc01627a07e9da67c0b40f8d2715a99b1872d8bc4908799de9b855da"
+  },
+  "blueprint": {
+    "version": "1.0.0",
+    "sha256": "46da010199e25c97e67d1230144971447a00603e7dd755699861b869de423f58"
+  },
+  "terminal": {
+    "version": "1.0.0",
+    "sha256": "dad353640f9e96b46366c112e5771f009b2d7a2cc0f86f814b116b3911ae9e25"
+  }
+}

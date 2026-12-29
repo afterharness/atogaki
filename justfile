@@ -7,10 +7,11 @@ skills := home_directory() / ".claude/skills" + " " + home_directory() / ".agent
 default:
     @just --list
 
-# Install dependencies and compile every package
+# Install dependencies, compile every package, and get the packs that come with Atogaki
 build:
     npm install --no-audit --no-fund
     npm run build
+    node scripts/fetch-packs.mjs
 
 # Build this checkout and put `atogaki` on the PATH, in ~/.local/bin
 install: build
@@ -31,9 +32,18 @@ install-skill:
 test: build
     npm test
 
-# Render every built-in pack in every size and check it
+# Render the core pack in every size and check it
 test-packs: build
-    for pack in core arcade blueprint terminal; do node packages/cli/bin/atogaki.js pack test $pack || exit 1; done
+    node packages/cli/bin/atogaki.js pack test core
+
+# Test every published pack with this checkout, as it may have changed something they rely on. Do this before a release
+test-published: build
+    node scripts/test-published.mjs
+
+# Have the newest published versions of arcade, blueprint, and terminal come with Atogaki
+pin-packs: build
+    node scripts/pin-packs.mjs
+    node scripts/fetch-packs.mjs
 
 # Check that pack code cannot send anything out while a film is rendered
 test-network: build

@@ -77,15 +77,21 @@ export async function locatePack(name: string): Promise<LocalPack | null> {
   return newer(mine, ours);
 }
 
+/** Installs a pack for the person who uses this computer. See `place`. */
+export const install = async (archive: Buffer, expected?: Expected): Promise<LocalPack> => ({ ...(await place(archive, installedDir(), expected)), from: "installed" });
+
+/** What is known about an archive before it is opened. */
+type Expected = Pick<PackRelease, "name" | "version" | "sha256">;
+
 /**
  * Puts a pack from its archive in place, instead of an earlier version if
  * there is one. None of its code runs, now or later, outside a rendered page.
+ * @param parent the folder that gets a folder with the pack's name.
  * @param expected what the list of packs says about it. Without it, the
  * archive is taken for what it says it is.
- * @returns the installed pack.
  * @throws when the archive is another one than expected, or not a pack that works here. Nothing is changed then.
  */
-export async function install(archive: Buffer, expected?: Pick<PackRelease, "name" | "version" | "sha256">): Promise<LocalPack> {
+export async function place(archive: Buffer, parent: string, expected?: Expected): Promise<{ name: string; version: string; dir: string }> {
   if (expected && createHash("sha256").update(archive).digest("hex") !== expected.sha256) {
     throw new Error(`the archive of ${expected.name} is damaged, or is not the one that was published`);
   }
@@ -104,10 +110,10 @@ export async function install(archive: Buffer, expected?: Pick<PackRelease, "nam
   } catch (error) {
     throw new Error(`${name} cannot be installed: ${(error as Error).message}`);
   }
-  await mkdir(installedDir(), { recursive: true });
+  await mkdir(parent, { recursive: true });
   // Names of packs cannot start with a dot, so what is left here by a crash is never taken for one.
-  const work = await mkdtemp(join(installedDir(), ".new-"));
-  const dir = join(installedDir(), name);
+  const work = await mkdtemp(join(parent, ".new-"));
+  const dir = join(parent, name);
   try {
     for (const [path, data] of files) {
       await mkdir(dirname(join(work, "pack", path)), { recursive: true });
@@ -123,7 +129,7 @@ export async function install(archive: Buffer, expected?: Pick<PackRelease, "nam
   } finally {
     await rm(work, { recursive: true, force: true });
   }
-  return { name, version, dir, from: "installed" };
+  return { name, version, dir };
 }
 
 /** Deletes an installed pack. False when there is none with this name. */

@@ -84,7 +84,7 @@ function findPackage(name: string, from: string): string | null {
 async function findPack(name: string, cwd: string): Promise<string | null> {
   if (isPath(name)) return resolve(cwd, name);
   if (name === "core") return packageDir(CORE);
-  return (await locatePack(name))?.dir ?? findPackage(`@atogaki/pack-${name}`, import.meta.dirname) ?? findPackage(name, cwd);
+  return (await locatePack(name))?.dir ?? findPackage(name, cwd);
 }
 
 /**
@@ -104,7 +104,7 @@ export async function resolvePack(name: string, cwd = process.cwd()): Promise<Pa
     const { name: called, atogaki } = JSON.parse(text) as { name?: unknown; atogaki?: unknown };
     if (typeof called !== "string" || called === "") throw new Error("a pack needs a name");
     if (atogaki === undefined) throw new Error(`${called} is not an Atogaki pack: there is no "atogaki" in it`);
-    return { name: called.replace(/^@atogaki\/pack-/, ""), ...parsePackManifest(atogaki) };
+    return { name: called === CORE ? "core" : called, ...parsePackManifest(atogaki) };
   });
   const theme = manifest.theme ? await readPart(partOf(dir, manifest.theme), parseTheme) : undefined;
   const sounds = manifest.sounds ? await readPart(partOf(dir, manifest.sounds), parseSounds) : undefined;

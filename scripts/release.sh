@@ -25,6 +25,7 @@ git clone --quiet --no-hardlinks "$repo" "$work/atogaki"
 cd "$work/atogaki"
 npm ci --no-audit --no-fund --loglevel=error
 npm run --silent build
+node scripts/fetch-packs.mjs --strict
 [ -n "${SKIP_TESTS:-}" ] || npm test
 version=$(node packages/cli/bin/atogaki.js --version)
 if ! printf '%s\n' "$version" | grep -qE '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
