@@ -12,7 +12,7 @@ It needs no `sudo`, and brings its own copy of Node. The program goes to `~/.loc
 
 - **Update:** run the same command again.
 - **One version:** `curl -fsSL https://atogaki.dev/install.sh | sh -s -- <version>`
-- **Uninstall:** `rm -rf ~/.local/share/atogaki ~/.local/bin/atogaki`. The user's library and settings are in `~/.atogaki`; leave that folder alone. The downloaded Chrome is in `~/.cache/hyperframes`, which other tools that use HyperFrames share.
+- **Uninstall:** `rm -rf ~/.local/share/atogaki ~/.local/bin/atogaki`. The user's library, settings, and installed packs are in `~/.atogaki`; leave that folder alone. The downloaded Chrome is in `~/.cache/hyperframes`, which other tools that use HyperFrames share.
 
 ## ffmpeg
 
@@ -36,6 +36,10 @@ A bare Linux server on x64 may lack libraries that Chrome needs. Installing the 
 | --- | --- |
 | `spawn ffmpeg ENOENT` | Install ffmpeg |
 | `.cache can be changed by another user account` | `~/.cache` was there already, and the user's group may write to it. With the user's consent, run `chmod go-w ~/.cache` |
+| `pack "…" not found` | See "Get more packs" in [looks.md](looks.md) for how to get a published pack. The path of a folder has to start with `./` |
+| `it was made for a newer Atogaki` | Update Atogaki |
+| `it was made for an older Atogaki` | Run `atogaki pack update <name>`. If there is no newer version, the pack does not work any more |
+| `could not reach afterharness.github.io` | The list of published packs needs the network. Packs that are installed do not |
 | `no saved sessions found` | There is no session on this computer for an agent that Atogaki reads. Pass the path of a session file |
 | `videos are not allowed` | The repo's or the user's policy forbids it. Pass on the reason and stop |
 | `Abstract mode` | The repo is not known to be the user's own. See the rules in the skill |
