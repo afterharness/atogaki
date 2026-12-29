@@ -323,7 +323,7 @@ main() {
   version=${version#v}
   case "$version" in
     latest) downloads=$RELEASES/latest/download ;;
-    [0-9]*.[0-9]*.[0-9]*) version=v$version downloads=$RELEASES/download/v$version ;;
+    [0-9]*.[0-9]*.[0-9]*) version=v$version downloads=$RELEASES/download/$version ;;
     *) die "\"$version\" is not a version, such as v0.2.0" ;;
   esac
   downloads=${ATOGAKI_DOWNLOADS:-$downloads}
