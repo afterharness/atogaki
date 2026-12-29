@@ -34,3 +34,7 @@ test: build
 # Render every built-in pack in every size and check it
 test-packs: build
     for pack in core arcade blueprint terminal; do node packages/cli/bin/atogaki.js pack test $pack || exit 1; done
+
+# Make the files of a release in dist/release, without publishing them
+release:
+    scripts/release.sh
