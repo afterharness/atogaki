@@ -35,7 +35,7 @@ The agent offers to install the `atogaki` command if it is missing, plans the vi
 curl -fsSL https://atogaki.dev/install.sh | sh
 ```
 
-This works on macOS and Linux. It brings its own copy of Node, needs no `sudo`, and writes only to `~/.local/share/atogaki` and `~/.local/bin/atogaki`. Run it again to update, and delete those two to uninstall.
+This works on macOS and Linux. It brings its own copy of Node, needs no `sudo`, and writes only to `~/.local/share/atogaki` and `~/.local/bin/atogaki`. To uninstall, delete those two.
 
 Rendering also needs [`ffmpeg`](https://ffmpeg.org/download.html), such as from `brew install ffmpeg` or `sudo apt install ffmpeg`. The first render downloads a pinned headless Chrome. There is none for Linux on arm64, so [use Chromium](https://atogaki.dev/install/#chrome) there.
 
@@ -51,6 +51,15 @@ atogaki preview               # opens it in a browser and reloads on edits
 atogaki review                # lists every string that will appear
 atogaki render                # writes the video
 ```
+
+To update:
+
+```sh
+atogaki update                # get the latest version
+atogaki update --check        # only see if there is one
+```
+
+With version 0.3.0 or older, run the installer again instead. What is new in each version is in the [changelog](https://atogaki.dev/changelog/).
 
 ## Choose what it shows
 
@@ -163,7 +172,7 @@ Sessions are only ever read. Atogaki's own files live in `~/.atogaki`.
 
 Without a file, a repo is `public` only if every git remote belongs to one of your own accounts, which are read from `~/.atogaki/config.json` (`{"accounts": ["you"]}`) and the GitHub CLI's config. Everything else is `abstract`. Your own config can also set a `policy`, which can only make things stricter.
 
-**The network** is only used to download things: Chrome before the first render, and packs when you search for, install, or update them. The browser that renders a video has no network at all, so a pack cannot send your session anywhere. `atogaki preview` opens in your own browser, where the page itself blocks requests and navigation. A pack that sets out to get around that could, so preview only with packs you trust.
+**The network** is only used to download things: Chrome before the first render, packs when you search for, install, or update them, and Atogaki itself when you run `atogaki update`. It never looks for updates on its own. The browser that renders a video has no network at all, so a pack cannot send your session anywhere. `atogaki preview` opens in your own browser, where the page itself blocks requests and navigation. A pack that sets out to get around that could, so preview only with packs you trust.
 
 ## How it works
 
@@ -202,7 +211,7 @@ Before a release, `just pin-packs` takes the newest `arcade`, `blueprint`, and `
 
 To work on a published pack, clone `atogaki-packs` next to this checkout.
 
-`just install` takes the place of an installed `atogaki`. Run it again after pulling changes. To go back to a released version, run `just uninstall` and then the installer.
+`just install` takes the place of an installed `atogaki`. Run it again after pulling changes. To go back to a released version, run `atogaki update --force`. It replaces only the link in `~/.local/bin`, not the checkout.
 
 ## License
 
