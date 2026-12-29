@@ -1,6 +1,7 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { packageDir } from "@atogaki/render";
+import { PACK_API } from "@atogaki/schema";
 import { THEMES } from "@atogaki/stage";
 
 /**
@@ -59,7 +60,7 @@ export async function newPack(folder: string): Promise<{ dir: string; name: stri
       name,
       version: "0.1.0",
       type: "module",
-      atogaki: { entry: "index.js", theme: "theme.json", animations: { run: ["shockwave"] } },
+      atogaki: { api: PACK_API, entry: "index.js", theme: "theme.json", animations: { run: ["shockwave"] } },
     }),
     "index.js": code(name),
     "theme.json": json({ ...THEMES.dawn, id: name }),
