@@ -88,7 +88,7 @@ atogaki plan latest --pack terminal --theme ./my-pack    # only its colors
 
 ## Edit the cut
 
-The storyboard is plain JSON. Edit it by hand and run `atogaki validate`, or let your agent do it: `atogaki reel install claude-code` adds a `/reel` command that picks the steps that matter and leaves the approval to you. It also works for `codex`, `opencode`, and `pi`.
+The storyboard is plain JSON. Edit it by hand and run `atogaki validate`, or let your coding agent do it: with the skill installed, it picks the steps that matter and leaves the approval to you.
 
 ## The library
 

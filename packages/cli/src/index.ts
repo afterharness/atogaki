@@ -9,7 +9,6 @@ import { Cut, duration, onScreenText, schedule, Size, type Storyboard } from "@a
 import { addToLibrary, detail, recordReel } from "./library.js";
 import { guide, newPack } from "./new-pack.js";
 import { policyFor, savedStyle } from "./policy.js";
-import { installReel } from "./reel.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
 import { approve, isApproved, openProject, textHash, type Project } from "./store.js";
 
@@ -22,8 +21,6 @@ const HELP = `atogaki: turn a coding agent session into a short video
   atogaki render [storyboard]   write the video
   atogaki library add <path...> add videos made earlier; a path is a file or a folder
   atogaki validate [storyboard] check a storyboard edited by hand or by a model
-  atogaki reel install <harness>
-                                add a /reel command to claude-code, codex, opencode, or pi
   atogaki animations [pack...]  list the animations of these packs, or of all built-in ones
   atogaki pack new <folder>     start a pack of your own: an animation and a theme
   atogaki pack test [pack]      test a pack; pack is a name or a folder
@@ -372,12 +369,6 @@ async function run(args: string[]): Promise<number> {
     case "validate":
       describe((await openProject(target)).board);
       return 0;
-    case "reel": {
-      if (target !== "install") throw new Error("the only reel command is `atogaki reel install <harness>`");
-      const { name, file, call } = await installReel(positionals[2]);
-      say(`Wrote ${file}. Call it with ${call} in ${name}.`);
-      return 0;
-    }
     case "animations":
       for (const { pack, animations } of await listAnimations(positionals.slice(1))) {
         say(`${pack}`);
