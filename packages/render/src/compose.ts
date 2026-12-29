@@ -3,6 +3,7 @@ import { extname, join } from "node:path";
 import { duration, type Size, type Storyboard } from "@atogaki/schema";
 import { FRAMES, type Casting, type FilmData } from "@atogaki/stage";
 import { build } from "esbuild";
+import { fence } from "./fence.js";
 import { hits } from "./cues.js";
 import { checkPatterns, filePath, packageDir, resolvePack, resolveTheme } from "./pack.js";
 import { loadRecordings } from "./recordings.js";
@@ -88,6 +89,7 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
     platform: "browser",
     target: "chrome120",
     outfile: join(assets, "film.js"),
+    plugins: [fence(packs.map((item) => item.dir))],
     logLevel: "silent",
   });
 

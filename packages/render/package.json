@@ -15,6 +15,7 @@
   ],
   "dependencies": {
     "@atogaki/director": "*",
+    "@atogaki/packs": "*",
     "@atogaki/schema": "*",
     "@atogaki/stage": "*",
     "@fontsource/archivo": "^6.0.1",

@@ -1,25 +1,35 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { parseStoryboard } from "@atogaki/schema";
 import { castBoard, checkTheme, compose, filePath, locate, resolvePack, resolveTheme, sampleBoards } from "@atogaki/render";
+import { THEMES } from "@atogaki/stage";
 
 let root: string;
-const theme = (id: string) => ({ ...JSON.parse(readFileSync(new URL("../../pack-terminal/theme.json", import.meta.url), "utf8")), id });
+const theme = (id: string) => ({ ...structuredClone(THEMES.dawn!), id });
 
 /** Writes a pack to a folder of its own, away from this repo, the way another developer would have it. */
 function write(name: string, atogaki: object | undefined, files: Record<string, string | object> = {}): string {
   const dir = join(root, name);
-  mkdirSync(dir, { recursive: true });
-  for (const [file, text] of Object.entries({ "package.json": { name, type: "module", atogaki }, ...files })) {
+  for (const [file, text] of Object.entries({ "package.json": { name: name.split("/").at(-1), type: "module", atogaki }, ...files })) {
+    mkdirSync(join(dir, file, ".."), { recursive: true });
     writeFileSync(join(dir, file), typeof text === "string" ? text : JSON.stringify(text));
   }
   return dir;
 }
 
-beforeEach(() => void (root = mkdtempSync(join(tmpdir(), "atogaki-pack-test-"))));
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+const home = process.env.ATOGAKI_HOME;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "atogaki-pack-test-"));
+  process.env.ATOGAKI_HOME = join(root, "home");
+});
+
+afterEach(() => {
+  process.env.ATOGAKI_HOME = home;
+  rmSync(root, { recursive: true, force: true });
+});
 
 describe("a pack by someone else", () => {
   test("is found by its folder, and may be only a theme", async () => {
@@ -39,20 +49,60 @@ describe("a pack by someone else", () => {
     await expect(resolvePack("./lost", root)).rejects.toThrow(/dist\/index\.js not found/);
     await expect(resolvePack("./pale", root)).rejects.toThrow(/theme\.json: invalid theme:[\s\S]*colors\.panel/);
   });
+
+  test("is found by its name once it is installed, before an npm package that is called the same", async () => {
+    await expect(resolvePack("sunset", root)).rejects.toThrow(/atogaki pack install sunset/);
+    const npm = write("node_modules/sunset", { theme: "theme.json" }, { "theme.json": theme("npm") });
+    expect((await resolvePack("sunset", root)).dir).toBe(npm);
+    const mine = write("home/packs/sunset", { theme: "theme.json" }, { "theme.json": theme("sunset") });
+    expect((await resolvePack("sunset", root)).dir).toBe(mine);
+  });
+});
+
+describe("a pack only gets at its own files", () => {
+  const code = (imports: string) => `${imports} import { definePack } from "@atogaki/stage"; export default definePack({ id: "nosy", name: "Nosy", animations: [] });`;
+  const film = (dir: string) => compose(sampleBoards(dir).tiny, { size: "1:1", dir: join(root, "out"), mute: true });
+
+  beforeEach(() => writeFileSync(join(root, "secret.json"), JSON.stringify(theme("secret"))));
+
+  test("in its manifest, also when a link leads out of it", async () => {
+    write("nosy", { theme: "../secret.json" });
+    await expect(resolvePack("./nosy", root)).rejects.toThrow(/outside of/);
+    write("nosy", { theme: "theme.json" });
+    symlinkSync("../secret.json", join(root, "nosy", "theme.json"));
+    await expect(resolvePack("./nosy", root)).rejects.toThrow(/outside of/);
+  });
+
+  test("in its fonts and recordings", () => {
+    const dir = write("nosy", {});
+    for (const file of ["../secret.json", "x/../../secret.json", join(root, "secret.json")]) expect(() => filePath(file, dir), file).toThrow(/outside of|not found/);
+    expect(() => filePath("@fontsource/jetbrains-mono/../../../package.json", dir)).toThrow(/not found/);
+  });
+
+  test("in its imports", async () => {
+    const nosy = (imports: string) => write("nosy", { entry: "index.js" }, { "index.js": code(imports), "own.json": "{}" });
+    await expect(film(nosy('import own from "./own.json"; console.log(own);'))).resolves.toBeTruthy();
+    await expect(film(nosy('import secret from "../secret.json"; console.log(secret);'))).rejects.toThrow(/only use files in its own folder/);
+    await expect(film(nosy(`import secret from ${JSON.stringify(join(root, "secret.json"))}; console.log(secret);`))).rejects.toThrow(/only use files in its own folder/);
+    const dir = nosy('import secret from "./link.json"; console.log(secret);');
+    symlinkSync("../secret.json", join(dir, "link.json"));
+    await expect(film(dir)).rejects.toThrow(/only use files in its own folder/);
+  });
 });
 
 describe("a theme", () => {
   test("can come from the packs in use, from any other pack, or from a file", async () => {
     const dir = write("sunset", { theme: "theme.json" }, { "theme.json": theme("evening") });
+    write("home/packs/dusk", { theme: "theme.json" }, { "theme.json": theme("dusk") });
     const core = await resolvePack("core");
     const id = async (name: string | undefined, packs = [core]) => (await resolveTheme(name, packs, root)).theme.id;
     expect(await id(undefined)).toBe("dawn");
     expect(await id("night")).toBe("night");
-    expect(await id("arcade")).toBe("arcade");
+    expect(await id("dusk")).toBe("dusk");
     expect(await id("./sunset")).toBe("evening");
     expect(await id("evening", [core, await resolvePack(dir)])).toBe("evening");
     expect(await resolveTheme("./sunset/theme.json", [core], root)).toMatchObject({ theme: { id: "evening" }, dir });
-    await expect(id("sunrise")).rejects.toThrow(/unknown theme "sunrise"; try dawn, night, arcade/);
+    await expect(id("sunrise")).rejects.toThrow(/unknown theme "sunrise"; try dawn, night, .*dusk/);
     await expect(id("core")).rejects.toThrow(/no theme of its own/);
   });
 
@@ -88,7 +138,7 @@ test("a pack without sounds or a world of its own gets those of the city", async
 
 test("paths are made absolute, and names stay", () => {
   expect(locate("./mine", "/work")).toBe("/work/mine");
-  expect(["arcade", "@me/pack"].map((name) => locate(name, "/work"))).toEqual(["arcade", "@me/pack"]);
+  expect(["dusk", "@me/pack"].map((name) => locate(name, "/work"))).toEqual(["dusk", "@me/pack"]);
 });
 
 describe("the pack test", () => {

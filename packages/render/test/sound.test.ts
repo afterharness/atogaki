@@ -43,7 +43,7 @@ test("a cue can start partway into each file", () => {
 });
 
 describe("the mix", () => {
-  const films = ["core", "arcade", "blueprint", "terminal"].flatMap((name) => (["full", "bare", "tiny"] as const).map((film) => [name, film] as const));
+  const films = (["full", "bare", "tiny"] as const).map((film) => ["core", film] as const);
 
   // Mixing is plain arithmetic, so on a busy machine it takes several times as long.
   test.each(films)("of %s, %s, has the film's length, is never too loud, and is the same every time", { timeout: 30_000 }, async (name, film) => {
