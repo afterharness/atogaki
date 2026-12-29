@@ -11,6 +11,9 @@
 #
 # ATOGAKI_DOWNLOADS takes the place of the address of the releases, to test an
 # archive before it is published. It can be a file:// address.
+#
+# ATOGAKI_FORCE=1 replaces a command at ~/.local/bin/atogaki that is not from
+# this installer, such as a link to a checkout. `atogaki update --force` sets it.
 
 set -eu
 
@@ -335,8 +338,10 @@ main() {
   short_bin="~/.local/bin"
   root=$share/atogaki
   launcher=$bin/atogaki
-  if [ -L "$launcher" ] || { [ -e "$launcher" ] && ! grep -qF "$MARK" "$launcher"; }; then
-    die "$short_bin/atogaki is not from this installer. Move it away, then run this again"
+  # Also for a link to a folder, as `mv` would put the command inside it.
+  [ ! -d "$launcher" ] || die "$short_bin/atogaki is a folder. Move it away, then run this again"
+  if [ "${ATOGAKI_FORCE:-}" != 1 ] && { [ -L "$launcher" ] || { [ -e "$launcher" ] && ! grep -qF "$MARK" "$launcher"; }; }; then
+    die "$short_bin/atogaki is not from this installer. Move it away, or set ATOGAKI_FORCE=1 to replace it, then run this again"
   fi
 
   header "$version"
