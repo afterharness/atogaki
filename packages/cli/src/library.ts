@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Catalog, importReels, probe, type Reel } from "@ekonte/library";
-import { resolvePack } from "@ekonte/render";
+import { resolvePack, resolveTheme } from "@ekonte/render";
 import { onScreenText, schedule, type Step, type Storyboard } from "@ekonte/schema";
 import { home } from "./policy.js";
 
@@ -43,18 +43,22 @@ function workOf(board: Storyboard): string {
  * Adds a video that was just rendered to the library, with a copy of what its
  * storyboard said.
  * @param board the storyboard as it was drawn: styled, and with hidden text
- * already hidden, so the library never holds more than the video shows.
+ * already hidden, so the library never holds more than the video shows. Packs
+ * and themes go in by name, since the paths of folders are nobody's business
+ * when the library is shown to others.
  */
 export async function recordReel(board: Storyboard, file: string): Promise<Reel> {
   const slots = schedule(board);
+  const [pack, joining] = await Promise.all([resolvePack(board.pack), Promise.all((board.with ?? []).map((name) => resolvePack(name)))]);
+  const theme = board.theme ? (await resolveTheme(board.theme, [pack, ...joining])).theme.id : null;
   return new Catalog(home()).add({
     ...(await probe(file)),
     title: board.title.slice(0, 200) || "Untitled",
     file,
     created: new Date().toISOString(),
-    pack: (await resolvePack(board.pack)).id,
-    with: board.with ?? [],
-    theme: board.theme ?? null,
+    pack: pack.id,
+    with: joining.map((item) => item.id),
+    theme,
     cut: board.cut,
     tier: board.tier,
     mode: board.mode,

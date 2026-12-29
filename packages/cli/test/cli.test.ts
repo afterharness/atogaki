@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Catalog } from "@ekonte/library";
 import { checkPatterns, resolvePack, sampleBoards } from "@ekonte/render";
+import { THEMES } from "@ekonte/stage";
 import { main } from "../src/index.js";
 import { recordReel } from "../src/library.js";
 import { parseRemote, policyFor, savedStyle } from "../src/policy.js";
@@ -170,6 +171,15 @@ describe("library", () => {
     expect(await new Catalog(join(root, "home")).list()).toHaveLength(3);
   });
 
+  it("knows packs and themes by name, and never by the folder they are in", async () => {
+    const mine = join(root, "mine");
+    mkdirSync(mine);
+    writeFileSync(join(mine, "package.json"), JSON.stringify({ name: "sunset", ekonte: { theme: "theme.json" } }));
+    writeFileSync(join(mine, "theme.json"), JSON.stringify({ ...THEMES.night, id: "evening" }));
+    const reel = await recordReel({ ...sampleBoards(mine).tiny, with: [mine], theme: mine }, video("mine.mp4"));
+    expect(reel).toMatchObject({ pack: "sunset", with: ["sunset"], theme: "evening" });
+  });
+
   it("adds videos made earlier", async () => {
     video("side-scroller-arcade.mp4");
     const write = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
@@ -196,6 +206,8 @@ describe("saved style", () => {
     expect(await savedStyle()).toEqual({});
     userConfig({ style: { pack: "arcade", animations: ["!arcade/boss"] } });
     expect(await savedStyle()).toEqual({ pack: "arcade", animations: ["!arcade/boss"] });
+    userConfig({ style: { pack: "./mine", with: ["arcade", "../other"], theme: "night" } });
+    expect(await savedStyle()).toEqual({ pack: join(root, "home", "mine"), with: ["arcade", join(root, "other")], theme: "night" });
     userConfig({ style: { animations: "core/scan" } });
     await expect(savedStyle()).rejects.toThrow('"style" is not valid');
     userConfig({ style: { animation: [] } });

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
+import { locate } from "@ekonte/render";
 import { Storyboard } from "@ekonte/schema";
 import { z } from "zod";
 
@@ -73,7 +74,8 @@ async function readSettings<T extends { policy?: Level }>(path: string): Promise
 }
 
 /**
- * The user's own default look. Parts that are missing stay as they are.
+ * The user's own default look. Parts that are missing stay as they are, and
+ * paths start from the folder of the settings file.
  * @throws when a part has the wrong type.
  */
 export async function savedStyle(): Promise<Partial<Style>> {
@@ -81,7 +83,13 @@ export async function savedStyle(): Promise<Partial<Style>> {
   const style = (await readSettings<UserConfig>(file))?.style ?? {};
   const result = Storyboard.pick({ pack: true, with: true, animations: true, theme: true }).partial().strict().safeParse(style);
   if (!result.success) throw new Error(`${file}: "style" is not valid\n${z.prettifyError(result.error)}`);
-  return Object.fromEntries(Object.entries(result.data).filter(([, value]) => value !== undefined));
+  const { pack, with: joining, theme, animations } = result.data;
+  return {
+    ...(pack ? { pack: locate(pack, home()) } : {}),
+    ...(joining ? { with: joining.map((name) => locate(name, home())) } : {}),
+    ...(theme ? { theme: locate(theme, home()) } : {}),
+    ...(animations ? { animations } : {}),
+  };
 }
 
 /** Splits a git remote URL into host and owner. */

@@ -1,5 +1,5 @@
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { extname, join } from "node:path";
 import { duration, type Size, type Storyboard } from "@ekonte/schema";
 import { FRAMES, type FilmData } from "@ekonte/stage";
 import { build } from "esbuild";
@@ -40,25 +40,27 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
   const pack = await resolvePack(options.pack ?? board.pack, options.cwd);
   const joining = await Promise.all((board.with ?? []).map((name) => resolvePack(name, options.cwd)));
   const core = await resolvePack("core");
-  const theme = resolveTheme(options.theme ?? board.theme, pack);
+  const { theme, dir: themeDir } = await resolveTheme(options.theme ?? board.theme, [pack, ...joining], options.cwd);
   const frame = FRAMES[size];
   const assets = join(dir, "assets");
   if (!options.inPlace) await rm(dir, { recursive: true, force: true });
   await mkdir(assets, { recursive: true });
 
   const fonts = await Promise.all(
-    theme.files.map(async (font) => {
-      const source = filePath(font.file, pack);
-      await cp(source, join(assets, basename(source)));
-      return `@font-face{font-family:"${font.family}";font-weight:${font.weight};src:url("assets/${basename(source)}")}`;
+    theme.files.map(async (font, index) => {
+      const source = filePath(font.file, themeDir);
+      // Numbered, because fonts in different folders can have the same name.
+      const target = `font-${index}${extname(source)}`;
+      await cp(source, join(assets, target));
+      return `@font-face{font-family:"${font.family}";font-weight:${font.weight};src:url("assets/${target}")}`;
     }),
   );
   await cp(join(packageDir("gsap"), "dist", "gsap.min.js"), join(assets, "gsap.min.js"));
 
-  const packs = [...new Map([pack, ...joining].filter((item) => item.entry !== core.entry).map((item) => [item.entry, item])).values(), core];
+  const packs = [...new Map([pack, ...joining].filter((item) => item.entry && item.entry !== core.entry).map((item) => [item.entry, item])).values(), core];
   checkPatterns(board.animations ?? [], packs);
-  // The core stays last, where it fills gaps, unless it was asked for.
-  const isCore = pack.entry === core.entry;
+  // The core stays last, where it fills gaps, unless it was asked for, or the main pack has no code.
+  const isCore = !pack.entry || pack.entry === core.entry;
   const imports = packs.map((item, index) => `import pack${index} from ${JSON.stringify(item.entry)};`);
   await build({
     stdin: {
@@ -81,8 +83,9 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
     theme,
     ...(options.strict ? { strict: Object.fromEntries(packs.map((item) => [item.id, item.animations])) } : {}),
   };
-  const sounds = options.mute ? undefined : pack.sounds;
-  if (sounds) await writeFile(join(assets, "sound.wav"), wav(mix(hits(board, sounds), sounds, duration(board), await loadRecordings(sounds, pack))));
+  const voiced = pack.sounds ? pack : core;
+  const sounds = options.mute ? undefined : voiced.sounds;
+  if (sounds) await writeFile(join(assets, "sound.wav"), wav(mix(hits(board, sounds), sounds, duration(board), await loadRecordings(sounds, voiced))));
   const audio = sounds ? `<audio id="sound" src="assets/sound.wav" data-start="0" data-duration="${duration(board)}" data-volume="1"></audio>` : "";
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
   await writeFile(

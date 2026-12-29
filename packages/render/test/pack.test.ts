@@ -1,0 +1,91 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { compose, filePath, locate, resolvePack, resolveTheme, sampleBoards } from "@ekonte/render";
+
+let root: string;
+const theme = (id: string) => ({ ...JSON.parse(readFileSync(new URL("../../pack-terminal/theme.json", import.meta.url), "utf8")), id });
+
+/** Writes a pack to a folder of its own, away from this repo, the way another developer would have it. */
+function write(name: string, ekonte: object | undefined, files: Record<string, string | object> = {}): string {
+  const dir = join(root, name);
+  mkdirSync(dir, { recursive: true });
+  for (const [file, text] of Object.entries({ "package.json": { name, type: "module", ekonte }, ...files })) {
+    writeFileSync(join(dir, file), typeof text === "string" ? text : JSON.stringify(text));
+  }
+  return dir;
+}
+
+beforeEach(() => void (root = mkdtempSync(join(tmpdir(), "ekonte-pack-test-"))));
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+describe("a pack by someone else", () => {
+  test("is found by its folder, and may be only a theme", async () => {
+    write("sunset", { theme: "theme.json" }, { "theme.json": theme("sunset") });
+    const pack = await resolvePack("./sunset", root);
+    expect(pack).toMatchObject({ id: "sunset", theme: { id: "sunset" }, animations: {} });
+    expect(pack.entry).toBeUndefined();
+  });
+
+  test("is refused with the reason when a part of it is wrong", async () => {
+    write("plain", undefined);
+    write("typo", { entry: "index.js", themes: "theme.json" }, { "index.js": "" });
+    write("lost", { entry: "dist/index.js" });
+    write("pale", { theme: "theme.json" }, { "theme.json": { ...theme("pale"), colors: {} } });
+    await expect(resolvePack("./plain", root)).rejects.toThrow(/plain is not an Ekonte pack/);
+    await expect(resolvePack("./typo", root)).rejects.toThrow(/themes/);
+    await expect(resolvePack("./lost", root)).rejects.toThrow(/dist\/index\.js not found/);
+    await expect(resolvePack("./pale", root)).rejects.toThrow(/theme\.json: invalid theme:[\s\S]*colors\.panel/);
+  });
+});
+
+describe("a theme", () => {
+  test("can come from the packs in use, from any other pack, or from a file", async () => {
+    const dir = write("sunset", { theme: "theme.json" }, { "theme.json": theme("evening") });
+    const core = await resolvePack("core");
+    const id = async (name: string | undefined, packs = [core]) => (await resolveTheme(name, packs, root)).theme.id;
+    expect(await id(undefined)).toBe("dawn");
+    expect(await id("night")).toBe("night");
+    expect(await id("arcade")).toBe("arcade");
+    expect(await id("./sunset")).toBe("evening");
+    expect(await id("evening", [core, await resolvePack(dir)])).toBe("evening");
+    expect(await resolveTheme("./sunset/theme.json", [core], root)).toMatchObject({ theme: { id: "evening" }, dir });
+    await expect(id("sunrise")).rejects.toThrow(/unknown theme "sunrise"; try dawn, night, arcade/);
+    await expect(id("core")).rejects.toThrow(/no theme of its own/);
+  });
+
+  test("finds its fonts next to it, or in an installed package", () => {
+    const dir = write("sunset", {}, { "my.woff2": "font" });
+    expect(filePath("./my.woff2", dir)).toBe(join(dir, "my.woff2"));
+    expect(filePath("my.woff2", dir)).toBe(join(dir, "my.woff2"));
+    expect(filePath("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2", dir)).toMatch(/node_modules/);
+    expect(() => filePath("./other.woff2", dir)).toThrow(/other\.woff2 not found/);
+  });
+});
+
+test("fonts with the same name in different folders are both kept", async () => {
+  const fonts = theme("two");
+  fonts.files = ["thin", "thick"].map((name, index) => ({ family: "JetBrains Mono", weight: 500 + 300 * index, file: `${name}/font.woff2` }));
+  const dir = write("two", { theme: "theme.json" }, { "theme.json": fonts });
+  for (const name of ["thin", "thick"]) {
+    mkdirSync(join(dir, name));
+    writeFileSync(join(dir, name, "font.woff2"), name);
+  }
+  const out = await compose(sampleBoards(dir).tiny, { size: "1:1", dir: join(root, "out"), mute: true });
+  expect(["font-0.woff2", "font-1.woff2"].map((name) => readFileSync(join(out, "assets", name), "utf8"))).toEqual(["thin", "thick"]);
+});
+
+test("a pack without sounds or a world of its own gets those of the city", async () => {
+  const dir = write("sunset", { theme: "theme.json" }, { "theme.json": theme("sunset") });
+  const read = async (pack: string) => {
+    const out = await compose(sampleBoards(pack).tiny, { size: "1:1", dir: join(root, "out") });
+    return ["film.js", "sound.wav"].map((name) => readFileSync(join(out, "assets", name)).toString("base64"));
+  };
+  expect(await read(dir)).toEqual(await read("core"));
+});
+
+test("paths are made absolute, and names stay", () => {
+  expect(locate("./mine", "/work")).toBe("/work/mine");
+  expect(["arcade", "@me/pack"].map((name) => locate(name, "/work"))).toEqual(["arcade", "@me/pack"]);
+});

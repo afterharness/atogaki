@@ -15,7 +15,7 @@ export async function loadRecordings(sounds: Sounds, pack: PackRef): Promise<Rec
   return new Map(
     await Promise.all(
       files.map(async (file) => {
-        const args = ["-v", "error", "-i", filePath(file, pack), "-ac", "1", "-ar", String(RATE), "-f", "f32le", "-"];
+        const args = ["-v", "error", "-i", filePath(file, pack.dir), "-ac", "1", "-ar", String(RATE), "-f", "f32le", "-"];
         const { stdout } = await promisify(execFile)(ffmpeg, args, { encoding: "buffer", maxBuffer: 1 << 28 });
         // Copied, because samples have to be aligned in memory.
         return [file, new Float32Array(new Uint8Array(stdout).buffer)] as const;

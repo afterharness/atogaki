@@ -4,7 +4,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { toAbstract } from "@ekonte/director";
-import { checkPack, compose, listAnimations, preview, render } from "@ekonte/render";
+import { checkPack, compose, listAnimations, locate, preview, render } from "@ekonte/render";
 import { Cut, duration, onScreenText, schedule, Size, type Storyboard } from "@ekonte/schema";
 import { addToLibrary, detail, recordReel } from "./library.js";
 import { policyFor, savedStyle } from "./policy.js";
@@ -39,7 +39,7 @@ Style, for plan, preview, and render
                                or a folder
   --with <pack,...>            let the animations of more packs join in
   --animations <id,...>        choose animations: core/scan, core/*, or !core/scan
-  --theme <name>               dawn, night, or the pack's own
+  --theme <name>               dawn, night, the theme of any pack, or a JSON file
 
 Rendering
   --size 16:9|1:1              frame shape (default: 16:9)
@@ -105,13 +105,16 @@ function numberOf(name: string, value: string | undefined): number | undefined {
 /** Splits a flag that takes several values, repeated or joined by commas. */
 const listOf = (values: string[] | undefined) => (values ?? []).flatMap((value) => value.split(",")).map((value) => value.trim()).filter(Boolean);
 
-/** Applies the style flags on top of what the storyboard says. */
+/**
+ * Applies the style flags on top of what the storyboard says. Paths become
+ * absolute, because a storyboard is often rendered from another folder.
+ */
 function restyle(board: Storyboard, values: Values): Storyboard {
-  const [joining, animations] = [listOf(values.with), listOf(values.animations)];
+  const [joining, animations] = [listOf(values.with).map((name) => locate(name)), listOf(values.animations)];
   return {
     ...board,
-    ...(values.pack ? { pack: values.pack } : {}),
-    ...(values.theme ? { theme: values.theme } : {}),
+    ...(values.pack ? { pack: locate(values.pack) } : {}),
+    ...(values.theme ? { theme: locate(values.theme) } : {}),
     ...(joining.length ? { with: joining } : {}),
     ...(animations.length ? { animations } : {}),
   };

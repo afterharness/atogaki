@@ -1,27 +1,54 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseSounds, type Sounds } from "@ekonte/schema";
+import { parsePackManifest, parseSounds, parseTheme, type Sounds } from "@ekonte/schema";
 import { THEMES, type Theme } from "@ekonte/stage";
 
 /** A pack found on disk. Its code has not been run, only located. */
 export interface PackRef {
   id: string;
-  /** Browser entry point, bundled into the page. */
-  entry: string;
-  /** Folder that npm paths in the theme are resolved from. */
+  /** Browser entry point, bundled into the page. A pack of only a theme or sounds has none. */
+  entry?: string;
+  /** Folder that its fonts and recordings are resolved from. */
   dir: string;
   /** The pack's own theme, if it ships one. */
   theme?: Theme;
-  /** How it sounds, if it is not silent. */
+  /** Its own sounds, if it has any. */
   sounds?: Sounds;
   /** Names of its animations by action, as its manifest lists them. */
   animations: Record<string, string[]>;
 }
 
+/** A theme and the folder that its fonts are resolved from. */
+export interface ThemeRef {
+  theme: Theme;
+  dir: string;
+}
+
 const BUILT_IN = new Set(["core", "arcade", "blueprint", "terminal"]);
+
+/** Whether a name is the path of a pack or theme instead of its name. */
+const isPath = (name: string) => isAbsolute(name) || name.startsWith(".");
+
+/** Makes the path of a pack or theme absolute, so that it works from any folder, and leaves names alone. */
+export const locate = (name: string, from = process.cwd()): string => (isPath(name) ? resolve(from, name) : name);
+
+/**
+ * Reads and checks one of a pack's JSON files.
+ * @throws naming the file and what is wrong with it.
+ */
+async function readPart<T>(file: string, parse: (text: string) => T): Promise<T> {
+  const text = await readFile(file, "utf8").catch(() => {
+    throw new Error(`${file} not found`);
+  });
+  try {
+    return parse(text);
+  } catch (error) {
+    throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
 
 /** Finds a package's folder by walking up `node_modules`, without loading it. */
 function findPackage(name: string, from: string): string | null {
@@ -35,25 +62,29 @@ function findPackage(name: string, from: string): string | null {
  * Only `package.json`, the theme, and the sounds are read, all plain JSON. Pack code
  * is third-party code, so it never runs in Node.
  *
- * @throws when the pack is missing or does not declare an `ekonte` entry.
+ * @throws when the pack is missing, or a part of it is not valid.
  */
 export async function resolvePack(name: string, cwd = process.cwd()): Promise<PackRef> {
-  const isPath = isAbsolute(name) || name.startsWith(".");
   const packageName = BUILT_IN.has(name) ? `@ekonte/pack-${name}` : name;
-  const dir = isPath ? resolve(cwd, name) : (findPackage(packageName, cwd) ?? findPackage(packageName, import.meta.dirname));
+  const dir = isPath(name) ? resolve(cwd, name) : (findPackage(packageName, cwd) ?? findPackage(packageName, import.meta.dirname));
   if (!dir || !existsSync(join(dir, "package.json"))) {
     throw new Error(`pack "${name}" not found; install it with npm, or give the path to its folder`);
   }
-  const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
-  const declared = manifest.ekonte as { entry?: string; theme?: string; sounds?: string; animations?: Record<string, string[]> } | undefined;
-  if (!declared?.entry) throw new Error(`${manifest.name ?? dir} is not an Ekonte pack: package.json has no "ekonte.entry"`);
-  const theme = declared.theme ? (JSON.parse(await readFile(join(dir, declared.theme), "utf8")) as Theme) : undefined;
-  const sounds = declared.sounds ? parseSounds(await readFile(join(dir, declared.sounds), "utf8")) : undefined;
+  const manifest = await readPart(join(dir, "package.json"), (text) => {
+    const { name: called, ekonte } = JSON.parse(text) as { name?: unknown; ekonte?: unknown };
+    if (typeof called !== "string" || called === "") throw new Error("a pack needs a name");
+    if (ekonte === undefined) throw new Error(`${called} is not an Ekonte pack: there is no "ekonte" in it`);
+    return { name: called, ...parsePackManifest(ekonte) };
+  });
+  const entry = manifest.entry && join(dir, manifest.entry);
+  if (entry && !existsSync(entry)) throw new Error(`${entry} not found, which package.json names as the entry of ${manifest.name}`);
+  const theme = manifest.theme ? await readPart(join(dir, manifest.theme), parseTheme) : undefined;
+  const sounds = manifest.sounds ? await readPart(join(dir, manifest.sounds), parseSounds) : undefined;
   return {
-    id: BUILT_IN.has(name) ? name : String(manifest.name),
-    entry: join(dir, declared.entry),
+    id: BUILT_IN.has(name) ? name : manifest.name,
     dir,
-    animations: declared.animations ?? {},
+    animations: manifest.animations,
+    ...(entry ? { entry } : {}),
     ...(theme ? { theme } : {}),
     ...(sounds ? { sounds } : {}),
   };
@@ -81,29 +112,46 @@ export function checkPatterns(patterns: string[], packs: PackRef[]): void {
 }
 
 /**
- * Picks the theme for a video: the one asked for, else the pack's own, else
- * the default.
- * @throws when the name is unknown.
+ * Picks the theme for a video: the one asked for, else the main pack's own,
+ * else the default. A name is looked for among the packs in use, then the
+ * built-in themes, and then as any other pack that has a theme. It can also be
+ * the path of a pack or of a theme's JSON file.
+ * @throws when there is no such theme, or it is not valid.
  */
-export function resolveTheme(name: string | undefined, pack: PackRef): Theme {
-  if (!name) return pack.theme ?? (THEMES.dawn as Theme);
-  const theme = pack.theme?.id === name ? pack.theme : THEMES[name];
-  if (!theme) throw new Error(`unknown theme "${name}"; try ${[...Object.keys(THEMES), pack.theme?.id].filter(Boolean).join(", ")}`);
+export async function resolveTheme(name: string | undefined, packs: PackRef[], cwd = process.cwd()): Promise<ThemeRef> {
+  const own = (pack: PackRef | undefined): ThemeRef | undefined => pack?.theme && { theme: pack.theme, dir: pack.dir };
+  const builtIn = (id: string): ThemeRef | undefined => (Object.hasOwn(THEMES, id) ? { theme: THEMES[id] as Theme, dir: import.meta.dirname } : undefined);
+  if (!name) return own(packs[0]) ?? (builtIn("dawn") as ThemeRef);
+  if (isPath(name) && name.endsWith(".json")) {
+    const file = resolve(cwd, name);
+    return { theme: await readPart(file, parseTheme), dir: dirname(file) };
+  }
+  const known = own(packs.find((pack) => pack.theme?.id === name)) ?? builtIn(name);
+  if (known) return known;
+  if (!isPath(name) && !BUILT_IN.has(name) && !findPackage(name, cwd)) {
+    throw new Error(`unknown theme "${name}"; try ${[...Object.keys(THEMES), "arcade", "blueprint", "terminal"].join(", ")}, or the path of a theme or a pack`);
+  }
+  const theme = own(await resolvePack(name, cwd));
+  if (!theme) throw new Error(`the pack "${name}" has no theme of its own`);
   return theme;
 }
 
-/** Resolves a font or recording that a pack names, from the pack first and this package second. */
-export function filePath(file: string, pack: PackRef): string {
-  const [scope = "", name = "", ...rest] = file.split("/");
-  const isScoped = scope.startsWith("@");
-  const packageName = isScoped ? `${scope}/${name}` : scope;
-  const inside = isScoped ? rest.join("/") : [name, ...rest].join("/");
-  for (const from of [pack.dir, import.meta.dirname]) {
-    const local = file.startsWith("./") ? pack.dir : findPackage(packageName, from);
-    const path = local && join(local, file.startsWith("./") ? file : inside);
+/**
+ * Resolves a font or recording: a path from the folder of the pack or theme
+ * that names it, or an npm path, looked for from there first and from this
+ * package second.
+ */
+export function filePath(file: string, dir: string): string {
+  const local = join(dir, file);
+  if (existsSync(local)) return local;
+  const parts = file.split("/");
+  const packageName = parts.splice(0, file.startsWith("@") ? 2 : 1).join("/");
+  for (const from of file.startsWith(".") ? [] : [dir, import.meta.dirname]) {
+    const found = findPackage(packageName, from);
+    const path = found && join(found, ...parts);
     if (path && existsSync(path)) return path;
   }
-  throw new Error(`file ${file} not found`);
+  throw new Error(`file ${file} not found, neither in ${dir} nor in an installed package`);
 }
 
 /** Folder of a package this one depends on. */
