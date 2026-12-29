@@ -1,4 +1,5 @@
 import { duration, schedule, type Size, type Slot, type Step, type Storyboard } from "@ekonte/schema/browser";
+import type { Casting } from "./cast.js";
 import { mix } from "./color.js";
 import { Roster, stripRoom } from "./crew.js";
 import { clamp, easeInOut, easeOut } from "./math.js";
@@ -16,6 +17,8 @@ export interface FilmData {
    * from these lists, which are the ones in the packs' manifests.
    */
   strict?: Record<string, Record<string, string[]>>;
+  /** Set by pack tests to play certain animations instead of choosing some. */
+  cast?: Casting;
 }
 
 /** How often the camera's path is worked out, per second. */

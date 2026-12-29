@@ -96,6 +96,9 @@ export async function listAnimations(names: string[], cwd?: string): Promise<{ p
   return refs.map(({ id, animations }) => ({ pack: id, animations }));
 }
 
+/** Whether an animation is one that a pattern means: its id, or `pack/*`. */
+export const matches = (id: string, pattern: string): boolean => (pattern.endsWith("*") ? id.startsWith(pattern.slice(0, -1)) : id === pattern);
+
 /**
  * Checks a storyboard's choice of animations against the packs it uses, so
  * that a typing mistake is not mistaken for a quiet film.
@@ -106,7 +109,7 @@ export function checkPatterns(patterns: string[], packs: PackRef[]): void {
   const ids = packs.flatMap((pack) => Object.values(pack.animations).flatMap((names) => names.map((name) => `${pack.id}/${name}`)));
   for (const pattern of patterns) {
     const bare = pattern.replace(/^!/, "");
-    if (ids.some((id) => (bare.endsWith("*") ? id.startsWith(bare.slice(0, -1)) : id === bare))) continue;
+    if (ids.some((id) => matches(id, bare))) continue;
     throw new Error(`no animation matches "${pattern}" in ${packs.map((pack) => pack.id).join(", ")}; see \`ekonte animations\``);
   }
 }

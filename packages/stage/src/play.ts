@@ -2,8 +2,9 @@
 import type { Step } from "@ekonte/schema/browser";
 import { credit } from "./credit.js";
 import { crewStrip } from "./crew.js";
-import { inspect } from "./draw.js";
+import { castSteps } from "./cast.js";
 import { Film, type FilmData } from "./film.js";
+import { inspect, report, reportFailure } from "./inspect.js";
 import { clamp, part } from "./math.js";
 import { createRng } from "./rng.js";
 import type { AgentState, Animation, Brush, FileState, Pack, Scene, Shot, World } from "./scene.js";
@@ -15,18 +16,21 @@ const TAIL = 0.35;
 /**
  * Runs a pack's code with `Math.random` and the clock disabled, so an
  * animation that would differ between renders fails at once instead of
- * flickering.
+ * flickering. Errors are reported under the name of what they come from.
  */
 function pure<T>(name: string, work: () => T): T {
   const random = Math.random;
   const now = Date.now;
   const banned = (what: string) => () => {
-    throw new Error(`${name} used ${what}; use the rng and progress it is given`);
+    throw new Error(`it used ${what}; use the rng and progress it is given`);
   };
   Math.random = banned("Math.random");
   Date.now = banned("Date.now");
   try {
     return work();
+  } catch (error) {
+    reportFailure(name, error);
+    throw error;
   } finally {
     Math.random = random;
     Date.now = now;
@@ -40,13 +44,18 @@ function worldOf(packs: Pack[]): { world: World; id: string } {
   return { world: pack.world, id: pack.id };
 }
 
-/** Reports animations that a manifest does not list, or lists without having them. */
+/** Reports a pack or an animation that goes by another name than the manifest says, or that is only in one of the two. */
 function compareLists(packs: Pack[], listed: NonNullable<FilmData["strict"]>): void {
-  for (const pack of packs) {
+  for (const [at, pack] of packs.entries()) {
+    const name = Object.keys(listed)[at] as string;
+    if (pack.id !== name) {
+      report(`the id of the pack is "${pack.id}", but its package.json is named "${name}"; they have to be the same`);
+      continue;
+    }
     const real = pack.animations.map((item) => `${item.handles} ${item.id}`);
-    const said = Object.entries(listed[pack.id] ?? {}).flatMap(([action, names]) => names.map((name) => `${action} ${pack.id}/${name}`));
-    for (const item of real) if (!said.includes(item)) console.error(`ekonte: "${item}" is missing from ekonte.animations in the package.json of ${pack.id}`);
-    for (const item of said) if (!real.includes(item)) console.error(`ekonte: package.json of ${pack.id} lists "${item}", which does not exist`);
+    const said = Object.entries(listed[name] ?? {}).flatMap(([action, names]) => names.map((name) => `${action} ${pack.id}/${name}`));
+    for (const item of real) if (!said.includes(item)) report(`"${item}" is missing from ekonte.animations in the package.json of ${pack.id}`);
+    for (const item of said) if (!real.includes(item)) report(`package.json of ${pack.id} lists "${item}", which does not exist`);
   }
 }
 
@@ -58,31 +67,33 @@ function compareLists(packs: Pack[], listed: NonNullable<FilmData["strict"]>): v
  * @param coreJoins whether the core pack is one of the packs asked for.
  */
 export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = false): (t: number) => void {
-  inspect(data.strict !== undefined);
+  inspect(data.strict !== undefined, g);
   if (data.strict) compareLists(packs, data.strict);
   const { world, id } = worldOf(coreJoins ? [packs.at(-1) as Pack] : packs);
-  const film = pure(id, () => new Film(data, world, id));
-  const chosen = selectAnimations(data.board, packs, coreJoins);
+  const { board, chosen } = data.cast
+    ? castSteps(data.board, packs.flatMap((pack) => pack.animations), data.cast)
+    : { board: data.board, chosen: selectAnimations(data.board, packs, coreJoins) };
+  const film = pure(id, () => new Film({ ...data, board }, world, id));
 
   const shotsAt = (t: number, scene: Scene): { animation: Animation; shot: Shot }[] =>
-    data.board.steps.flatMap((step: Step, index) => {
+    board.steps.flatMap((step: Step, index) => {
       const animation = chosen[index];
       const { start, end } = film.slots[index] as { start: number; end: number };
-      const last = index === data.board.steps.length - 1;
+      const last = index === board.steps.length - 1;
       if (!animation || t < start || t >= end + (last ? 1 : TAIL)) return [];
       const visits = film.visits(index).map((visit) => ({
         file: scene.file(visit.track.info.path) as FileState,
         p: (t - visit.start) / (visit.end - visit.start),
       }));
       const agent = scene.agents.find((item) => item.id === step.agent) ?? (scene.agents[0] as AgentState);
-      const board = film.boardFor(index, scene);
+      const own = film.boardFor(index, scene);
       const shot = {
         p: clamp((t - start) / (end - start)),
         out: last ? 0 : clamp((t - end) / TAIL),
         age: t - start,
         seconds: end - start,
-        step, data: step.data, agent, visits, scene: board ? { ...scene, board } : scene, frame: scene.frame, theme: scene.theme,
-        rng: createRng(data.board.seed, index, 7),
+        step, data: step.data, agent, visits, scene: own ? { ...scene, board: own } : scene, frame: scene.frame, theme: scene.theme,
+        rng: createRng(board.seed, index, 7),
       } as Shot;
       return [{ animation, shot }];
     });
@@ -92,12 +103,12 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
    * and so the cover, and comes back over the numbers at the end.
    */
   const credits = (scene: Scene): void => {
-    const { steps } = data.board;
+    const { steps } = board;
     const [opening, ending] = [film.slots[0], film.slots.at(-1)];
     const bottom = scene.frame.height - 60;
-    if (opening && steps[0]?.action === "prompt" && scene.t < opening.end + TAIL) credit(g, scene, data.board.source, bottom, 1 - part(scene.t, opening.end, opening.end + TAIL));
+    if (opening && steps[0]?.action === "prompt" && scene.t < opening.end + TAIL) credit(g, scene, board.source, bottom, 1 - part(scene.t, opening.end, opening.end + TAIL));
     else if (ending && steps.at(-1)?.action === "end" && scene.t > ending.start) {
-      credit(g, scene, data.board.source, bottom - 80, part((scene.t - ending.start) / (ending.end - ending.start), 0.3, 0.42));
+      credit(g, scene, board.source, bottom - 80, part((scene.t - ending.start) / (ending.end - ending.start), 0.3, 0.42));
     }
   };
 

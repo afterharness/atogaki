@@ -61,7 +61,9 @@ const GIF_WIDTH = 800;
  * GIFs are rendered as video first and then converted with a palette built
  * from the film itself, which keeps flat colors clean at a small size.
  *
- * @throws with the renderer's last output when rendering fails.
+ * @throws with the renderer's last output when rendering fails, and when the
+ * code of a pack did. The renderer itself would carry on with the last frame
+ * that worked, so what it wrote then is deleted.
  */
 export async function render(dir: string, options: RenderOptions): Promise<string> {
   const output = resolve(options.output);
@@ -78,6 +80,11 @@ export async function render(dir: string, options: RenderOptions): Promise<strin
     if (progress) options.onProgress?.(JSON.parse(progress[1] as string).pct);
   });
   if (result.code !== 0) throw new Error(`render failed:\n${tail(result)}`);
+  const broken = [...new Set(Array.from(result.stderr.matchAll(/ekonte: (.+ failed: .*)/g), (match) => match[1]))];
+  if (broken.length > 0) {
+    await rm(target, { force: true });
+    throw new Error(`nothing was rendered, because a pack has an error in it:\n${broken.join("\n")}`);
+  }
   if (gif) {
     const filter = `scale=${GIF_WIDTH}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle`;
     const ffmpeg = process.env.HYPERFRAMES_FFMPEG_PATH ?? "ffmpeg";

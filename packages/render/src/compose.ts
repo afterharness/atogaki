@@ -1,7 +1,7 @@
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { duration, type Size, type Storyboard } from "@ekonte/schema";
-import { FRAMES, type FilmData } from "@ekonte/stage";
+import { FRAMES, type Casting, type FilmData } from "@ekonte/stage";
 import { build } from "esbuild";
 import { hits } from "./cues.js";
 import { checkPatterns, filePath, packageDir, resolvePack, resolveTheme } from "./pack.js";
@@ -16,6 +16,8 @@ export interface ComposeOptions {
   pack?: string;
   /** Report text on screen that is hard to read. */
   strict?: boolean;
+  /** Play certain animations instead of choosing some. */
+  cast?: Casting;
   theme?: string;
   fps?: number;
   cwd?: string;
@@ -81,6 +83,7 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
     board: { ...board, steps: board.steps.map(({ from: _from, ...step }) => step) as Storyboard["steps"] },
     size,
     theme,
+    ...(options.cast ? { cast: options.cast } : {}),
     ...(options.strict ? { strict: Object.fromEntries(packs.map((item) => [item.id, item.animations])) } : {}),
   };
   const voiced = pack.sounds ? pack : core;

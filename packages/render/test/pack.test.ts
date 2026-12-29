@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { compose, filePath, locate, resolvePack, resolveTheme, sampleBoards } from "@ekonte/render";
+import { parseStoryboard } from "@ekonte/schema";
+import { castBoard, checkTheme, compose, filePath, locate, resolvePack, resolveTheme, sampleBoards } from "@ekonte/render";
 
 let root: string;
 const theme = (id: string) => ({ ...JSON.parse(readFileSync(new URL("../../pack-terminal/theme.json", import.meta.url), "utf8")), id });
@@ -88,4 +89,26 @@ test("a pack without sounds or a world of its own gets those of the city", async
 test("paths are made absolute, and names stay", () => {
   expect(locate("./mine", "/work")).toBe("/work/mine");
   expect(["arcade", "@me/pack"].map((name) => locate(name, "/work"))).toEqual(["arcade", "@me/pack"]);
+});
+
+describe("the pack test", () => {
+  test("gives each animation of a pack a step of its own, inside a whole film", async () => {
+    const core = await resolvePack("core");
+    const { board, cast } = castBoard(core, "core");
+    const ids = Object.values(core.animations).flatMap((names) => names.map((name) => `core/${name}`));
+    expect(cast.ids.filter(Boolean).sort()).toEqual(ids.sort());
+    expect(cast.ids).toHaveLength(board.steps.length);
+    expect(() => parseStoryboard(JSON.stringify(board))).not.toThrow();
+
+    const one = castBoard(core, "core", ["core/quake"]);
+    expect(one.cast.ids).toEqual(["", "core/quake", ""]);
+    expect(one.board.steps.map((step) => step.action)).toEqual(["prompt", "run", "end"]);
+  });
+
+  test("finds colors of a theme that are hard to read", () => {
+    const pale = theme("pale");
+    expect(checkTheme(pale)).toEqual([]);
+    pale.colors.good = "#333344";
+    expect(checkTheme(pale)).toMatchObject([{ code: "pale_theme", severity: "error", message: expect.stringContaining("colors.good") }]);
+  });
 });

@@ -13,6 +13,7 @@
     "dist"
   ],
   "dependencies": {
+    "@ekonte/director": "*",
     "@ekonte/schema": "*",
     "@ekonte/stage": "*",
     "@fontsource/archivo": "^6.0.1",

@@ -26,6 +26,11 @@ const HELP = `ekonte: turn a coding agent session into a short video
   ekonte animations [pack...]  list the animations of these packs, or of all built-in ones
   ekonte pack test [pack]      test a pack; pack is a name or a folder
 
+Packs, for pack test
+  --animations <id,...>        test only these animations, which is faster
+  --size 16:9|1:1              test only this frame shape
+  --stills <folder>            save pictures of every animation and of a whole film
+
 Planning
   --cut teaser|standard|deep   length and pacing (default: standard)
   --commit <sha>               only the work behind one commit
@@ -71,6 +76,7 @@ const OPTIONS = {
   mute: { type: "boolean" },
   approve: { type: "string" },
   port: { type: "string" },
+  stills: { type: "string" },
   help: { type: "boolean", short: "h" },
 } as const;
 
@@ -291,10 +297,14 @@ async function plan(target: string | undefined, values: Values): Promise<Project
 /** Tests a pack and prints each problem once, however many frames show it. */
 async function testPack(name: string, values: Values): Promise<number> {
   const size = oneOf("size", values.size, Size.options);
+  const animations = listOf(values.animations);
+  const stills = values.stills === undefined ? undefined : resolve(values.stills);
   let errors = 0;
   let warnings = 0;
   await checkPack(name, {
     ...(size ? { sizes: [size] } : {}),
+    ...(animations.length ? { animations } : {}),
+    ...(stills ? { stills } : {}),
     onCheck({ name: check, findings }) {
       say(`${findings.length === 0 ? "ok  " : "    "} ${check}`);
       const seen = new Set<string>();
@@ -310,6 +320,7 @@ async function testPack(name: string, values: Values): Promise<number> {
     },
   });
   say(`${errors} errors, ${warnings} warnings`);
+  if (stills) say(`Pictures are in ${stills}`);
   return errors > 0 ? 1 : 0;
 }
 

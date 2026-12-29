@@ -1,22 +1,11 @@
 import type { DiffLine } from "@ekonte/schema/browser";
 import { contrast, fade } from "./color.js";
+import { report } from "./inspect.js";
 import { clamp, easeOut } from "./math.js";
 import type { Box, Brush, FileState, Point, Scene, Shot } from "./scene.js";
 
 /** Smallest text allowed on screen, in pixels of a 1080 px high frame. */
 export const SMALLEST = 20;
-
-const problems = new Set<string>();
-let strict = false;
-
-/** Turns on reporting of text that is hard to read. */
-export const inspect = (on: boolean) => void (strict = on);
-
-function report(problem: string): void {
-  if (!strict || problems.has(problem)) return;
-  problems.add(problem);
-  console.error(`ekonte: ${problem}`);
-}
 
 export interface TextStyle {
   size?: number;
