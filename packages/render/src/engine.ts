@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdir, readFile, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { schedule, type Storyboard } from "@ekonte/schema";
 import { packageDir } from "./pack.js";
@@ -150,6 +150,16 @@ export async function snapshot(dir: string, at: number[]): Promise<string> {
   const result = await hyperframes(["snapshot", "--at", at.join(","), "--no-end", "--no-browser-gpu", "-o", output], dir);
   if (result.code !== 0) throw new Error(`could not capture frames:\n${tail(result)}`);
   return output;
+}
+
+/** Puts pictures of equal size on one sheet, row by row, `width` pixels wide each. */
+export async function sheet(files: string[], output: string, { columns, width }: { columns: number; width: number }): Promise<void> {
+  const dir = await mkdtemp(join(dirname(files[0] as string), "sheet-"));
+  await Promise.all(files.map((file, index) => cp(file, join(dir, `${index}.png`))));
+  const filter = `scale=${width}:-1:flags=lanczos,tile=${columns}x${Math.ceil(files.length / columns)}:padding=8`;
+  const ffmpeg = process.env.HYPERFRAMES_FFMPEG_PATH ?? "ffmpeg";
+  const made = await run(ffmpeg, ["-v", "error", "-y", "-i", join(dir, "%d.png"), "-vf", filter, "-frames:v", "1", "-q:v", "3", output], dir);
+  if (made.code !== 0) throw new Error(`could not put pictures on a sheet:\n${tail(made)}`);
 }
 
 /**

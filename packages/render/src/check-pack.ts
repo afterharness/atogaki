@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { schedule, Size, type Storyboard } from "@ekonte/schema";
 import { contrast, type Theme } from "@ekonte/stage";
 import { compose, type ComposeOptions } from "./compose.js";
-import { audit, highlights, snapshot, type Finding } from "./engine.js";
+import { audit, highlights, sheet, snapshot, type Finding } from "./engine.js";
 import { checkPatterns, resolvePack, type PackRef } from "./pack.js";
 import { castBoard, sampleBoards } from "./samples.js";
 
@@ -27,8 +27,8 @@ export interface CheckOptions {
   onCheck?: (check: PackCheck) => void;
 }
 
-/** Shares of an animation at which to take a picture: under way, when it has to be readable, and near its end. */
-const POSES = [0.15, 0.4, 0.85];
+/** Shares of an animation at which to take a picture. It should be readable by the third. */
+const POSES = [0.1, 0.25, 0.4, 0.55, 0.7, 0.9];
 
 /** Least contrast between a panel and the text on it, as WCAG asks for. */
 const READABLE = 4.5;
@@ -172,17 +172,17 @@ async function keepSheets(folder: string, stills: string, name: string): Promise
   }
 }
 
-/** Saves every animation at a few moments, named after it, and all of them on one sheet. */
+/** Saves a sheet for every animation, named after it, that shows how it goes. */
 async function poseAnimations(dir: string, size: Size, stills: string, { board, cast }: ReturnType<typeof castBoard>): Promise<void> {
   const slots = schedule(board);
   const poses = cast.ids.flatMap((id, index) => {
     const { start, end } = slots[index] as { start: number; end: number };
-    return id ? POSES.map((p) => ({ id, p, t: Number((start + (end - start) * p).toFixed(3)) })) : [];
+    return id ? [{ id, at: POSES.map((p) => Number((start + (end - start) * p).toFixed(3))) }] : [];
   });
-  const { folder, files } = await pictures(dir, poses.map(({ t }) => t));
-  await keepSheets(folder, stills, `animations-${label(size)}`);
-  for (const { id, p, t } of poses) {
-    const file = files.get(t);
-    if (file) await cp(file, join(stills, `${id.split("/").at(-1)}-${label(size)}-${Math.round(p * 100)}.png`));
+  const { files } = await pictures(dir, poses.flatMap(({ at }) => at));
+  for (const { id, at } of poses) {
+    const frames = at.flatMap((t) => files.get(t) ?? []);
+    if (frames.length < at.length) throw new Error(`could not capture all frames of ${id}`);
+    await sheet(frames, join(stills, `${id.split("/").at(-1)}-${label(size)}.jpg`), size === "1:1" ? { columns: 3, width: 640 } : { columns: 2, width: 900 });
   }
 }
