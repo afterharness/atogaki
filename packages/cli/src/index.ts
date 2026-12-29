@@ -1,5 +1,5 @@
 import { watch } from "node:fs";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
@@ -25,6 +25,7 @@ const HELP = `atogaki: turn a coding agent session into a short video
   atogaki pack new <folder>     start a pack of your own: an animation and a theme
   atogaki pack test [pack]      test a pack; pack is a name or a folder
   atogaki pack guide            print where the guide and the built-in packs are
+  atogaki --version             print the version
 
 Packs, for pack test
   --animations <id,...>         test only these animations, which is faster
@@ -78,6 +79,7 @@ const OPTIONS = {
   port: { type: "string" },
   stills: { type: "string" },
   help: { type: "boolean", short: "h" },
+  version: { type: "boolean", short: "v" },
 } as const;
 
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>["values"];
@@ -324,6 +326,12 @@ async function testPack(name: string, values: Values): Promise<number> {
   return errors > 0 ? 1 : 0;
 }
 
+/** The version of this installation. */
+async function version(): Promise<string> {
+  const manifest = JSON.parse(await readFile(join(import.meta.dirname, "../package.json"), "utf8")) as { version: string };
+  return manifest.version;
+}
+
 /** Starts a pack, tests one, or tells where to read about them. */
 async function pack(command: string | undefined, target: string | undefined, values: Values): Promise<number> {
   switch (command) {
@@ -349,6 +357,10 @@ async function pack(command: string | undefined, target: string | undefined, val
 async function run(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, options: OPTIONS, allowPositionals: true });
   const [command, target] = positionals;
+  if (values.version) {
+    say(await version());
+    return 0;
+  }
   if (values.help || command === "help" || (!command && !isInteractive())) {
     say(HELP);
     return 0;

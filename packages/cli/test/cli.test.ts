@@ -234,6 +234,16 @@ describe("a new pack", () => {
   });
 });
 
+it("prints its version, and nothing else", async () => {
+  const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  try {
+    expect(await main(["--version"])).toBe(0);
+    expect(write.mock.calls.map(([text]) => text)).toEqual([expect.stringMatching(/^\d+\.\d+\.\d+\n$/)]);
+  } finally {
+    write.mockRestore();
+  }
+});
+
 describe("the agent skill", () => {
   const dir = join(import.meta.dirname, "../../../skills/atogaki");
   const pages = ["SKILL.md", ...readdirSync(join(dir, "references")).map((name) => join("references", name))];
