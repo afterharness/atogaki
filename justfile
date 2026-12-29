@@ -35,6 +35,10 @@ test: build
 test-packs: build
     for pack in core arcade blueprint terminal; do node packages/cli/bin/atogaki.js pack test $pack || exit 1; done
 
+# Check that pack code cannot send anything out while a film is rendered
+test-network: build
+    node scripts/test-network.mjs
+
 # Make the files of a release in dist/release, without publishing them
 release:
     scripts/release.sh

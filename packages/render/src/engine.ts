@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, extname, join, resolve } from "node:path";
 import { schedule, type Storyboard } from "@atogaki/schema";
 import { packageDir } from "./pack.js";
 
@@ -15,11 +15,18 @@ interface Run {
   stderr: string;
 }
 
+/** Loads `confine` into the renderer, and into any other Node process that it starts. */
+const CONFINED = `--import=${new URL(`./confine${extname(import.meta.filename)}`, import.meta.url)}`;
+
 function run(command: string, args: string[], cwd: string, onLine?: (line: string) => void): Promise<Run> {
   return new Promise((done, fail) => {
     const child = spawn(command, args, {
       cwd,
-      env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: "1", HYPERFRAMES_NO_WARM_CHECK: "1", DO_NOT_TRACK: "1", NO_COLOR: "1" },
+      env: {
+        ...process.env,
+        NODE_OPTIONS: [process.env.NODE_OPTIONS, CONFINED].filter(Boolean).join(" "),
+        HYPERFRAMES_NO_TELEMETRY: "1", HYPERFRAMES_NO_WARM_CHECK: "1", DO_NOT_TRACK: "1", NO_COLOR: "1",
+      },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";

@@ -28,10 +28,22 @@ export interface ComposeOptions {
 }
 
 /**
- * The page may load its own files and nothing else. This is what keeps pack
- * code from sending a storyboard anywhere.
+ * The page may load its own files and nothing else, so pack code cannot send a
+ * storyboard anywhere with a request.
  */
-const POLICY = "default-src 'self' 'unsafe-inline' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
+const POLICY = "default-src 'self' 'unsafe-inline' data: blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+
+/**
+ * Closes the ways out that a policy does not cover: going to another address,
+ * opening one, and WebRTC. It runs before any pack.
+ *
+ * Code that sets out to get around this can, which is why a render also runs
+ * in a browser without a network, see `confine`. A preview opens in the
+ * person's own browser, and there this is all there is.
+ */
+const GUARD = `window.navigation?.addEventListener("navigate",(e)=>{if(new URL(e.destination.url).origin!==location.origin)e.preventDefault()});
+window.open=()=>null;
+for(const name of ["RTCPeerConnection","webkitRTCPeerConnection","WebTransport"])delete window[name];`;
 
 /**
  * Writes a self-contained HyperFrames project for a storyboard: one page, the
@@ -98,6 +110,7 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${POLICY}">
+<script>${GUARD}</script>
 <title>Atogaki reel</title>
 <style>${fonts.join("\n")}
 *{margin:0;padding:0}
