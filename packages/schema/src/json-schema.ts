@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Header, SessionEvent } from "./event.js";
+import { PackIndex, PackManifest } from "./pack.js";
 import { Sounds } from "./sounds.js";
 import { Storyboard } from "./storyboard.js";
 import { Theme } from "./theme.js";
@@ -16,5 +17,7 @@ export function jsonSchemas(): Record<string, unknown> {
     "theme.schema.json": z.toJSONSchema(Theme),
     // What a pack author writes, so values with a default may be left out.
     "sounds.schema.json": z.toJSONSchema(Sounds, { io: "input" }),
+    "pack.schema.json": z.toJSONSchema(PackManifest, { io: "input" }),
+    "pack-index.schema.json": z.toJSONSchema(PackIndex, { io: "input" }),
   };
 }

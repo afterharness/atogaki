@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { formatSession, jsonSchemas, parsePackManifest, parseSession, parseTheme, SessionEvent, type Session } from "@atogaki/schema";
+import { THEMES } from "@atogaki/stage";
+import { formatSession, jsonSchemas, PackName, parsePackManifest, parseSession, parseTheme, SessionEvent, type Session } from "@atogaki/schema";
 
 const session: Session = {
   header: {
@@ -35,7 +36,7 @@ test("published JSON Schemas match the types", () => {
 });
 
 test("a theme with a missing color, a color that is none, or no font file is refused", () => {
-  const theme = JSON.parse(readFileSync(new URL("../../pack-terminal/theme.json", import.meta.url), "utf8"));
+  const theme = JSON.parse(JSON.stringify(THEMES.dawn));
   const without = (change: (copy: any) => void) => {
     const copy = structuredClone(theme);
     change(copy);
@@ -48,9 +49,19 @@ test("a theme with a missing color, a color that is none, or no font file is ref
 });
 
 test("a pack's manifest has to bring something, and has no unknown parts", () => {
-  expect(parsePackManifest({ theme: "theme.json" })).toEqual({ theme: "theme.json", animations: {} });
+  expect(parsePackManifest({ theme: "theme.json" })).toEqual({ api: 1, theme: "theme.json", animations: {} });
   expect(() => parsePackManifest({})).toThrow(/needs an entry, a theme, or sounds/);
   expect(() => parsePackManifest({ entry: "index.js", sound: "sounds.json" })).toThrow(/sound/);
   expect(() => parsePackManifest({ entry: "index.js", animations: { reads: ["scan"] } })).toThrow(/reads/);
   expect(() => parsePackManifest({ theme: "theme.json", animations: { read: ["scan"] } })).toThrow(/no entry/);
+});
+
+test("a pack for another version of the API says so, whatever else is new in it", () => {
+  expect(() => parsePackManifest({ api: 2, scenes: [] })).toThrow(/newer Atogaki.*update Atogaki/);
+  expect(() => parsePackManifest({ api: "1", theme: "theme.json" })).toThrow(/api/);
+});
+
+test("a published pack has a plain name that is not taken by Atogaki", () => {
+  for (const name of ["arcade", "deep-sea", "8bit"]) expect(PackName.safeParse(name).success).toBe(true);
+  for (const name of ["core", "night", "Arcade", "a--b", "-a", "../up", "@me/pack", ""]) expect(PackName.safeParse(name).success).toBe(false);
 });
