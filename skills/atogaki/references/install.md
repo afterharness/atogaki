@@ -12,15 +12,23 @@ It needs no `sudo`, and brings its own copy of Node. The program goes to `~/.loc
 
 - **Update:** run the same command again.
 - **One version:** `curl -fsSL https://atogaki.dev/install.sh | sh -s -- <version>`
-- **Uninstall:** `rm -rf ~/.local/share/atogaki ~/.local/bin/atogaki`. The user's library and settings are in `~/.atogaki`; leave that folder alone.
+- **Uninstall:** `rm -rf ~/.local/share/atogaki ~/.local/bin/atogaki`. The user's library and settings are in `~/.atogaki`; leave that folder alone. The downloaded Chrome is in `~/.cache/hyperframes`, which other tools that use HyperFrames share.
 
 ## ffmpeg
 
 Rendering needs `ffmpeg` on the PATH. Check with `ffmpeg -version`. On macOS, `brew install ffmpeg` gets it, and on Debian and Ubuntu, `sudo apt install ffmpeg`.
 
-## The first render
+## Chrome
 
-It downloads a headless Chrome, once, so it takes longer than later ones and needs the network. On a bare Linux server, Chrome may miss system libraries; the error names them.
+The first render downloads a headless Chrome, once, so it takes longer than later ones and needs the network.
+
+There is no such Chrome for Linux on arm64. Install the system's own, such as with `sudo apt install chromium`, and name it in every shell that renders:
+
+```sh
+export HYPERFRAMES_BROWSER_PATH="$(command -v chromium)"
+```
+
+A bare Linux server on x64 may lack libraries that Chrome needs. Installing the same package brings them along.
 
 ## When something goes wrong
 
@@ -28,7 +36,7 @@ It downloads a headless Chrome, once, so it takes longer than later ones and nee
 | --- | --- |
 | `spawn ffmpeg ENOENT` | Install ffmpeg |
 | `no saved sessions found` | There is no session on this computer for an agent that Atogaki reads. Pass the path of a session file |
-| `videos are not allowed here` | The repo's or the user's policy forbids it. Pass on the reason and stop |
+| `videos are not allowed` | The repo's or the user's policy forbids it. Pass on the reason and stop |
 | `Abstract mode` | The repo is not known to be the user's own. See the rules in the skill |
 | `Not approved` | The user has to read the list and agree first. Never approve for them |
 | `~/.local/bin/atogaki is not from this installer` | Something else is there, such as a link to a checkout. Ask the user before you move it |

@@ -10,16 +10,33 @@ No model is needed, nothing is uploaded, and nothing is rendered until you have 
 
 ## Get started
 
-You need Node 22.19 or newer, `ffmpeg`, and [`just`](https://just.systems). The first render downloads a pinned headless Chrome.
+### With your coding agent
+
+The best way to use Atogaki is through the agent that did the work. It knows which parts of a session mattered, so it can pick the steps for you. Give it the skill:
 
 ```sh
-just install                  # builds, and links `atogaki` into ~/.local/bin
-just install-skill            # optional: teaches Claude Code, Codex, OpenCode, and Pi to use it
-
-atogaki                       # pick a recent session, review the text, get a video
+npx skills add afterharness/atogaki -g
 ```
 
-`atogaki` runs from this checkout, so keep the folder, and run `just install` again after pulling changes.
+Then ask for what you want, in Claude Code, Codex, OpenCode, or Pi:
+
+> Make a short video of this session.
+
+The agent offers to install the `atogaki` command if it is missing, plans the video, and trims it. Then it shows you every word that will be on screen, and renders only once you agree. The same skill can restyle a video, or make a theme or animation of your own.
+
+### On the command line
+
+```sh
+curl -fsSL https://atogaki.dev/install.sh | sh
+```
+
+This works on macOS and Linux. It brings its own copy of Node, needs no `sudo`, and writes only to `~/.local/share/atogaki` and `~/.local/bin/atogaki`. Run it again to update, and delete those two to uninstall.
+
+Rendering also needs [`ffmpeg`](https://ffmpeg.org/download.html), such as from `brew install ffmpeg` or `sudo apt install ffmpeg`. The first render downloads a pinned headless Chrome. There is none for Linux on arm64, so [use Chromium](skills/atogaki/references/install.md#chrome) there.
+
+```sh
+atogaki                       # pick a recent session, review the text, get a video
+```
 
 Or step by step:
 
@@ -146,10 +163,17 @@ session file → capture + redact → session.jsonl → director → storyboard.
 
 ## Development
 
+You need Node 22.19 or newer, `ffmpeg`, and [`just`](https://just.systems).
+
 ```sh
+just install                  # builds, and links `atogaki` in ~/.local/bin to this checkout
+just install-skill            # copies this checkout's skill to your coding agents
 just test                     # unit tests
 just test-packs               # renders every pack in every size and checks it
+just release                  # makes the files of a release, without publishing them
 ```
+
+`just install` takes the place of an installed `atogaki`. Run it again after pulling changes. To go back to a released version, run `just uninstall` and then the installer.
 
 ## License
 
