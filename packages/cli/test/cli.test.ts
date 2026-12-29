@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import { checkPatterns, resolvePack, sampleBoards } from "@ekonte/render";
 import { THEMES } from "@ekonte/stage";
 import { main } from "../src/index.js";
 import { recordReel } from "../src/library.js";
+import { guide, newPack } from "../src/new-pack.js";
 import { parseRemote, policyFor, savedStyle } from "../src/policy.js";
 import { installReel } from "../src/reel.js";
 import { approve, isApproved, openProject, textHash } from "../src/store.js";
@@ -213,6 +214,22 @@ describe("saved style", () => {
     userConfig({ style: { animation: [] } });
     await expect(savedStyle()).rejects.toThrow('"style" is not valid');
   });
+});
+
+describe("a new pack", () => {
+  it("is one that works, passes a type check anywhere, and never replaces anything", async () => {
+    const { dir, name } = await newPack(join(root, "My Pack"));
+    expect(name).toBe("my-pack");
+    const pack = await resolvePack(dir);
+    expect(pack).toMatchObject({ id: "my-pack", theme: { id: "my-pack" }, animations: { run: ["shockwave"] } });
+    expect(readFileSync(pack.entry as string, "utf8")).toContain('id: "my-pack/shockwave"');
+    const tsc = join(import.meta.dirname, "../../../node_modules/typescript/bin/tsc");
+    expect(() => execFileSync(process.execPath, [tsc, "-p", dir])).not.toThrow();
+    await expect(newPack(dir)).rejects.toThrow("not empty");
+    await expect(newPack(join(root, "..."))).rejects.toThrow("does not make a name");
+  }, 30_000);
+
+  it("comes with a guide", () => expect(existsSync(guide())).toBe(true));
 });
 
 describe("reel command", () => {

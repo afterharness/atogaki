@@ -7,6 +7,7 @@ import { toAbstract } from "@ekonte/director";
 import { checkPack, compose, listAnimations, locate, preview, render } from "@ekonte/render";
 import { Cut, duration, onScreenText, schedule, Size, type Storyboard } from "@ekonte/schema";
 import { addToLibrary, detail, recordReel } from "./library.js";
+import { guide, newPack } from "./new-pack.js";
 import { policyFor, savedStyle } from "./policy.js";
 import { installReel } from "./reel.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
@@ -24,7 +25,9 @@ const HELP = `ekonte: turn a coding agent session into a short video
   ekonte reel install <harness>
                                add a /reel command to claude-code, codex, opencode, or pi
   ekonte animations [pack...]  list the animations of these packs, or of all built-in ones
+  ekonte pack new <folder>     start a pack of your own: an animation and a theme
   ekonte pack test [pack]      test a pack; pack is a name or a folder
+  ekonte pack guide            print where the guide to writing packs is
 
 Packs, for pack test
   --animations <id,...>        test only these animations, which is faster
@@ -324,6 +327,27 @@ async function testPack(name: string, values: Values): Promise<number> {
   return errors > 0 ? 1 : 0;
 }
 
+/** Starts a pack, tests one, or tells where to read about them. */
+async function pack(command: string | undefined, target: string | undefined, values: Values): Promise<number> {
+  switch (command) {
+    case "new": {
+      if (!target) throw new Error("name the folder for the new pack");
+      const { dir, name, files } = await newPack(target);
+      say(`Wrote ${name} to ${dir}: ${files.join(", ")}`);
+      say(`Test it with: ekonte pack test ${/\s/.test(dir) ? JSON.stringify(dir) : dir} --stills stills`);
+      say(`How it all works: ${guide()}`);
+      return 0;
+    }
+    case "test":
+      return testPack(target ?? ".", values);
+    case "guide":
+      say(guide());
+      return 0;
+    default:
+      throw new Error("the pack commands are `ekonte pack new`, `ekonte pack test`, and `ekonte pack guide`");
+  }
+}
+
 async function run(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, options: OPTIONS, allowPositionals: true });
   const [command, target] = positionals;
@@ -361,8 +385,7 @@ async function run(args: string[]): Promise<number> {
       }
       return 0;
     case "pack":
-      if (target !== "test") throw new Error("the only pack command is `ekonte pack test`");
-      return testPack(positionals[2] ?? ".", values);
+      return pack(target, positionals[2], values);
     default:
       throw new Error(`unknown command "${command}"; see ekonte --help`);
   }
