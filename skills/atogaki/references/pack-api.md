@@ -55,7 +55,7 @@ Declare the pack's contents in the `atogaki` field of `package.json`.
   "version": "0.1.0",
   "type": "module",
   "atogaki": {
-    "api": 1,
+    "api": 2,
     "entry": "index.js",
     "theme": "theme.json",
     "animations": { "run": ["shockwave"] }
@@ -65,7 +65,7 @@ Declare the pack's contents in the `atogaki` field of `package.json`.
 
 | Field | |
 | --- | --- |
-| `api` | The version of the pack API that it was made for, which is 1. An Atogaki with another one says so, instead of drawing something broken |
+| `api` | The version of the pack API that it was made for, which is 2. An older Atogaki then asks for an update, instead of drawing something broken. Packs made for version 1 still work |
 | `entry` | The module with the world and the animations |
 | `theme` | The JSON file with the colors and fonts |
 | `sounds` | The JSON file with the sounds |
@@ -136,6 +136,7 @@ The stage tracks file sizes, agent activity, camera position, and lighting, whet
 | `needs` | Each of these lists, such as `lines` or `output`, has something in it |
 | `min` | The step lasts at least this many seconds |
 | `spotlight` | With `true`, the step is the turning point of the film. The animation then goes first |
+| `abstract` | With `true`, the film is in [abstract mode](#abstract-mode), where the animation goes before others. With `false`, it is not |
 
 Among those that fit, Atogaki favors specific matches and avoids repeats. The choice depends only on the storyboard's seed, so it is repeatable. See the [action reference](https://atogaki.dev/storyboard/#actions) for the available fields.
 
@@ -161,6 +162,14 @@ Most steps last about a second. Have the effect readable by `p = 0.4`. Edits tha
 
 Two more fields change how it is drawn. `affect` shakes the camera by a number of pixels, or darkens the scene from 0 to 1. `under: true` draws below the files.
 
+### Abstract mode
+
+In abstract mode, the prompt, the code, and all names are hidden. The text helpers then draw the signs of an invented, moving script, so your animations work without changes. The counts, the file types, the kind of command, and how it went are still real.
+
+A panel of signs is not much to look at, though. Set `abstract: false` on animations that are about reading, and make others with `abstract: true` that turn the change into something that happens: signs that rain into the file, a wall that is drawn, a part that is mended. Use `glyph` for the signs, and `data.added` and `data.removed` to decide how much goes on. Edits last one to two and a half seconds.
+
+If you leave `abstract` out, the animation plays in both. When all animations for an action have `abstract: false`, the core pack steps in.
+
 ### Helpers
 
 All of these come from `@atogaki/stage`.
@@ -173,11 +182,13 @@ All of these come from `@atogaki/stage`.
 | `diff(g, scene, lines, at, typed, options)` | Changed lines on a panel, streaming in |
 | `codeBeside(g, shot)` | The code of an edit, next to its file |
 | `panel`, `besideFile` | How large the panel of `diff` will be, and a place for it |
+| `typeOnly(text)` | The text with hidden file names cut down to their type, such as `.ts  +64`. `tag` and the title of `diff` do this by themselves |
 
 | Shapes and light | |
 | --- | --- |
 | `ring(g, at, radius, width, color)` | A circular outline |
 | `glow(g, at, radius, color, strength)` | A soft light |
+| `glyph(g, at, size, key, color)` | One sign of the script of abstract mode. Any whole number is a `key` |
 | `arc(a, b, k, lift)` | A point on a flight path from `a` to `b` |
 | `fade(color, alpha)`, `mix(a, b, amount)` | A color with transparency, and a blend of two |
 
@@ -189,7 +200,7 @@ All of these come from `@atogaki/stage`.
 
 ### Rules
 
-**Use the text helpers.** `write`, `tag`, `terminal`, and `diff` draw bars for hidden text in abstract mode, and stay inside the frame. Add no words of your own: use only text from the session.
+**Use the text helpers.** `write`, `tag`, `terminal`, and `diff` draw an invented script for hidden text in [abstract mode](#abstract-mode), and stay inside the frame. Add no words of your own: use only text from the session.
 
 **Show the changed lines.** An edit can have up to 48 lines, and all of them should be seen. `diff` wraps long lines and scrolls along with the writing. If your effect doesn't display the code itself, call `codeBeside(g, shot)` at the end of `draw`. In abstract mode, where there is nothing to read, it draws nothing.
 
@@ -423,7 +434,7 @@ By default, `pack test` checks the current folder.
 
 ### What it does
 
-The test plays five invented sessions through your pack, in both frame shapes. One plays each of your animations once, whatever its conditions. Another has every action and several agents. The other three have almost no data, only hidden text, and a short failure. It also tries your pack in the themes `dawn` and `night`, and your theme on the worlds that come with Atogaki. Two films are drawn again in another order, to catch frames that depend on each other.
+The test plays five invented sessions through your pack, in both frame shapes. One plays each of your animations once, whatever its conditions, and with hidden text if it is only for abstract mode. Another has every action and several agents. The other three have almost no data, only hidden text, and a short failure. It also tries your pack in the themes `dawn` and `night`, and your theme on the worlds that come with Atogaki. Two films are drawn again in another order, to catch frames that depend on each other.
 
 The summary counts errors and warnings. Any error sets the exit status to 1. A `render` with a pack that throws fails too, instead of leaving you with a broken video.
 

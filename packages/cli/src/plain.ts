@@ -100,5 +100,8 @@ export const plain: Output = {
     return ref;
   },
 
-  confirm: async () => /^y(es)?$/i.test(await ask("Is all of this fine to publish? [y/N] ")),
+  async confirm({ canHide }) {
+    if (canHide) say("To hide all code, names, and text instead, answer no and run this again with --abstract.");
+    return /^y(es)?$/i.test(await ask("Is all of this fine to publish? [y/N] "));
+  },
 };

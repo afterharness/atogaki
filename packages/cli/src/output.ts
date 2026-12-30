@@ -52,8 +52,14 @@ export interface Output {
   progress<T>(work: (report: (percent: number) => void) => Promise<T>): Promise<T>;
   /** Lets the person choose a session. @throws `Cancelled` when they leave instead. */
   choose(sessions: SessionRef[]): Promise<SessionRef>;
-  /** Asks whether the text just listed may be published. Anything but a clear yes is a no. */
-  confirm(): Promise<boolean>;
+  /**
+   * Asks whether the text just listed may be published. Anything but a clear
+   * yes is a no.
+   * @param options.canHide the text is really shown, so `--abstract` would
+   * make a difference. Nothing else keeps the code of others out of a video,
+   * so the person is told about it here.
+   */
+  confirm(options: { canHide: boolean }): Promise<boolean>;
 }
 
 /** The person left a question open and wants to stop, which is no error. */

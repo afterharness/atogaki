@@ -10,22 +10,20 @@ import { THEMES } from "@atogaki/stage";
 import { main } from "../src/index.js";
 import { recordReel } from "../src/library.js";
 import { examples, guide, newPack } from "../src/new-pack.js";
-import { parseRemote, policyFor, savedStyle } from "../src/policy.js";
+import { policyFor, savedStyle } from "../src/policy.js";
 import { approve, isApproved, openProject, textHash } from "../src/store.js";
 
 let root: string;
 let repo: string;
 const saved = { ...process.env };
 
-/** Makes a throwaway repo, with Atogaki's and gh's settings in throwaway folders too. */
+/** Makes a throwaway repo, with Atogaki's settings in a throwaway folder too. */
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "atogaki-"));
   repo = join(root, "repo");
   mkdirSync(join(repo, ".atogaki"), { recursive: true });
   mkdirSync(join(root, "home"));
-  mkdirSync(join(root, "gh"));
   process.env.ATOGAKI_HOME = join(root, "home");
-  process.env.GH_CONFIG_DIR = join(root, "gh");
   execFileSync("git", ["init", "-q", repo]);
   execFileSync("git", ["-C", repo, "config", "user.name", "Sam Sample"]);
 });
@@ -48,25 +46,30 @@ const repoPolicy = (value: unknown) => writeFileSync(join(repo, ".atogaki", "pol
 const userConfig = (value: unknown) => writeFileSync(join(root, "home", "config.json"), JSON.stringify(value));
 
 describe("policy", () => {
-  it("is abstract without a repo, a remote, or a policy", async () => {
-    expect((await policyFor(undefined)).level).toBe("abstract");
-    expect((await policyFor(repo)).level).toBe("abstract");
-  });
-
-  it("is public only when every remote is the user's own", async () => {
+  it("shows everything unless someone asked for less, whoever owns the repo", async () => {
+    expect((await policyFor(undefined)).level).toBe("public");
+    expect((await policyFor(repo)).level).toBe("public");
+    remote("origin", "https://github.com/bigcorp/thing.git");
+    expect((await policyFor(repo)).level).toBe("public");
     userConfig({ accounts: ["sam"] });
-    remote("origin", "git@github.com:Sam/thing.git");
     expect((await policyFor(repo)).level).toBe("public");
-    remote("upstream", "https://github.com/bigcorp/thing.git");
-    expect((await policyFor(repo)).level).toBe("abstract");
   });
 
-  it("knows accounts from the GitHub CLI, per host", async () => {
-    writeFileSync(join(root, "gh", "hosts.yml"), "github.com:\n    user: sam\n");
-    remote("origin", "https://github.com/sam/thing");
-    expect((await policyFor(repo)).level).toBe("public");
-    execFileSync("git", ["-C", repo, "remote", "set-url", "origin", "https://git.corp.example/sam/thing"]);
-    expect((await policyFor(repo)).level).toBe("abstract");
+  it("names the file that limits a video", async () => {
+    repoPolicy({ policy: "abstract" });
+    expect(await policyFor(repo)).toMatchObject({ level: "abstract", reason: expect.stringContaining(join(".atogaki", "policy.json")) });
+    userConfig({ policy: "deny" });
+    expect(await policyFor(repo)).toMatchObject({ level: "deny", reason: expect.stringContaining(join(root, "home", "config.json")) });
+  });
+
+  it("asks the nearest folder that is left when the session's own is gone", async () => {
+    const gone = join(repo, "packages", "old");
+    expect(await policyFor(gone)).toMatchObject({ level: "public", isLost: true, blocklist: expect.arrayContaining(["Sam Sample"]) });
+    repoPolicy({ policy: "deny" });
+    const policy = await policyFor(gone);
+    expect(policy.level).toBe("deny");
+    expect(policy.isLost).toBeUndefined();
+    expect((await policyFor(repo)).isLost).toBeUndefined();
   });
 
   it("lets user settings tighten a repo's limit but never loosen it", async () => {
@@ -94,13 +97,6 @@ describe("policy", () => {
     await expect(policyFor(repo)).rejects.toThrow("not valid JSON");
     repoPolicy({ policy: "none" });
     await expect(policyFor(repo)).rejects.toThrow("must be public, abstract, or deny");
-  });
-
-  it("reads host and owner from every remote form", () => {
-    for (const url of ["git@github.com:sam/x.git", "https://github.com/sam/x", "ssh://git@github.com:22/sam/x.git", "https://t0k@github.com/Sam/x.git"]) {
-      expect(parseRemote(url)).toEqual({ host: "github.com", owner: "sam" });
-    }
-    expect(parseRemote("/srv/git/x.git")).toBeNull();
   });
 });
 
@@ -130,18 +126,18 @@ describe("approval", () => {
 
 describe("render", () => {
   /** Runs `render` without a terminal, so it lists the text and stops there. */
-  async function renderText(): Promise<{ code: number; text: string }> {
-    const board = structuredClone(sampleBoards("core").full);
-    for (const step of board.steps) if (step.action === "prompt") step.data.text = "Codename Heron";
+  async function renderText({ kind = "full", flags = [] }: { kind?: "full" | "abstract"; flags?: string[] } = {}): Promise<{ code: number; text: string }> {
+    const board = structuredClone(sampleBoards("core")[kind]);
+    for (const step of board.steps) if (step.action === "prompt" && kind === "full") step.data.text = "Codename Heron";
     const file = join(repo, "storyboard.json");
-    writeFileSync(file, JSON.stringify({ ...board, mode: "public" }));
+    writeFileSync(file, JSON.stringify(board));
     let text = "";
     const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => ((text += String(chunk)), true));
     const log = vi.spyOn(console, "log").mockImplementation((...parts) => void (text += `${parts.join(" ")}\n`));
     const isTTY = process.stdin.isTTY;
     process.stdin.isTTY = false;
     try {
-      return { code: await main(["render", file, "--out", join(root, "reel.mp4")]), text };
+      return { code: await main(["render", file, "--out", join(root, "reel.mp4"), ...flags]), text };
     } finally {
       process.stdin.isTTY = isTTY;
       write.mockRestore();
@@ -158,6 +154,21 @@ describe("render", () => {
     expect(hidden.code).toBe(2);
     expect(hidden.text).toContain("Not approved");
     expect(hidden.text).not.toContain("Heron");
+    expect(hidden.text).toContain("Abstract mode: set by");
+  });
+
+  it("hides text when asked to, and only then", async () => {
+    remote("origin", "https://github.com/bigcorp/thing.git");
+    const shown = await renderText();
+    expect(shown.text).toContain("Codename Heron");
+    expect(shown.text).not.toContain("bstract mode");
+    const hidden = await renderText({ flags: ["--abstract"] });
+    expect(hidden.text).not.toContain("Heron");
+    expect(hidden.text).not.toContain("bstract mode");
+  });
+
+  it("says why a storyboard that was planned as abstract has no text", async () => {
+    expect((await renderText({ kind: "abstract" })).text).toContain("plan the session again");
   });
 });
 

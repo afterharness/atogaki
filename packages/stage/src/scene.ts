@@ -188,6 +188,12 @@ export interface Animation<A extends Action = Action> {
   needs?: string[];
   /** Only for the turning point of the film. */
   spotlight?: boolean;
+  /**
+   * `true` for an animation made for abstract mode, which plays nowhere else
+   * and goes before others there. `false` for one that is about reading the
+   * text, which never plays in abstract mode.
+   */
+  abstract?: boolean;
   /** Shortest step it can play in, in seconds. */
   min?: number;
   /** Draw on the ground, underneath the files. */

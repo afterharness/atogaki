@@ -325,6 +325,7 @@ export const reveal = defineAnimation<"end">({
 export const entry = defineAnimation<"prompt">({
   id: "core/prompt",
   handles: "prompt",
+  abstract: false,
   draw(g, { data, p, out, age, scene, theme, frame, agent }) {
     const { text, commit } = data;
     const { colors } = theme;

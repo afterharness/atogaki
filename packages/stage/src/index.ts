@@ -4,6 +4,7 @@ export { creditText } from "./credit.js";
 export { crewCells, crewEntry, crewLines, crewNames, crewSign, crewStrip, crewTrack, deedColor, deedText, stripRoom } from "./crew.js";
 export * from "./draw.js";
 export * from "./film.js";
+export { glyph } from "./glyph.js";
 export * from "./math.js";
 export * from "./play.js";
 export * from "./rng.js";

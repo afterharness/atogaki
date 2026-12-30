@@ -55,13 +55,13 @@ exports[`lists packs and animations 6`] = `
   "code": 0,
   "err": "",
   "out": "core
-  prompt   core/prompt
+  prompt   core/prompt  core/awaken
   read     core/scan  core/pages  core/lock
   search   core/searchlight  core/pings
-  edit     core/callout  core/pour  core/print  core/stack  core/breakthrough
+  edit     core/callout  core/pour  core/print  core/stack  core/breakthrough  core/raise  core/mend
   run      core/wave  core/ticks  core/strike  core/quake  core/cargo
   web      core/uplink
-  commit   core/snapshot  core/gather
+  commit   core/snapshot  core/gather  core/seal
   spawn    core/split
   end      core/reveal
 ",
@@ -291,19 +291,19 @@ exports[`lists what the library took in, and what it did not 2`] = `
 `;
 
 exports[`plans with the path of the storyboard on the last line 1`] = `
-"Abstract mode: there is no policy file and no remote to tell who owns this code.
-A coding session  ·  build, score 40  ·  13.09 s  ·  abstract
-    0.0    prompt   █████ ██████ ████ ████████ █████████ ████████ █████ ███████ ██████ ██████ █████ ████
-    2.9    read     ███/█████████.ts  ███/████████.ts
-    3.6    search   ████████████
-    4.4    edit     ███/██████.ts  +5 −0
-    5.0    edit     ███/█████████.ts  +1 −0
-    5.6    run      ✗ test
-    6.4    edit   ★ ███/██████.ts  +1 −1
-    8.2    run      ✓ test
-    9.1    spawn    agent 1
-   10.0  ↳ read     ███/██████.ts
-   10.5    end      2 files  +7 −1
+"The folder of this session is gone, so Atogaki could not check it for a policy: /Users/sam/code/api
+Add rate limiting  ·  build, score 40  ·  15.01 s  ·  public
+    0.0    prompt   Add rate limiting to the public API. Keep the current tests green.
+    2.9    read     src/router.ts  src/store.ts
+    3.6    search   rateLimit
+    4.4    edit     src/limiter.ts  +5 −0
+    5.9    edit     src/router.ts  +1 −0
+    7.1    run      ✗ pnpm test
+    7.9    edit   ★ src/limiter.ts  +1 −1
+   10.2    run      ✓ pnpm test
+   11.0    spawn    Review the limiter
+   11.9  ↳ read     src/limiter.ts
+   12.4    end      2 files  +7 −1
 <root>/home/sessions/fixture-claude/storyboard.json
 "
 `;
@@ -348,7 +348,9 @@ Planning
   --commit <sha>                only the work behind one commit
   --title <text>                names the output file
   --seed <number>               pick a different mix of animations
-  --abstract                    hide all code, names, and text
+  --abstract                    hide all code, names, and text; they are shown unless
+                                you ask for this. Works with preview, review, and
+                                render too
 
 Style, for plan, preview, and render
   --pack <name>                 the world it plays in, and its animations:

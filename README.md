@@ -167,10 +167,10 @@ Sessions are only ever read. Atogaki's own files live in `~/.atogaki`.
 ```
 
 - `public` shows code, file names, and prompts.
-- `abstract` replaces all of them with bars and shapes, and keeps only counts, outcomes, and the name of the harness.
+- `abstract` hides all of them, and turns the work into light and signs of an invented script. Only counts, file types, outcomes, and the name of the harness are real.
 - `deny` allows no video.
 
-Without a file, a repo is `public` only if every git remote belongs to one of your own accounts, which are read from `~/.atogaki/config.json` (`{"accounts": ["you"]}`) and the GitHub CLI's config. Everything else is `abstract`. Your own config can also set a `policy`, which can only make things stricter.
+Without a file, everything is shown, whoever owns the repo: abstract mode is only ever on when you ask for it, here or with `--abstract`. Your own `~/.atogaki/config.json` can also set a `policy`, which can only make things stricter.
 
 **The network** is only used to download things: Chrome before the first render, packs when you search for, install, or update them, and Atogaki itself when you run `atogaki update`. It never looks for updates on its own. The browser that renders a video has no network at all, so a pack cannot send your session anywhere. `atogaki preview` opens in your own browser, where the page itself blocks requests and navigation. A pack that sets out to get around that could, so preview only with packs you trust.
 

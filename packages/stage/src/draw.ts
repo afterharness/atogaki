@@ -1,5 +1,6 @@
 import type { DiffLine } from "@atogaki/schema/browser";
 import { contrast, fade } from "./color.js";
+import { hiddenText } from "./glyph.js";
 import { report } from "./inspect.js";
 import { clamp, easeOut } from "./math.js";
 import type { Box, Brush, FileState, Point, Scene, Shot } from "./scene.js";
@@ -17,6 +18,8 @@ export interface TextStyle {
   alpha?: number;
   /** Part of the scenery: may be small, because nobody has to read it. */
   scenery?: boolean;
+  /** Tells lines apart that are drawn one by one, so that hidden ones do not all look the same. */
+  line?: number;
 }
 
 const fontOf = (scene: Scene, style: TextStyle) => `${style.weight ?? 500} ${style.size ?? 26}px "${style.font ?? scene.theme.fonts.code}"`;
@@ -28,9 +31,21 @@ export function measure(g: Brush, scene: Scene, text: string, style: TextStyle):
 }
 
 /**
- * Writes session text. Hidden text comes out as solid bars, so everything
- * from a session must be drawn with this or with a helper built on it.
- * `y` is the middle of the line.
+ * The color of a hidden word. Plain text gets the colors of the files, as
+ * there is nothing to read that they could distract from. A color with a
+ * meaning, such as that of a removed line, stays as it is.
+ */
+function wordColor({ theme }: Scene, color: string, key: number): string {
+  const { panel, onPanel, files, look, agent } = theme.colors;
+  if (color !== onPanel) return color;
+  const clear = [onPanel, look, agent, ...files].filter((item) => contrast(panel, item) >= 4.5);
+  return clear[key % clear.length] ?? color;
+}
+
+/**
+ * Writes session text. Hidden text comes out in the signs of a script that
+ * does not exist, so everything from a session must be drawn with this or
+ * with a helper built on it. `y` is the middle of the line.
  */
 export function write(g: Brush, scene: Scene, text: string, x: number, y: number, style: TextStyle): void {
   const size = style.size ?? 26;
@@ -42,9 +57,11 @@ export function write(g: Brush, scene: Scene, text: string, x: number, y: number
   g.fillStyle = style.color;
   g.textBaseline = "middle";
   g.textAlign = "left";
-  for (const piece of text.match(/█+|[^█]+/g) ?? []) {
+  for (const [index, piece] of (text.match(/█+|[^█]+/g) ?? []).entries()) {
     const wide = g.measureText(piece.replace(/█/g, "0")).width;
-    if (piece.startsWith("█")) g.fillRect(at, y - size * 0.32, wide - size * 0.12, size * 0.64);
+    // Scenery keeps its place, which tells words apart that are written one by one.
+    const key = index + (style.line ?? 0) * 31 + (style.scenery ? Math.round(Math.abs(x) / 8) * 7 : 0);
+    if (piece.startsWith("█")) hiddenText(g, { x: at, y }, piece.length, wide / piece.length, size, key, wordColor(scene, style.color, key + piece.length), style.scenery ? null : scene.t);
     else g.fillText(piece, at, y);
     at += wide;
   }
@@ -69,6 +86,13 @@ export function keepInside(scene: Scene, box: Box, margin = 36): Box {
 /** Shortens text from the front, as paths are best known by their ends. */
 export const tail = (text: string, max: number) => (text.length <= max ? text : `…${text.slice(1 - max)}`);
 
+/**
+ * Leaves only the type of hidden file names in a text, as in `.ts  +64 −2`.
+ * Labels go without the rest, since it says nothing. Lists of files keep it,
+ * as it tells one from another.
+ */
+export const typeOnly = (text: string): string => text.replace(/█+(?:\/█+)*(\.[a-z]{1,5})(?![\w█])/g, "$1");
+
 /** A path's last part, with its folder when the name alone says little. */
 export function shortName(path: string): string {
   const parts = path.split("/");
@@ -85,7 +109,8 @@ export interface TagStyle {
 }
 
 /** A small label with its own backing, readable over anything. Returns its box. */
-export function tag(g: Brush, scene: Scene, text: string, at: Point, style: TagStyle = {}): Box {
+export function tag(g: Brush, scene: Scene, words: string, at: Point, style: TagStyle = {}): Box {
+  const text = typeOnly(words);
   const size = style.size ?? 26;
   const { panel, onPanel } = scene.theme.colors;
   const color = style.color ?? onPanel;
@@ -136,7 +161,7 @@ export function terminal(g: Brush, scene: Scene, command: string, typed: number,
     g.fillStyle = colors.agent;
     g.fillRect(box.x + 30 + size * 1.2 + letters * size * 0.6, box.y + 18, size * 0.5, 34);
   }
-  for (const [index, line] of lines.entries()) write(g, scene, line.text, box.x + 28, box.y + 90 + index * 40, { size: 26, color: line.color });
+  for (const [index, line] of lines.entries()) write(g, scene, line.text, box.x + 28, box.y + 90 + index * 40, { size: 26, color: line.color, line: index + 1 });
   g.restore();
   return box;
 }
@@ -287,7 +312,7 @@ export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed
     g.fillRect(box.x, box.y, box.w, Math.round(box.y + size * 0.45 + head) - box.y);
     g.restore();
   }
-  if (options.title) write(g, scene, options.title, box.x + size * 0.7, box.y + size * 0.45 + row / 2, { size: Math.max(SMALLEST, size * 0.85), color: colors.mutedOnPanel });
+  if (options.title) write(g, scene, typeOnly(options.title), box.x + size * 0.7, box.y + size * 0.45 + row / 2, { size: Math.max(SMALLEST, size * 0.85), color: colors.mutedOnPanel });
   const progress = streamLines(rows, typed);
   const above = scrolled(rows, visible, clamp(typed));
   g.beginPath();
@@ -310,7 +335,7 @@ export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed
       if (!line.more) write(g, scene, line.op, box.x + size * 0.6, y, { size, color, weight: 800 });
     }
     const shown = line.op === "+" ? streamed(line.text, done) : line.text;
-    write(g, scene, shown, x, y, { size, color });
+    write(g, scene, shown, x, y, { size, color, line: index });
     if (line.op === "+" && done > 0 && done < 1) {
       g.fillStyle = colors.agent;
       g.fillRect(x + shown.length * char + 2, y - size * 0.55, char, size * 1.1);

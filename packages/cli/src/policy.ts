@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
@@ -19,6 +19,8 @@ export interface Policy {
   reason: string;
   /** Names that must never appear, from the repo and the user together. */
   blocklist: string[];
+  /** The folder of the session is gone, and any policy the repo had went with it. */
+  isLost?: boolean;
 }
 
 /** Contents of a repo's `.atogaki/policy.json`. */
@@ -29,8 +31,6 @@ interface RepoFile {
 
 /** Contents of the user's `~/.atogaki/config.json`. */
 export interface UserConfig {
-  /** Accounts that count as the user's own: `name` or `github.com/name`. */
-  accounts?: string[];
   /** A floor for every repo. It can only make things stricter. */
   policy?: Level;
   blocklist?: string[];
@@ -90,75 +90,51 @@ export async function savedStyle(): Promise<Partial<Style>> {
   };
 }
 
-/** Splits a git remote URL into host and owner. */
-export function parseRemote(url: string): { host: string; owner: string } | null {
-  const match = /^(?:[a-z+]+:\/\/)?(?:[^@/]+@)?([^:/]+)(?::\d+(?=\/))?[:/]+([^/]+)\/.+$/i.exec(url.trim());
-  return match ? { host: (match[1] as string).toLowerCase(), owner: (match[2] as string).toLowerCase() } : null;
-}
-
-/** Accounts signed in to the GitHub CLI, read from its config without running it. */
-async function ghAccounts(): Promise<string[]> {
-  const dir = process.env.GH_CONFIG_DIR ?? join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "gh");
-  const text = await readFile(join(dir, "hosts.yml"), "utf8").catch(() => "");
-  let host = "";
-  const accounts: string[] = [];
-  for (const line of text.split("\n")) {
-    host = /^(\S+):\s*$/.exec(line)?.[1] ?? host;
-    const user = /^\s+user:\s*(\S+)\s*$/.exec(line)?.[1];
-    if (user) accounts.push(`${host}/${user}`);
-  }
-  return accounts;
-}
-
 const stricter = (a: Level, b: Level): Level => (LEVELS.indexOf(a) >= LEVELS.indexOf(b) ? a : b);
 
-/** The policy file for a directory: the nearest one, up to the repo's root. */
-async function findRepoFile(cwd: string, root: string): Promise<RepoFile | null> {
+/** The policy file for a directory, and its path: the nearest one, up to the repo's root. */
+async function findRepoFile(cwd: string, root: string): Promise<{ path: string; file: RepoFile } | null> {
   for (let dir = cwd; ; dir = dirname(dir)) {
-    const file = await readSettings<RepoFile>(join(dir, ".atogaki", "policy.json"));
-    if (file) return file;
+    const path = join(dir, ".atogaki", "policy.json");
+    const file = await readSettings<RepoFile>(path);
+    if (file) return { path, file };
     if (dir === root || dir === dirname(dir) || root === "") return null;
+  }
+}
+
+/** The directory itself, or the nearest one above it that still exists. */
+async function nearestFolder(path: string): Promise<string> {
+  for (let dir = path; ; dir = dirname(dir)) {
+    if (dir === dirname(dir) || (await stat(dir).then((info) => info.isDirectory(), () => false))) return dir;
   }
 }
 
 /**
  * Decides what a video about work in `cwd` may show.
  *
- * The repo sets its limit. The user's settings can tighten it but never
- * loosen it. Without a policy file, a repo is public only when every remote
- * belongs to one of the user's own accounts. Anything else, including no repo
- * or no remote at all, is abstract.
+ * Everything, unless someone asked for less: the repo sets its limit in a
+ * policy file, and the user's settings can tighten it but never loosen it.
+ * Who owns the repo makes no difference. Redaction, and the approval of all
+ * text before a render, apply at every level.
+ *
+ * Sessions often outlive their folder, such as a worktree. The nearest folder
+ * that is left then has the say, as the repo may still be there. The user's
+ * git name is always on the blocklist, wherever the session ran.
  */
 export async function policyFor(cwd: string | undefined): Promise<Policy> {
-  const user = (await readSettings<UserConfig>(join(home(), "config.json"))) ?? {};
-  const root = cwd ? await git(cwd, "rev-parse", "--show-toplevel") : "";
-  const file = cwd ? await findRepoFile(cwd, root) : null;
-  const names = cwd ? [await git(cwd, "config", "user.name"), await git(cwd, "config", "user.email")] : [];
-  const blocklist = [...(file?.blocklist ?? []), ...(user.blocklist ?? []), ...names].filter(Boolean);
+  const config = join(home(), "config.json");
+  const user = (await readSettings<UserConfig>(config)) ?? {};
+  const folder = cwd ? await nearestFolder(cwd) : undefined;
+  const found = folder ? await findRepoFile(folder, await git(folder, "rev-parse", "--show-toplevel")) : null;
+  const place = folder ?? homedir();
+  const names = [await git(place, "config", "user.name"), await git(place, "config", "user.email")];
+  const blocklist = [...(found?.file.blocklist ?? []), ...(user.blocklist ?? []), ...names].filter(Boolean);
 
-  let level: Level;
-  let reason: string;
-  if (file?.policy) {
-    level = file.policy;
-    reason = "set by the repo's .atogaki/policy.json";
-  } else {
-    const urls = cwd ? (await git(cwd, "config", "--get-regexp", "^remote\\..*\\.url$")).split("\n").filter(Boolean) : [];
-    const accounts = [...(user.accounts ?? []), ...(await ghAccounts())].map((name) => name.toLowerCase());
-    const own = urls.map((line) => {
-      const remote = parseRemote(line.replace(/^\S+\s+/, ""));
-      return remote !== null && (accounts.includes(remote.owner) || accounts.includes(`${remote.host}/${remote.owner}`));
-    });
-    const isOwn = own.length > 0 && own.every(Boolean);
-    level = isOwn ? "public" : "abstract";
-    reason = isOwn
-      ? "the repo belongs to your own account"
-      : urls.length > 0
-        ? "the repo has no policy file and a remote outside your own accounts"
-        : "there is no policy file and no remote to tell who owns this code";
-  }
+  let level: Level = found?.file.policy ?? "public";
+  let reason = found?.file.policy ? `set by ${found.path}` : "no policy says otherwise";
   if (user.policy && stricter(level, user.policy) !== level) {
     level = user.policy;
-    reason = "set by your own ~/.atogaki/config.json";
+    reason = `set by ${config}`;
   }
-  return { level, reason, blocklist };
+  return { level, reason, blocklist, ...(folder !== cwd && !found ? { isLost: true } : {}) };
 }

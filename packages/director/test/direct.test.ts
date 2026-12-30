@@ -46,7 +46,9 @@ test("an edit lasts longer the more code it streams, unless the code is hidden",
   };
   expect(seconds(8)).toBeGreaterThan(seconds(2) + 0.8);
   expect(seconds(8)).toBeLessThanOrEqual(2.8);
-  expect(seconds(8, true)).toBeLessThan(1.1);
+  // Without code to read, it goes by the size of the change, up to a limit.
+  expect(seconds(40, true)).toBeGreaterThan(seconds(2, true) + 0.5);
+  expect(seconds(5000, true)).toBe(2.5);
 });
 
 test.each(["teaser", "standard", "deep"] as Cut[])("%s cuts stay inside the limits", (cut) => {
@@ -184,8 +186,9 @@ describe("abstract mode", () => {
     expect(() => Storyboard.parse(hidden)).not.toThrow();
     expect(actions(hidden.steps)).toEqual(actions(board.steps));
     // Edits need no time to be read any more.
-    expect(duration(hidden)).toBeLessThan(duration(board));
-    for (const step of hidden.steps) if (step.action === "edit") expect(step.seconds).toBeLessThanOrEqual(1.8);
+    expect(duration(hidden)).toBeLessThanOrEqual(duration(board));
+    for (const step of hidden.steps) if (step.action === "edit") expect(step.seconds).toBeLessThanOrEqual(2.8);
+    for (const step of hidden.steps) if (step.action === "run") expect(step.data.output).toEqual([]);
     for (const { step, text } of onScreenText(hidden)) if (step !== "credit") expect(text).toMatch(new RegExp(`^([${BLOCK} /]+(\\.[a-z]{1,5})?|test|main)$`));
     expect(toAbstract(hidden)).toEqual(hidden);
   });

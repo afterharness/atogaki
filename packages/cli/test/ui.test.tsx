@@ -115,9 +115,15 @@ describe("the approval", () => {
     ];
     for (const [key, expected] of answers) {
       const onDone = vi.fn();
-      await show(<Confirm onDone={onDone} />).type(key);
+      await show(<Confirm canHide onDone={onDone} />).type(key);
       expect(onDone.mock.calls.flat(), JSON.stringify(key)).toEqual(expected);
     }
+  });
+
+  it("tells how to hide the text, unless it is hidden already", () => {
+    const text = (canHide: boolean) => show(<Confirm canHide={canHide} onDone={() => {}} />).text();
+    expect(text(true)).toContain("--abstract");
+    expect(text(false)).not.toContain("--abstract");
   });
 
   it("comes after every string in full, however narrow the window", () => {

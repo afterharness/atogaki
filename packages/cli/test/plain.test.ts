@@ -19,9 +19,7 @@ const saved = { ...process.env };
 beforeEach(() => {
   root = realpathSync(mkdtempSync(join(tmpdir(), "atogaki-plain-")));
   mkdirSync(join(root, "home"));
-  mkdirSync(join(root, "gh"));
   process.env.ATOGAKI_HOME = join(root, "home");
-  process.env.GH_CONFIG_DIR = join(root, "gh");
 });
 
 afterEach(() => {
@@ -87,7 +85,7 @@ it("says why text is hidden", async () => {
   const file = board();
   writeFileSync(join(root, ".atogaki", "policy.json"), JSON.stringify({ policy: "abstract" }));
   const { out } = await run("review", file);
-  expect(out.split("\n")[0]).toBe("Abstract mode: set by the repo's .atogaki/policy.json.");
+  expect(out.split("\n")[0]).toBe("Abstract mode: set by <root>/.atogaki/policy.json");
 });
 
 it("lists packs and animations", async () => {

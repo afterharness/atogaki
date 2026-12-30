@@ -93,8 +93,8 @@ export const styled: Output = {
     return ref;
   },
 
-  async confirm() {
-    const answer = await ask<boolean | null>((done) => <Confirm onDone={done} />);
+  async confirm({ canHide }) {
+    const answer = await ask<boolean | null>((done) => <Confirm canHide={canHide} onDone={done} />);
     if (answer === null) throw new Cancelled();
     if (answer) styled.done("Approved.");
     else styled.note("Not approved.");

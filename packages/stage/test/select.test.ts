@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Step, Storyboard } from "@atogaki/schema";
-import { createRng, defineAnimation, definePack, fits, selectAnimations, shortName, type Animation } from "@atogaki/stage";
+import { createRng, defineAnimation, definePack, fits, selectAnimations, shortName, typeOnly, type Animation } from "@atogaki/stage";
 
 const animation = (id: string, over: Partial<Animation<"run">> = {}) => defineAnimation<"run">({ id, handles: "run", draw() {}, ...over });
 
@@ -46,6 +46,13 @@ test("the turning point gets the animation made for it", () => {
   for (let seed = 0; seed < 20; seed++) expect(ids(selectAnimations(board([step({ spotlight: true })], { seed }), [special]))).toEqual(["p/special"]);
 });
 
+test("abstract mode has animations of its own, and leaves out those about reading", () => {
+  const pack = definePack({ id: "p", name: "P", animations: [animation("p/both"), animation("p/light", { abstract: true }), animation("p/code", { abstract: false })] });
+  const pick = (mode: Storyboard["mode"]) => ids(selectAnimations(board(many(40), { mode }), [pack]));
+  expect(new Set(pick("public"))).toEqual(new Set(["p/both", "p/code"]));
+  expect(new Set(pick("abstract"))).toEqual(new Set(["p/both", "p/light"]));
+});
+
 describe("a list of animations", () => {
   const pick = (animations: string[], packs = [extra, core]) => new Set(ids(selectAnimations(board(many(20), { animations }), packs)));
 
@@ -76,4 +83,11 @@ test("names that say little bring their folder", () => {
   expect(shortName("src/limiter.ts")).toBe("limiter.ts");
   expect(shortName("packages/codex/src/index.ts")).toBe("codex/index.ts");
   expect(shortName("index.ts")).toBe("index.ts");
+});
+
+test("labels keep only the type of a hidden file, and lists its name", () => {
+  expect(typeOnly("███/██████.ts  +64 −2")).toBe(".ts  +64 −2");
+  expect(typeOnly("██████  +4")).toBe("██████  +4");
+  expect(typeOnly("limiter.ts  +4")).toBe("limiter.ts  +4");
+  expect(shortName("███/██████.ts")).toBe("██████.ts");
 });

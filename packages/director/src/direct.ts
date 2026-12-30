@@ -20,9 +20,6 @@ const FLOOR: Record<Tier, number> = { spark: 0, build: 25, saga: 50, epic: 75 };
 /** Longest a film can get, whatever the options. */
 export const LONGEST = 60;
 
-/** Share of that time a film needs when its code is hidden, since its edits are shorter. */
-const HIDDEN = 0.8;
-
 /** Seconds for the ending: the camera pulls back and holds. */
 const ENDING = 2.6;
 
@@ -53,7 +50,7 @@ export interface DirectOptions {
   /** The commit this film is about. Its subject is shown where a prompt would be. */
   commit?: { sha: string; subject: string };
   seed?: number;
-  /** The storyboard will be made abstract, so no time is needed to read code. */
+  /** The storyboard will be made abstract, so edits need no time for reading code. */
   abstract?: boolean;
 }
 
@@ -304,7 +301,7 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
   const words = text.split(/\s+/).length;
   const opening = text ? tidy(commit ? 2 : Math.min(5, 1.6 + words * 0.11)) : 0;
   const rest = material.moments.filter((moment) => moment.action !== "prompt" || (!commit && moment.data.text !== text));
-  const room = target(value, tier, cut) * (options.abstract ? HIDDEN : 1) - opening - ENDING;
+  const room = target(value, tier, cut) - opening - ENDING;
   const chosen = explain(rest, choose(rest, room), room, commit !== undefined);
   const also = background(material.moments, chosen, material.files);
   const crew = meanwhile(material.moments, chosen);
