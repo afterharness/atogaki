@@ -60,4 +60,5 @@ If the command is missing, or something it needs is, read [references/install.md
 - `atogaki preview` starts a server that keeps running. Leave it to the user.
 - Render one video at a time. Each render already uses several processes.
 - If Atogaki says that videos are not allowed for a repo, stop and pass on the reason. Do not change `.atogaki/policy.json` or the user's config to get around it.
-- "Abstract mode" in the output means the repo is not known to be the user's own, so everything is hidden. Tell the user; adding their account to `accounts` in `~/.atogaki/config.json` is their decision.
+- Films show code, names, and text unless the user asks for `--abstract`. If the repo looks like it belongs to someone else, such as an employer or a client, say so before the user approves the text, and mention `--abstract`.
+- "Abstract mode" in the output means that a policy asks for it, and names the file. Tell the user; changing that file is their decision.

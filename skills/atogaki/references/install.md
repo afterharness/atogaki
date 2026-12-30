@@ -42,7 +42,9 @@ A bare Linux server on x64 may lack libraries that Chrome needs. Installing the 
 | `could not reach afterharness.github.io` | The list of published packs needs the network. Packs that are installed do not |
 | `no saved sessions found` | There is no session on this computer for an agent that Atogaki reads. Pass the path of a session file |
 | `videos are not allowed` | The repo's or the user's policy forbids it. Pass on the reason and stop |
-| `Abstract mode` | The repo is not known to be the user's own. See the rules in the skill |
+| `Abstract mode` | The policy file that it names asks for it. See the rules in the skill |
+| `planned in abstract mode` | The storyboard has no text to show any more. Run `atogaki plan` for the session again |
+| `could not check it for a policy` | The session's folder was deleted. Ask the user whether its code may be shown |
 | `Not approved` | The user has to read the list and agree first. Never approve for them |
 | `~/.local/bin/atogaki is not from this installer` | Something else is there, such as a link to a checkout. Ask the user before you move it |
 | `this atogaki was built from a checkout` | The user probably works on Atogaki. Tell them, and never use `--force` unless they ask for it |
