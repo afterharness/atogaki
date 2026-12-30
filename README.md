@@ -190,7 +190,7 @@ session file → capture + redact → session.jsonl → director → storyboard.
 | `packs` | Installs published packs, and finds those on this computer |
 | `render` | The only code that knows about HyperFrames |
 | `library` | The list of rendered videos, in `~/.atogaki/library.json`, and their posters |
-| `cli` | The `atogaki` command |
+| `cli` | The `atogaki` command. In a terminal it draws with Ink, from `src/ui`. Anywhere else it prints the plain lines of `src/plain.ts`, which scripts and coding agents read |
 
 [`examples`](examples) holds storyboards made from the sessions that built this repo; try `atogaki render examples/redaction.json`.
 
