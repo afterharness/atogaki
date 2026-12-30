@@ -25,10 +25,10 @@
       "prompt": ["prompt", "awaken"],
       "read": ["scan", "pages", "lock"],
       "search": ["searchlight", "pings"],
-      "edit": ["callout", "pour", "print", "stack", "breakthrough", "raise"],
+      "edit": ["callout", "pour", "print", "stack", "breakthrough", "raise", "mend"],
       "run": ["wave", "ticks", "strike", "quake", "cargo"],
       "web": ["uplink"],
-      "commit": ["snapshot", "gather"],
+      "commit": ["snapshot", "gather", "seal"],
       "spawn": ["split"],
       "end": ["reveal"]
     }

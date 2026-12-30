@@ -18,8 +18,8 @@ export default definePack({
     look.scan, look.pages, look.lock,
     look.searchlight, look.pings,
     change.callout, change.pour, change.print, change.stack, change.breakthrough,
-    light.raise,
+    light.raise, light.mend,
     signal.wave, signal.ticks, signal.strike, signal.quake, signal.cargo,
-    signal.uplink, signal.snapshot, signal.gatherUp, signal.split, signal.reveal,
+    signal.uplink, signal.snapshot, signal.gatherUp, light.seal, signal.split, signal.reveal,
   ],
 });
