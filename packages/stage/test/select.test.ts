@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Step, Storyboard } from "@atogaki/schema";
-import { createRng, defineAnimation, definePack, fits, selectAnimations, shortName, type Animation } from "@atogaki/stage";
+import { createRng, defineAnimation, definePack, fits, selectAnimations, shortName, typeOnly, type Animation } from "@atogaki/stage";
 
 const animation = (id: string, over: Partial<Animation<"run">> = {}) => defineAnimation<"run">({ id, handles: "run", draw() {}, ...over });
 
@@ -85,7 +85,9 @@ test("names that say little bring their folder", () => {
   expect(shortName("index.ts")).toBe("index.ts");
 });
 
-test("of a hidden name, only the file type is left", () => {
-  expect(shortName("███/██████.ts")).toBe(".ts");
-  expect(shortName("███/██████")).toBe("██████");
+test("labels keep only the type of a hidden file, and lists its name", () => {
+  expect(typeOnly("███/██████.ts  +64 −2")).toBe(".ts  +64 −2");
+  expect(typeOnly("██████  +4")).toBe("██████  +4");
+  expect(typeOnly("limiter.ts  +4")).toBe("limiter.ts  +4");
+  expect(shortName("███/██████.ts")).toBe("██████.ts");
 });
