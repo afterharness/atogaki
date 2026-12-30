@@ -167,7 +167,7 @@ Sessions are only ever read. Atogaki's own files live in `~/.atogaki`.
 ```
 
 - `public` shows code, file names, and prompts.
-- `abstract` replaces all of them with bars and shapes, and keeps only counts, outcomes, and the name of the harness.
+- `abstract` hides all of them, and turns the work into light and signs of an invented script. Only counts, file types, outcomes, and the name of the harness are real.
 - `deny` allows no video.
 
 Without a file, everything is shown, whoever owns the repo: abstract mode is only ever on when you ask for it, here or with `--abstract`. Your own `~/.atogaki/config.json` can also set a `policy`, which can only make things stricter.
