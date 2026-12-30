@@ -25,5 +25,5 @@ export default defineConfig({
       },
     ],
   },
-  test: { include: ["packages/*/test/**/*.test.ts"], env: { ATOGAKI_HOME: join(tmpdir(), "atogaki-no-home") } },
+  test: { include: ["packages/*/test/**/*.test.{ts,tsx}"], env: { ATOGAKI_HOME: join(tmpdir(), "atogaki-no-home") } },
 });
