@@ -37,7 +37,8 @@ export function allowed(animation: Animation, patterns: string[], all: Animation
  * The chosen pack and the ones that join it form one pool, and the core pack
  * steps in where the pool has nothing. Animations the list names count as
  * part of the pool. Among those that fit, the choice is seeded, prefers the
- * ones written most specifically for the step, and avoids repeats.
+ * ones written most specifically for the step, or for abstract mode when the
+ * film is in it, and avoids repeats.
  *
  * @param packs the main pack first, and the core pack last.
  * @param coreJoins whether the core pack is part of the pool from the start.
@@ -45,7 +46,8 @@ export function allowed(animation: Animation, patterns: string[], all: Animation
 export function selectAnimations(board: Storyboard, packs: Pack[], coreJoins = packs.length === 1): (Animation | null)[] {
   const all = packs.flatMap((pack) => pack.animations);
   const patterns = board.animations ?? [];
-  const usable = all.filter((item) => allowed(item, patterns, all));
+  const hidden = board.mode === "abstract";
+  const usable = all.filter((item) => (item.abstract ?? hidden) === hidden && allowed(item, patterns, all));
   const named = new Set(patterns.filter((pattern) => !pattern.startsWith("!")));
   const core = new Set(coreJoins ? [] : packs.at(-1)?.animations);
   const used: Animation[] = [];
@@ -60,7 +62,7 @@ export function selectAnimations(board: Storyboard, packs: Pack[], coreJoins = p
     const weights = pool.map((item) => {
       const uses = used.filter((other) => other === item).length;
       const recent = used.findLast((other) => other.handles === item.handles) === item;
-      return ((1 + 2 * Object.keys(item.when ?? {}).length) * (recent ? 0.05 : 1)) / 2 ** uses;
+      return ((1 + 2 * Object.keys(item.when ?? {}).length + (item.abstract ? 3 : 0)) * (recent ? 0.05 : 1)) / 2 ** uses;
     });
     let roll = createRng(board.seed, index)() * weights.reduce((sum, weight) => sum + weight, 0);
     const at = weights.findIndex((weight) => (roll -= weight) < 0);
