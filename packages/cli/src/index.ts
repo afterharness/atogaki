@@ -8,7 +8,7 @@ import { checkPack, compose, listAnimations, locate, preview, render } from "@at
 import { Cut, duration, Size, type Storyboard } from "@atogaki/schema";
 import { addToLibrary, recordReel } from "./library.js";
 import { examples, guide, newPack } from "./new-pack.js";
-import { isInteractive, openOutput, type Output } from "./output.js";
+import { Cancelled, isInteractive, openOutput, type Output } from "./output.js";
 import { installPacks, printPacks, removePacks, searchPacks, updatePacks, writePack } from "./packs.js";
 import { policyFor, savedStyle } from "./policy.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
@@ -250,7 +250,7 @@ async function previewProject(project: Project, target: string | undefined, valu
       );
     }, 150);
   });
-  out.note(`Editing ${project.file} reloads the preview.`);
+  out.line(`Editing ${project.file} reloads the preview.`);
   const port = numberOf("port", values.port);
   try {
     return await preview(dir, port ? { port } : {});
@@ -397,11 +397,12 @@ async function run(args: string[]): Promise<number> {
   }
 }
 
-/** Runs the CLI and returns its exit code: 0 done, 1 failed, 2 not approved. */
+/** Runs the CLI and returns its exit code: 0 done, 1 failed, 2 not approved, 130 stopped by the person. */
 export async function main(args: string[]): Promise<number> {
   try {
     return await run(args);
   } catch (error) {
+    if (error instanceof Cancelled) return 130;
     (await openOutput()).error(error instanceof Error ? error.message : String(error));
     return 1;
   }

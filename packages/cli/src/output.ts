@@ -56,10 +56,21 @@ export interface Output {
   confirm(): Promise<boolean>;
 }
 
+/** The person left a question open and wants to stop, which is no error. */
+export class Cancelled extends Error {}
+
 /** Whether someone is there to answer a question. */
 export const isInteractive = () => process.stdin.isTTY === true && process.stdout.isTTY === true;
 
-/** The output for whoever is there. */
+/** Whether a variable that is only there to be set, such as CI, is on. */
+const isOn = (name: string) => !["", "0", "false"].includes(process.env[name] ?? "");
+
+/**
+ * The output for whoever is there: the one with colors and screens in a
+ * terminal, and plain lines anywhere else. The first brings Ink and React
+ * along, so it is only loaded when it is needed.
+ */
 export async function openOutput(): Promise<Output> {
-  return plain;
+  const isScreen = process.stdout.isTTY === true && process.env.TERM !== "dumb" && !isOn("CI");
+  return isScreen ? (await import("./ui/index.js")).styled : plain;
 }
