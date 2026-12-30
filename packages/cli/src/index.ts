@@ -1,14 +1,14 @@
 import { watch } from "node:fs";
 import { readFile, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { toAbstract } from "@atogaki/director";
 import { listPacks } from "@atogaki/packs";
 import { checkPack, compose, listAnimations, locate, preview, render } from "@atogaki/render";
-import { Cut, duration, onScreenText, schedule, Size, type Storyboard } from "@atogaki/schema";
-import { addToLibrary, detail, recordReel } from "./library.js";
+import { Cut, duration, Size, type Storyboard } from "@atogaki/schema";
+import { addToLibrary, recordReel } from "./library.js";
 import { examples, guide, newPack } from "./new-pack.js";
+import { isInteractive, openOutput, type Output } from "./output.js";
 import { installPacks, printPacks, removePacks, searchPacks, updatePacks, writePack } from "./packs.js";
 import { policyFor, savedStyle } from "./policy.js";
 import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
@@ -104,18 +104,6 @@ const OPTIONS = {
 
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>["values"];
 
-const say = (text = "") => void process.stdout.write(`${text}\n`);
-const isInteractive = () => process.stdin.isTTY === true && process.stdout.isTTY === true;
-
-async function ask(question: string): Promise<string> {
-  const prompt = createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    return (await prompt.question(question)).trim();
-  } finally {
-    prompt.close();
-  }
-}
-
 /** Parses a flag against a fixed list of values. */
 function oneOf<T extends string>(name: string, value: string | undefined, allowed: readonly T[]): T | undefined {
   if (value === undefined) return undefined;
@@ -160,64 +148,48 @@ function planOptions(values: Values): PlanOptions {
   };
 }
 
-/** Prints a storyboard as a list of its steps. */
-function describe(board: Storyboard): void {
-  say(`${board.title}  ·  ${board.tier}, score ${board.score}  ·  ${duration(board)} s  ·  ${board.mode}`);
-  const slots = schedule(board);
-  for (const [index, step] of board.steps.entries()) {
-    const who = step.agent === "main" ? " " : "↳";
-    say(`  ${(slots[index]?.start ?? 0).toFixed(1).padStart(5)}  ${who} ${step.action.padEnd(7)}${step.spotlight ? "★" : " "} ${detail(step).slice(0, 100)}`);
-  }
-}
-
-function listText(board: Storyboard): void {
-  say(`Everything "${board.title}" will show:`);
-  for (const { step, text } of onScreenText(board)) say(`  ${step.padEnd(12)} ${text}`);
-}
-
 /**
  * Applies the repo's current policy to a storyboard about to be shown. This
  * runs again at render time because the storyboard may have been edited, or
  * the policy changed, since it was planned.
  */
-async function applyPolicy(project: Project, abstract = false): Promise<Storyboard> {
+async function applyPolicy(project: Project, out: Output, abstract = false): Promise<Storyboard> {
   const policy = await policyFor(project.cwd);
   if (policy.level === "deny") throw new Error(`videos are not allowed here: ${policy.reason}`);
   const mustHide = abstract || policy.level === "abstract" || project.board.mode === "abstract";
-  if (policy.level === "abstract" && project.board.mode === "public") say(`Abstract mode: ${policy.reason}.`);
+  if (policy.level === "abstract" && project.board.mode === "public") out.note(`Abstract mode: ${policy.reason}.`);
   return mustHide ? toAbstract(project.board) : project.board;
 }
 
 /** Shows all text and records approval. Returns whether it was given. */
-async function review(board: Storyboard, code?: string): Promise<boolean> {
+async function review(board: Storyboard, out: Output, code?: string): Promise<boolean> {
   const hash = textHash(board);
   if (code !== undefined) {
     if (code !== hash) throw new Error("that code does not match this storyboard; its text has changed, so review it again");
     await approve(board);
-    say("Approved.");
+    out.done("Approved.");
     return true;
   }
-  listText(board);
+  out.text(board);
   if (await isApproved(board)) {
-    say("Already approved.");
+    out.done("Already approved.");
     return true;
   }
   if (!isInteractive()) {
-    say(`Not approved. Read the list, then run: atogaki review --approve ${hash}`);
+    out.next("Not approved. Read the list, then run", `atogaki review --approve ${hash}`);
     return false;
   }
-  const answer = await ask("Is all of this fine to publish? [y/N] ");
-  if (!/^y(es)?$/i.test(answer)) return false;
+  if (!(await out.confirm())) return false;
   await approve(board);
   return true;
 }
 
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "reel";
 
-async function renderProject(project: Project, values: Values): Promise<number> {
-  const board = restyle(await applyPolicy(project, values.abstract), values);
-  if (!(await isApproved(board)) && !(await review(board))) {
-    say("Nothing rendered: the text on screen has to be approved first.");
+async function renderProject(project: Project, values: Values, out: Output): Promise<number> {
+  const board = restyle(await applyPolicy(project, out, values.abstract), values);
+  if (!(await isApproved(board)) && !(await review(board, out))) {
+    out.note("Nothing rendered: the text on screen has to be approved first.");
     return 2;
   }
   const size = oneOf("size", values.size, Size.options) ?? "16:9";
@@ -232,45 +204,40 @@ async function renderProject(project: Project, values: Values): Promise<number> 
     ...(fps ? { fps } : {}),
     ...(values.mute || format === "gif" ? { mute: true } : {}),
   });
-  let shown = -1;
   const started = performance.now();
   try {
-    await render(dir, {
-      output,
-      format,
-      ...(fps ? { fps } : {}),
-      ...(values.draft ? { quality: "draft" as const } : {}),
-      ...(values.docker ? { docker: true } : {}),
-      onProgress(percent) {
-        if (!process.stdout.isTTY || percent <= shown) return;
-        shown = percent;
-        process.stdout.write(`\rRendering ${percent}%`);
-      },
-    });
+    await out.progress((onProgress) =>
+      render(dir, {
+        output,
+        format,
+        ...(fps ? { fps } : {}),
+        ...(values.draft ? { quality: "draft" as const } : {}),
+        ...(values.docker ? { docker: true } : {}),
+        onProgress,
+      }),
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
-  if (shown >= 0) process.stdout.write("\r");
-  say(`${output}  ·  ${duration(board)} s of video in ${((performance.now() - started) / 1000).toFixed(1)} s`);
-  await recordReel(board, output).catch((error: Error) => say(`The video is fine, but it could not be added to the library: ${error.message}`));
+  out.rendered({ file: output, seconds: duration(board), took: performance.now() - started });
+  await recordReel(board, output).catch((error: Error) => out.note(`The video is fine, but it could not be added to the library: ${error.message}`));
   return 0;
 }
 
 /** Adds videos made earlier to the library. */
-async function library(command: string | undefined, paths: string[], values: Values): Promise<number> {
+async function library(command: string | undefined, paths: string[], values: Values, out: Output): Promise<number> {
   if (command !== "add") throw new Error("the only library command is `atogaki library add <path...>`");
   if (paths.length === 0) throw new Error("name the videos or folders to add");
-  const { added, skipped } = await addToLibrary(paths, values.pack);
-  for (const reel of added) say(`added    ${reel.title}  ·  ${reel.pack ?? "unknown pack"}`);
-  for (const { file, reason } of skipped) say(`skipped  ${file}: ${reason}`);
-  return added.length === 0 && skipped.length > 0 ? 1 : 0;
+  const result = await addToLibrary(paths, values.pack);
+  out.added(result);
+  return result.added.length === 0 && result.skipped.length > 0 ? 1 : 0;
 }
 
-async function previewProject(project: Project, target: string | undefined, values: Values): Promise<number> {
+async function previewProject(project: Project, target: string | undefined, values: Values, out: Output): Promise<number> {
   const size = oneOf("size", values.size, Size.options) ?? "16:9";
   const dir = join(project.dir, "preview");
   const write = async (current: Project) =>
-    compose(restyle(await applyPolicy(current, values.abstract), values), { size, dir, inPlace: true, ...(values.mute ? { mute: true } : {}) });
+    compose(restyle(await applyPolicy(current, out, values.abstract), values), { size, dir, inPlace: true, ...(values.mute ? { mute: true } : {}) });
   await write(project);
   let timer: NodeJS.Timeout | undefined;
   const watcher = watch(dirname(project.file), (_event, name) => {
@@ -278,12 +245,12 @@ async function previewProject(project: Project, target: string | undefined, valu
     clearTimeout(timer);
     timer = setTimeout(() => {
       openProject(target ?? project.file).then(write).then(
-        () => say("Reloaded."),
-        (error: Error) => say(error.message),
+        () => out.done("Reloaded."),
+        (error: Error) => out.note(error.message),
       );
     }, 150);
   });
-  say(`Editing ${project.file} reloads the preview.`);
+  out.note(`Editing ${project.file} reloads the preview.`);
   const port = numberOf("port", values.port);
   try {
     return await preview(dir, port ? { port } : {});
@@ -292,32 +259,26 @@ async function previewProject(project: Project, target: string | undefined, valu
   }
 }
 
-/** Lets the user choose among recent sessions. */
-async function pick() {
-  const recent = (await allSessions()).slice(0, 12);
-  if (recent.length === 0) throw new Error("no saved sessions found on this machine");
-  for (const [index, ref] of recent.entries()) {
-    const when = new Date(ref.updated).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-    say(`${String(index + 1).padStart(3)}  ${(ref.title ?? ref.id).slice(0, 56).padEnd(57)} ${ref.harness.padEnd(12)} ${when}`);
-  }
-  const ref = recent[Number((await ask("Which session? [1] ")) || "1") - 1];
-  if (!ref) throw new Error("no such session in the list");
-  return ref;
+/** Lets the user choose among their sessions. */
+async function pick(out: Output) {
+  const sessions = await allSessions();
+  if (sessions.length === 0) throw new Error("no saved sessions found on this machine");
+  return out.choose(sessions);
 }
 
-async function plan(target: string | undefined, values: Values): Promise<Project> {
-  const ref = target || !isInteractive() ? await findSession(target ?? "latest") : await pick();
+async function plan(target: string | undefined, values: Values, out: Output): Promise<Project> {
+  const ref = target || !isInteractive() ? await findSession(target ?? "latest") : await pick(out);
   const options = planOptions(values);
   const style = await savedStyle();
   const { project, policy } = await planSession(ref, options, (board) => restyle({ ...board, ...style }, values));
-  if (project.board.mode === "abstract" && !values.abstract) say(`Abstract mode: ${policy.reason}.`);
-  describe(project.board);
-  say(project.file);
+  if (project.board.mode === "abstract" && !values.abstract) out.note(`Abstract mode: ${policy.reason}.`);
+  out.storyboard(project.board);
+  out.line(project.file);
   return project;
 }
 
 /** Tests a pack and prints each problem once, however many frames show it. */
-async function testPack(name: string, values: Values): Promise<number> {
+async function testPack(name: string, values: Values, out: Output): Promise<number> {
   const size = oneOf("size", values.size, Size.options);
   const animations = listOf(values.animations);
   const stills = values.stills === undefined ? undefined : resolve(values.stills);
@@ -328,21 +289,20 @@ async function testPack(name: string, values: Values): Promise<number> {
     ...(animations.length ? { animations } : {}),
     ...(stills ? { stills } : {}),
     onCheck({ name: check, findings }) {
-      say(`${findings.length === 0 ? "ok  " : "    "} ${check}`);
       const seen = new Set<string>();
-      for (const finding of findings) {
-        const key = `${finding.code} ${finding.selector ?? ""} ${finding.message}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        if (finding.severity === "error") errors++;
+      const once = findings.filter(({ code, selector, message }) => {
+        const key = `${code} ${selector ?? ""} ${message}`;
+        return !seen.has(key) && seen.add(key);
+      });
+      for (const { severity } of once) {
+        if (severity === "error") errors++;
         else warnings++;
-        const where = finding.time === undefined ? "" : ` at ${finding.time} s`;
-        say(`       ${finding.severity} ${finding.code}${where}: ${finding.message.split(/: hold it|; see references/)[0]}`);
       }
+      out.check({ name: check, findings: once.map((finding) => ({ ...finding, message: finding.message.split(/: hold it|; see references/)[0] as string })) });
     },
   });
-  say(`${errors} errors, ${warnings} warnings`);
-  if (stills) say(`Pictures are in ${stills}`);
+  out.checked(errors, warnings);
+  if (stills) out.line(`Pictures are in ${stills}`);
   return errors > 0 ? 1 : 0;
 }
 
@@ -353,41 +313,41 @@ async function version(): Promise<string> {
 }
 
 /** Everything to do with packs: getting them, and making them. */
-async function pack(command: string | undefined, targets: string[], values: Values): Promise<number> {
+async function pack(command: string | undefined, targets: string[], values: Values, out: Output): Promise<number> {
   const [target] = targets;
   switch (command) {
     case "search":
-      await searchPacks(targets, say);
+      await searchPacks(targets, out);
       return 0;
     case "install":
-      await installPacks(targets, say);
+      await installPacks(targets, out);
       return 0;
     case "list":
-      await printPacks(say);
+      await printPacks(out);
       return 0;
     case "update":
-      await updatePacks(targets, say);
+      await updatePacks(targets, out);
       return 0;
     case "remove":
-      await removePacks(targets, say);
+      await removePacks(targets, out);
       return 0;
     case "build":
-      await writePack(target ?? ".", values.out ?? ".", say);
+      await writePack(target ?? ".", values.out ?? ".", out);
       return 0;
     case "new": {
       if (!target) throw new Error("name the folder for the new pack");
       const { dir, name, files } = await newPack(target);
-      say(`Wrote ${name} to ${dir}: ${files.join(", ")}`);
-      say(`Test it with: atogaki pack test ${/\s/.test(dir) ? JSON.stringify(dir) : dir} --stills stills`);
-      say(`How it all works: ${guide()}`);
+      out.done(`Wrote ${name} to ${dir}: ${files.join(", ")}`);
+      out.next("Test it with", `atogaki pack test ${/\s/.test(dir) ? JSON.stringify(dir) : dir} --stills stills`);
+      out.line(`How it all works: ${guide()}`);
       return 0;
     }
     case "test":
-      return testPack(target ?? ".", values);
+      return testPack(target ?? ".", values, out);
     case "guide":
-      say(guide());
-      say(`The code of the core pack is in ${examples()}`);
-      for (const { name, dir } of await listPacks()) say(`The code of ${name} is in ${dir}`);
+      out.line(guide());
+      out.line(`The code of the core pack is in ${examples()}`);
+      for (const { name, dir } of await listPacks()) out.line(`The code of ${name} is in ${dir}`);
       return 0;
     default:
       throw new Error("the pack commands are search, install, list, update, remove, new, test, build, and guide; see atogaki --help");
@@ -398,41 +358,39 @@ async function run(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, options: OPTIONS, allowPositionals: true });
   const [command, target] = positionals;
   if (values.version) {
-    say(await version());
+    process.stdout.write(`${await version()}\n`);
     return 0;
   }
+  const out = await openOutput();
   if (values.help || command === "help" || (!command && !isInteractive())) {
-    say(HELP);
+    out.help(HELP);
     return 0;
   }
   switch (command) {
     case undefined:
-      return renderProject(await plan(undefined, values), values);
+      return renderProject(await plan(undefined, values, out), values, out);
     case "plan":
-      await plan(target, values);
+      await plan(target, values, out);
       return 0;
     case "preview":
-      return previewProject(await openProject(target), target, values);
+      return previewProject(await openProject(target), target, values, out);
     case "review":
-      return (await review(await applyPolicy(await openProject(target), values.abstract), values.approve)) ? 0 : 2;
+      return (await review(await applyPolicy(await openProject(target), out, values.abstract), out, values.approve)) ? 0 : 2;
     case "render":
-      return renderProject(await openProject(target), values);
+      return renderProject(await openProject(target), values, out);
     case "library":
-      return library(target, positionals.slice(2), values);
+      return library(target, positionals.slice(2), values, out);
     case "validate":
-      describe((await openProject(target)).board);
+      out.storyboard((await openProject(target)).board);
       return 0;
     case "animations":
-      for (const { pack, animations } of await listAnimations(positionals.slice(1))) {
-        say(`${pack}`);
-        for (const [action, names] of Object.entries(animations)) say(`  ${action.padEnd(8)} ${names.map((name) => `${pack}/${name}`).join("  ")}`);
-      }
+      out.animations(await listAnimations(positionals.slice(1)));
       return 0;
     case "pack":
-      return pack(target, positionals.slice(2), values);
+      return pack(target, positionals.slice(2), values, out);
     case "update":
       if (target) throw new Error("update always gets the latest version; for another one, see https://atogaki.dev/install/#update");
-      await update({ version: await version(), check: values.check, force: values.force }, say);
+      await update({ version: await version(), check: values.check, force: values.force }, out.line);
       return 0;
     default:
       throw new Error(`unknown command "${command}"; see atogaki --help`);
@@ -444,7 +402,7 @@ export async function main(args: string[]): Promise<number> {
   try {
     return await run(args);
   } catch (error) {
-    process.stderr.write(`atogaki: ${error instanceof Error ? error.message : String(error)}\n`);
+    (await openOutput()).error(error instanceof Error ? error.message : String(error));
     return 1;
   }
 }
