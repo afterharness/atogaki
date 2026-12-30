@@ -10,9 +10,17 @@ const SETTLED = 300;
 /** Longest an edit may take, however much code it shows. */
 const LONGEST_EDIT = 5;
 
-/** Seconds for an edit that shows no readable code: just long enough to see the file grow. */
+/** Seconds for an edit whose code the transcript does not have: just long enough to see the file grow. */
 export function quickEdit({ added, removed }: StepOf<"edit">["data"], turning: boolean): number {
   return turning ? 1.8 : Math.min(1.05, 0.5 + 0.09 * Math.log(1 + added + removed));
+}
+
+/**
+ * Seconds for an edit in abstract mode. The change is a spectacle there and
+ * not something to read, and a larger one is worth watching for longer.
+ */
+export function hiddenEdit({ added, removed }: StepOf<"edit">["data"], turning: boolean): number {
+  return turning ? 2.8 : Math.min(2.5, 0.9 + 0.3 * Math.log(1 + added + removed));
 }
 
 /**
