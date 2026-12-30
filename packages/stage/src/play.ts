@@ -87,12 +87,14 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
       }));
       const agent = scene.agents.find((item) => item.id === step.agent) ?? (scene.agents[0] as AgentState);
       const own = film.boardFor(index, scene);
+      // Differs from the film only in pack tests, which play every animation in one.
+      const abstract = animation.abstract ?? scene.abstract;
       const shot = {
         p: clamp((t - start) / (end - start)),
         out: last ? 0 : clamp((t - end) / TAIL),
         age: t - start,
         seconds: end - start,
-        step, data: step.data, agent, visits, scene: own ? { ...scene, board: own } : scene, frame: scene.frame, theme: scene.theme,
+        step, data: step.data, agent, visits, scene: own || abstract !== scene.abstract ? { ...scene, abstract, ...(own ? { board: own } : {}) } : scene, frame: scene.frame, theme: scene.theme,
         rng: createRng(board.seed, index, 7),
       } as Shot;
       return [{ animation, shot }];

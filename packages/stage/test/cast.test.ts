@@ -32,6 +32,12 @@ test("otherwise it gets other data that suits it, or data made to suit it", () =
   expect(errors).toEqual([]);
 });
 
+test("an animation for abstract mode gets data without text", () => {
+  const animation = defineAnimation<"run">({ id: "p/a", handles: "run", abstract: true, draw() {} });
+  const hidden = run({ command: "test" }) as Step["data"];
+  expect(castSteps(board, [animation], { ids: ["p/a"], data: {}, hidden: { run: [hidden] } }).board.steps[0]?.data).toEqual(hidden);
+});
+
 test("a condition that can never be met is reported", () => {
   cast({ id: "p/a", when: { okay: false } as object });
   cast({ id: "p/a", when: { ok: "no" } as object });
