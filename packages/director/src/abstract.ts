@@ -1,7 +1,7 @@
 import { HARNESSES, type DiffLine, type Step, type Storyboard } from "@atogaki/schema";
-import { quickEdit } from "./pace.js";
+import { hiddenEdit } from "./pace.js";
 
-/** Stands for hidden text. The stage draws it as a solid bar. */
+/** Stands for hidden text. The stage draws a sign for each of them. */
 export const BLOCK = "█";
 
 /** A repeatable stream of numbers in [0, 1), independent of the content it hides. */
@@ -63,9 +63,9 @@ export function toAbstract(board: Storyboard): Storyboard {
       case "search":
         return { action: "search", data: { query: word(5, 12), hits: step.data.hits, paths: step.data.paths.map(path) } };
       case "edit":
-        return { action: "edit", data: { ...step.data, path: path(step.data.path), lines: step.data.lines.slice(0, 8).map(code) } };
+        return { action: "edit", data: { ...step.data, path: path(step.data.path), lines: step.data.lines.slice(0, 14).map(code) } };
       case "run":
-        return { action: "run", data: { ...step.data, command: step.data.class, output: step.data.output.map(() => words(3)) } };
+        return { action: "run", data: { ...step.data, command: step.data.class, output: [] } };
       case "web":
         return { action: "web", data: { method: /^[A-Z]{3,7}$/.test(step.data.method) ? step.data.method : "GET", host: word(6, 12), status: step.data.status } };
       case "commit":
@@ -84,8 +84,8 @@ export function toAbstract(board: Storyboard): Storyboard {
 
   const steps = board.steps.map((step, index) => {
     const { spotlight, also, meanwhile } = step;
-    // There is no code to read, so an edit needs no time for it.
-    const seconds = step.action === "edit" && board.mode === "public" ? Math.min(step.seconds, Math.round(quickEdit(step.data, spotlight === true) * 100) / 100) : step.seconds;
+    // There is no code to read, so a long edit needs less time for it.
+    const seconds = step.action === "edit" && board.mode === "public" ? Math.min(step.seconds, Math.round(hiddenEdit(step.data, spotlight === true) * 100) / 100) : step.seconds;
     return {
       id: `s${index + 1}`,
       ...hide(step),

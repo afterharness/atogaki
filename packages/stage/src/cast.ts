@@ -9,6 +9,8 @@ export interface Casting {
   ids: string[];
   /** More data for steps of each kind, for animations that the step's own does not suit. */
   data: Partial<Record<Action, Step["data"][]>>;
+  /** The same with all text hidden, for animations that only play in abstract mode. */
+  hidden?: Partial<Record<Action, Step["data"][]>>;
 }
 
 /** Reports a condition that no step can ever meet, as it would keep an animation from playing without a word. */
@@ -32,7 +34,7 @@ export function castSteps(board: Storyboard, animations: Animation[], casting: C
     if (!animation) return step;
     checkCondition(animation, step.data as Record<string, unknown>);
     const spot = { ...step, ...(animation.spotlight ? { spotlight: true } : {}) } as Step;
-    const options = [step.data, ...(casting.data[step.action] ?? [])].map((data) => ({ ...spot, data }) as Step);
+    const options = [...((animation.abstract && casting.hidden?.[step.action]) || [step.data, ...(casting.data[step.action] ?? [])])].map((data) => ({ ...spot, data }) as Step);
     const patched = { ...spot, data: { ...step.data, ...animation.when } } as Step;
     const suited = [...options, patched].find((option) => fits(animation, option));
     if (!suited && (animation.min ?? 0) > step.seconds) report(`${animation.id} hardly ever plays: it needs ${animation.min} s, and a step of this kind lasts ${step.seconds} s at most`);

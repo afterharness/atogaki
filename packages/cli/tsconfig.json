@@ -1,6 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "rootDir": "src", "outDir": "dist", "types": ["node"] },
+  "compilerOptions": { "rootDir": "src", "outDir": "dist", "types": ["node"], "jsx": "react-jsx" },
   "include": ["src"],
   "references": [{ "path": "../schema" }, { "path": "../adapters" }, { "path": "../director" }, { "path": "../render" }, { "path": "../library" }, { "path": "../packs" }]
 }

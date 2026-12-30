@@ -1,6 +1,6 @@
 {
   "name": "@atogaki/pack-core",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -22,13 +22,13 @@
     "entry": "dist/index.js",
     "sounds": "sounds.json",
     "animations": {
-      "prompt": ["prompt"],
+      "prompt": ["prompt", "awaken"],
       "read": ["scan", "pages", "lock"],
       "search": ["searchlight", "pings"],
-      "edit": ["callout", "pour", "print", "stack", "breakthrough"],
+      "edit": ["callout", "pour", "print", "stack", "breakthrough", "raise", "mend"],
       "run": ["wave", "ticks", "strike", "quake", "cargo"],
       "web": ["uplink"],
-      "commit": ["snapshot", "gather"],
+      "commit": ["snapshot", "gather", "seal"],
       "spawn": ["split"],
       "end": ["reveal"]
     }

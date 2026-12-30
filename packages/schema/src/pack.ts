@@ -3,10 +3,17 @@ import { ACTIONS, type Action } from "./storyboard.js";
 
 /**
  * The version of the pack API that this Atogaki has: what packs can use of
- * `@atogaki/stage`, and the formats of their files. It goes up when packs made
- * for the one before would no longer work, and stays when something is added.
+ * `@atogaki/stage`, and the formats of their files. It goes up when something
+ * is added that packs cannot do without, so that an older Atogaki asks for an
+ * update instead of failing on them.
+ *
+ * Version 2 added abstract mode: `abstract` in animations, `glyph`, and
+ * `typeOnly`.
  */
-export const PACK_API = 1;
+export const PACK_API = 2;
+
+/** The oldest version that still works here. It goes up only when packs made for it no longer do. */
+export const OLDEST_PACK_API = 1;
 
 /**
  * Names that a published pack can have. They become folders, and are typed on
@@ -38,10 +45,10 @@ export type PackManifest = z.infer<typeof PackManifest>;
 
 /** Whether packs made for this version of the pack API work here, and if not, what a person can do about it. */
 export function apiProblem(api: number): string | null {
-  if (api === PACK_API) return null;
+  if (api >= OLDEST_PACK_API && api <= PACK_API) return null;
   return api > PACK_API
     ? `it was made for a newer Atogaki (pack API ${api}, and this one has ${PACK_API}); update Atogaki with: atogaki update`
-    : `it was made for an older Atogaki (pack API ${api}, and this one has ${PACK_API}); look for a newer version of the pack`;
+    : `it was made for an older Atogaki (pack API ${api}, and this one needs ${OLDEST_PACK_API} or newer); look for a newer version of the pack`;
 }
 
 /**

@@ -1,6 +1,6 @@
 {
   "name": "atogaki",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -17,9 +17,14 @@
     "@atogaki/packs": "*",
     "@atogaki/render": "*",
     "@atogaki/schema": "*",
+    "ink": "^8.0.0",
+    "react": "^19.3.1",
     "zod": "^4.6.7"
   },
   "bin": {
     "atogaki": "bin/atogaki.js"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4"
   }
 }

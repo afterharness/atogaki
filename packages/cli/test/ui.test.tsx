@@ -1,0 +1,185 @@
+import { PassThrough } from "node:stream";
+import { stripVTControlCharacters } from "node:util";
+import { render, renderToString } from "ink";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { SessionRef } from "@atogaki/adapters";
+import { sampleBoards } from "@atogaki/render";
+import { onScreenText } from "@atogaki/schema";
+import { Confirm } from "../src/ui/confirm.js";
+import { ago, matching, Picker } from "../src/ui/picker.js";
+import { clock, Progress } from "../src/ui/progress.js";
+import { StoryboardView, TextView } from "../src/ui/storyboard.js";
+import { isLight, oneLine, visible } from "../src/ui/theme.js";
+
+const KEYS = { up: "\x1b[A", down: "\x1b[B", enter: "\r", escape: "\x1b", stop: "\x03", backspace: "\x7f" };
+
+const open: (() => void)[] = [];
+afterEach(() => open.splice(0).forEach((close) => close()));
+
+/** Shows a screen in a terminal that is not there, of any size, and types into it. */
+function show(node: ReactNode, { columns = 100, rows = 30 } = {}) {
+  const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => stdin, ref: () => stdin, unref: () => stdin });
+  let frame = "";
+  const stdout = Object.assign(new PassThrough(), { isTTY: true, columns, rows, write: (chunk: string) => ((frame = chunk), true) });
+  const screen = render(node, {
+    stdin: stdin as unknown as NodeJS.ReadStream,
+    stdout: stdout as unknown as NodeJS.WriteStream,
+    debug: true, interactive: true, exitOnCtrlC: false, patchConsole: false,
+  });
+  open.push(() => screen.unmount());
+  const text = () => stripVTControlCharacters(frame);
+  return {
+    text,
+    /** Types one key after the other, as a person would. */
+    async type(...keys: string[]) {
+      for (const key of keys) {
+        await new Promise((next) => setTimeout(next, 5));
+        stdin.write(key);
+      }
+      // Escape is only taken for a key once nothing has followed it for a moment.
+      await new Promise((next) => setTimeout(next, 60));
+    },
+  };
+}
+
+const hour = 3_600_000;
+const sessions: SessionRef[] = Array.from({ length: 40 }, (_, index) => ({
+  id: `id-${index}`, path: `/s/${index}`, harness: index % 2 ? "codex" : "claude-code", cwd: index < 20 ? "/work/api" : "/work/site",
+  title: index === 7 ? "Fix the flaky limiter" : `Session number ${index}`, updated: Date.now() - index * hour,
+}));
+
+describe("the session picker", () => {
+  it("starts at the newest session, and moves with the arrow keys without leaving the list", async () => {
+    for (const [keys, index] of [[[], 0], [[KEYS.up], 0], [[KEYS.down, KEYS.down, KEYS.up], 1], [Array(50).fill(KEYS.down), 39]] as [string[], number][]) {
+      const onDone = vi.fn();
+      await show(<Picker sessions={sessions} onDone={onDone} />).type(...keys, KEYS.enter);
+      expect(onDone.mock.calls).toEqual([[sessions[index]]]);
+    }
+  });
+
+  it("narrows the list down while typing, and chooses from what is left", async () => {
+    const onDone = vi.fn();
+    const screen = show(<Picker sessions={sessions} onDone={onDone} />);
+    await screen.type(KEYS.down, KEYS.down, ..."flaky api");
+    expect(screen.text()).toContain("1 of 40");
+    expect(screen.text()).not.toContain("Session number");
+    await screen.type(KEYS.enter);
+    expect(onDone).toHaveBeenCalledWith(sessions[7]);
+  });
+
+  it("does nothing on enter when nothing matches, and gets back with backspace or escape", async () => {
+    const onDone = vi.fn();
+    const screen = show(<Picker sessions={sessions} onDone={onDone} />);
+    await screen.type(..."zq", KEYS.enter, KEYS.down);
+    expect(screen.text()).toContain("No session matches that.");
+    await screen.type(KEYS.backspace, KEYS.backspace);
+    expect(screen.text()).toContain("40 sessions");
+    await screen.type("z", KEYS.escape);
+    expect(screen.text()).toContain("40 sessions");
+    expect(onDone).not.toHaveBeenCalled();
+    await screen.type(KEYS.enter);
+    expect(onDone).toHaveBeenCalledWith(sessions[0]);
+  });
+
+  it("is left with escape or Ctrl+C", async () => {
+    for (const key of [KEYS.escape, KEYS.stop]) {
+      const onDone = vi.fn();
+      await show(<Picker sessions={sessions} onDone={onDone} />).type(key);
+      expect(onDone.mock.calls).toEqual([[null]]);
+    }
+  });
+
+  it("fits in a small window", () => {
+    for (const [columns, rows] of [[40, 12], [60, 16], [200, 60]] as const) {
+      const lines = show(<Picker sessions={sessions} onDone={() => {}} />, { columns, rows }).text().trimEnd().split("\n");
+      expect(lines.length).toBeLessThan(rows);
+      expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(columns);
+      expect(lines.join("\n")).toContain("› Session number 0");
+    }
+  });
+
+  it("finds sessions by any of their facts, and says how old they are", () => {
+    expect(matching(sessions, "codex site")).toHaveLength(10);
+    expect(matching(sessions, "ID-39")).toEqual([sessions[39]]);
+    const now = Date.UTC(2026, 5, 15);
+    expect([10_000, 5 * 60_000, 3 * hour, 50 * hour].map((age) => ago(now - age, now))).toEqual(["just now", "5 min ago", "3 h ago", "2 d ago"]);
+  });
+});
+
+describe("the approval", () => {
+  it("is only given with the letter y", async () => {
+    const answers: [string, (boolean | null)[]][] = [
+      ["y", [true]], ["Y", [true]], ["n", [false]], [KEYS.enter, [false]], [KEYS.escape, [false]], [KEYS.stop, [null]],
+      [" ", []], ["yes", []], ["x", []], [KEYS.down, []],
+    ];
+    for (const [key, expected] of answers) {
+      const onDone = vi.fn();
+      await show(<Confirm canHide onDone={onDone} />).type(key);
+      expect(onDone.mock.calls.flat(), JSON.stringify(key)).toEqual(expected);
+    }
+  });
+
+  it("tells how to hide the text, unless it is hidden already", () => {
+    const text = (canHide: boolean) => show(<Confirm canHide={canHide} onDone={() => {}} />).text();
+    expect(text(true)).toContain("--abstract");
+    expect(text(false)).not.toContain("--abstract");
+  });
+
+  it("comes after every string in full, however narrow the window", () => {
+    const bare = (text: string) => text.replace(/[\s│]/g, "");
+    const board = sampleBoards("core").full;
+    for (const columns of [30, 80, 200]) {
+      const shown = bare(stripVTControlCharacters(renderToString(<TextView board={board} />, { columns })));
+      for (const { text } of onScreenText(board)) expect(shown).toContain(bare(text));
+    }
+  });
+
+  it("shows what a text would use to hide something", () => {
+    expect(visible("a\x1b[8mb\x1b[0m")).toBe("a␛[8mb␛[0m");
+    expect(visible("a\u202eb\u009bc\r\nd\te")).toBe("a<U+202E>b<U+009B>c\nd  e");
+    expect(oneLine(" a\n b\t c ")).toBe("a b c");
+    const board = structuredClone(sampleBoards("core").full);
+    (board.steps[0]!.data as { text: string }).text = "fine \x1b[8msecret\x1b[0m";
+    expect(renderToString(<TextView board={board} />)).toContain("␛[8msecret");
+  });
+});
+
+describe("the storyboard", () => {
+  it("has a line for every step, and never more than the window is wide", () => {
+    const board = sampleBoards("core").full;
+    for (const columns of [40, 80, 160]) {
+      const lines = stripVTControlCharacters(renderToString(<StoryboardView board={board} width={columns} />, { columns })).split("\n");
+      expect(lines.filter((line) => /^ +\d+\.\d /.test(line))).toHaveLength(board.steps.length);
+      expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(columns);
+    }
+    const wide = stripVTControlCharacters(renderToString(<StoryboardView board={board} width={100} />, { columns: 100 }));
+    expect(wide).toMatch(/run +✗ failed pnpm test/);
+    expect(wide).toMatch(/edit +★ src\/limiter\.ts {2}\+1 −1/);
+  });
+});
+
+describe("progress", () => {
+  it("fills up, and fits in a small window", () => {
+    const bar = (percent: number, columns = 100) => show(<Progress percent={percent} />, { columns }).text().trimEnd();
+    expect(bar(0)).not.toContain("━");
+    expect(bar(50)).toContain(`${"━".repeat(20)}${"─".repeat(20)}   50%  0:00`);
+    expect(bar(100)).not.toContain("─");
+    expect(bar(42.6, 40).length).toBeLessThanOrEqual(40);
+    expect(clock(125_900)).toBe("2:05");
+  });
+});
+
+describe("colors", () => {
+  it("are left out with NO_COLOR, and darker on a light background", async () => {
+    vi.stubEnv("NO_COLOR", "1");
+    vi.resetModules();
+    try {
+      expect(await import("../src/ui/theme.js")).toMatchObject({ colors: {}, logo: {} });
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+    expect([undefined, "15;0", "0;15", "0;default;7"].map((setting) => isLight(setting ?? ""))).toEqual([false, false, true, true]);
+  });
+});

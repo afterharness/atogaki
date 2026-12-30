@@ -2,7 +2,7 @@ import { keyCommand, splitCommand } from "@atogaki/adapters";
 import { cropLine, type EventOf, type FileChange, type Session, type SessionEvent, type ShellClass, type StepOf } from "@atogaki/schema";
 import { dropNoise } from "./noise.js";
 import { commitSubjects } from "./slice.js";
-import { quickEdit, readableEdit } from "./pace.js";
+import { hiddenEdit, readableEdit } from "./pace.js";
 import { findStruggles, TEST_FILE, type Struggle } from "./struggle.js";
 import { clip, excerpt, outputLines, shortenPrompt } from "./text.js";
 
@@ -81,8 +81,8 @@ export interface Material {
  * exactly like that. Talking and thinking are left out, since there is
  * nothing to see.
  *
- * @param hidden whether the code will be hidden. Then edits stay short, since
- * nobody can read them.
+ * @param hidden whether the code will be hidden. Then edits last as long as
+ * they are worth watching, since nobody can read them.
  */
 export function gather(session: Session, hidden = false): Material {
   const events = dropNoise(session.events);
@@ -161,7 +161,7 @@ export function gather(session: Session, hidden = false): Material {
           seconds: 0,
           ...(fix ? { fix: true } : {}),
         };
-        moment.seconds = (hidden ? quickEdit : readableEdit)(moment.data, fix);
+        moment.seconds = (hidden ? hiddenEdit : readableEdit)(moment.data, fix);
         if (joins) {
           moments[moments.indexOf(open.moment)] = moment;
           edits.pop();

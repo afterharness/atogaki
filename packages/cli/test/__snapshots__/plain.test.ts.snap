@@ -1,0 +1,389 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`lists packs and animations 1`] = `
+{
+  "code": 0,
+  "err": "",
+  "out": "sunset  Warm evening colors
+        1.0.0 by Sam, MIT
+Get one with: atogaki pack install <name>
+",
+}
+`;
+
+exports[`lists packs and animations 2`] = `
+{
+  "code": 0,
+  "err": "",
+  "out": "Installed sunset 1.0.0 by Sam, <size>
+Use it with: atogaki plan latest --pack sunset
+",
+}
+`;
+
+exports[`lists packs and animations 3`] = `
+{
+  "code": 0,
+  "err": "",
+  "out": "sunset  Warm evening colors
+        1.0.0 by Sam, MIT  ·  installed
+Get one with: atogaki pack install <name>
+",
+}
+`;
+
+exports[`lists packs and animations 4`] = `
+{
+  "code": 0,
+  "err": "",
+  "out": "There is nothing to update.
+",
+}
+`;
+
+exports[`lists packs and animations 5`] = `
+{
+  "code": 0,
+  "err": "",
+  "out": "Removed sunset
+",
+}
+`;
+
+exports[`lists packs and animations 6`] = `
+{
+  "code": 0,
+  "err": "",
+  "out": "core
+  prompt   core/prompt  core/awaken
+  read     core/scan  core/pages  core/lock
+  search   core/searchlight  core/pings
+  edit     core/callout  core/pour  core/print  core/stack  core/breakthrough  core/raise  core/mend
+  run      core/wave  core/ticks  core/strike  core/quake  core/cargo
+  web      core/uplink
+  commit   core/snapshot  core/gather  core/seal
+  spawn    core/split
+  end      core/reveal
+",
+}
+`;
+
+exports[`lists the steps and the text of a storyboard, and how to approve it 1`] = `
+{
+  "code": 0,
+  "err": "",
+  "out": "Add rate limiting to the public API  ·  saga, score 60  ·  27.2 s  ·  public
+    0.0    prompt   Add rate limiting to the public API, and keep every existing test green while you are at it.
+    2.5    read     src/limiter.ts  src/api/router.ts  src/api/middleware/auth.ts  src/store/redis.ts  src/store/memory.
+    3.9    search   rateLimit
+    4.9    search   middleware\\(
+    5.9    read     docs/limits.md
+    6.5    edit     src/limiter.ts  +64 −2
+    7.9    web      registry.npmjs.org
+    8.7    run      ✓ npm install ioredis
+    9.3    edit     src/api/router.ts  +32 −3
+   12.3    run      ✗ pnpm test
+   13.4    edit     src/limiter.ts  +4 −4
+   14.4    run      ✗ pnpm test
+   15.5    edit   ★ src/limiter.ts  +1 −1
+   17.5    run      ✓ pnpm test
+   18.6    commit   feat: limit requests per key
+   19.4    prompt   Now review it, and document the limits.
+   20.8    spawn    review the limiter, write the docs, load test
+   21.7  ↳ read     src/limiter.ts  src/api/router.ts  src/api/middleware/auth.ts  src/store/redis.ts
+   21.7  ↳ edit     docs/limits.md  +40 −0
+   21.7  ↳ run      ✓ node bench/load.mjs
+   22.7  ↳ edit     src/store/redis.ts  +18 −30
+   22.7    run      ✓ pnpm build
+   23.8    commit   docs: explain the limits
+   24.6    end      9 files  +1284 −197
+",
+}
+`;
+
+exports[`lists the steps and the text of a storyboard, and how to approve it 2`] = `
+{
+  "code": 2,
+  "err": "",
+  "out": "Everything "Add rate limiting to the public API" will show:
+  credit       sample
+  credit       sample-model-large-5
+  credit       sample-model-small-5
+  f1 prompt    Add rate limiting to the public API, and keep every existing test green while you are at it.
+  f2 read      src/limiter.ts
+  f2 read      src/api/router.ts
+  f2 read      src/api/middleware/auth.ts
+  f2 read      src/store/redis.ts
+  f2 read      src/store/memory.ts
+  f2 read      test/limiter.test.ts
+  f3 search    rateLimit
+  f4 search    middleware\\(
+  f5 read      docs/limits.md
+  f6 edit      take(key: string): boolean {
+  f6 edit        const n = this.store.get(key);
+  f6 edit        return n <= this.max;
+  f6 edit        const n = this.store.incr(key);
+  f6 edit        this.store.expire(key, this.windowMs / 1000, 'N…
+  f6 edit        return n < this.max;
+  f6 edit      }
+  f6 edit      src/api/handlers/search.ts
+  f6 edit      src/metrics/counters.ts
+  f6 edit      src/server.ts
+  f6 edit      src/api/handlers/login.ts
+  f7 web       GET
+  f7 web       registry.npmjs.org
+  f8 run       npm install ioredis
+  f9 edit      export async function sweep(store: Store, limits: Map<string, Limit>, now = Date.now(), options: SweepOptions = {}): Promise<number> {
+  f9 edit        if (limits.has(keys[0])) await store.expire(keys[0], now);
+  f9 edit        if (limits.has(keys[1])) await store.expire(keys[1], now);
+  f9 edit        if (limits.has(keys[2])) await store.expire(keys[2], now);
+  f9 edit        if (limits.has(keys[3])) await store.expire(keys[3], now);
+  f9 edit        if (limits.has(keys[4])) await store.expire(keys[4], now);
+  f9 edit        if (limits.has(keys[5])) await store.expire(keys[5], now);
+  f9 edit        if (limits.has(keys[6])) await store.expire(keys[6], now);
+  f9 edit        if (limits.has(keys[7])) await store.expire(keys[7], now);
+  f9 edit        if (limits.has(keys[8])) await store.expire(keys[8], now);
+  f9 edit        if (limits.has(keys[9])) await store.expire(keys[9], now);
+  f9 edit        if (limits.has(keys[10])) await store.expire(keys[10], now);
+  f9 edit        if (limits.has(keys[11])) await store.expire(keys[11], now);
+  f9 edit        if (limits.has(keys[12])) await store.expire(keys[12], now);
+  f9 edit        if (limits.has(keys[13])) await store.expire(keys[13], now);
+  f9 edit        if (limits.has(keys[14])) await store.expire(keys[14], now);
+  f9 edit        if (limits.has(keys[15])) await store.expire(keys[15], now);
+  f9 edit        if (limits.has(keys[16])) await store.expire(keys[16], now);
+  f9 edit        if (limits.has(keys[17])) await store.expire(keys[17], now);
+  f9 edit        if (limits.has(keys[18])) await store.expire(keys[18], now);
+  f9 edit        if (limits.has(keys[19])) await store.expire(keys[19], now);
+  f9 edit        if (limits.has(keys[20])) await store.expire(keys[20], now);
+  f9 edit        if (limits.has(keys[21])) await store.expire(keys[21], now);
+  f9 edit        if (limits.has(keys[22])) await store.expire(keys[22], now);
+  f9 edit        if (limits.has(keys[23])) await store.expire(keys[23], now);
+  f10 run      pnpm test
+  f10 run      FAIL  test/limiter.test.ts
+  f10 run      AssertionError: expected 429, got 200
+  f13 edit     return n <= this.max;
+  f13 edit     return n < this.max;
+  f14 run      Tests  12 passed (12)
+  f15 commit   feat: limit requests per key
+  f16 prompt   Now review it, and document the limits.
+  f17 spawn    review the limiter
+  f17 spawn    write the docs
+  f17 spawn    load test
+  f18 meanwhile windowMs
+  f18 meanwhile bench/load.mjs
+  f19 edit     ## Limits
+  f19 edit     Every key may send 100 requests a minute.
+  f20 run      node bench/load.mjs
+  f22 run      pnpm build
+  f23 commit   docs: explain the limits
+Not approved. Read the list, then run: atogaki review --approve 6f9ce036a97a
+",
+}
+`;
+
+exports[`lists the steps and the text of a storyboard, and how to approve it 3`] = `
+{
+  "code": 2,
+  "err": "",
+  "out": "Everything "Add rate limiting to the public API" will show:
+  credit       sample
+  credit       sample-model-large-5
+  credit       sample-model-small-5
+  f1 prompt    Add rate limiting to the public API, and keep every existing test green while you are at it.
+  f2 read      src/limiter.ts
+  f2 read      src/api/router.ts
+  f2 read      src/api/middleware/auth.ts
+  f2 read      src/store/redis.ts
+  f2 read      src/store/memory.ts
+  f2 read      test/limiter.test.ts
+  f3 search    rateLimit
+  f4 search    middleware\\(
+  f5 read      docs/limits.md
+  f6 edit      take(key: string): boolean {
+  f6 edit        const n = this.store.get(key);
+  f6 edit        return n <= this.max;
+  f6 edit        const n = this.store.incr(key);
+  f6 edit        this.store.expire(key, this.windowMs / 1000, 'N…
+  f6 edit        return n < this.max;
+  f6 edit      }
+  f6 edit      src/api/handlers/search.ts
+  f6 edit      src/metrics/counters.ts
+  f6 edit      src/server.ts
+  f6 edit      src/api/handlers/login.ts
+  f7 web       GET
+  f7 web       registry.npmjs.org
+  f8 run       npm install ioredis
+  f9 edit      export async function sweep(store: Store, limits: Map<string, Limit>, now = Date.now(), options: SweepOptions = {}): Promise<number> {
+  f9 edit        if (limits.has(keys[0])) await store.expire(keys[0], now);
+  f9 edit        if (limits.has(keys[1])) await store.expire(keys[1], now);
+  f9 edit        if (limits.has(keys[2])) await store.expire(keys[2], now);
+  f9 edit        if (limits.has(keys[3])) await store.expire(keys[3], now);
+  f9 edit        if (limits.has(keys[4])) await store.expire(keys[4], now);
+  f9 edit        if (limits.has(keys[5])) await store.expire(keys[5], now);
+  f9 edit        if (limits.has(keys[6])) await store.expire(keys[6], now);
+  f9 edit        if (limits.has(keys[7])) await store.expire(keys[7], now);
+  f9 edit        if (limits.has(keys[8])) await store.expire(keys[8], now);
+  f9 edit        if (limits.has(keys[9])) await store.expire(keys[9], now);
+  f9 edit        if (limits.has(keys[10])) await store.expire(keys[10], now);
+  f9 edit        if (limits.has(keys[11])) await store.expire(keys[11], now);
+  f9 edit        if (limits.has(keys[12])) await store.expire(keys[12], now);
+  f9 edit        if (limits.has(keys[13])) await store.expire(keys[13], now);
+  f9 edit        if (limits.has(keys[14])) await store.expire(keys[14], now);
+  f9 edit        if (limits.has(keys[15])) await store.expire(keys[15], now);
+  f9 edit        if (limits.has(keys[16])) await store.expire(keys[16], now);
+  f9 edit        if (limits.has(keys[17])) await store.expire(keys[17], now);
+  f9 edit        if (limits.has(keys[18])) await store.expire(keys[18], now);
+  f9 edit        if (limits.has(keys[19])) await store.expire(keys[19], now);
+  f9 edit        if (limits.has(keys[20])) await store.expire(keys[20], now);
+  f9 edit        if (limits.has(keys[21])) await store.expire(keys[21], now);
+  f9 edit        if (limits.has(keys[22])) await store.expire(keys[22], now);
+  f9 edit        if (limits.has(keys[23])) await store.expire(keys[23], now);
+  f10 run      pnpm test
+  f10 run      FAIL  test/limiter.test.ts
+  f10 run      AssertionError: expected 429, got 200
+  f13 edit     return n <= this.max;
+  f13 edit     return n < this.max;
+  f14 run      Tests  12 passed (12)
+  f15 commit   feat: limit requests per key
+  f16 prompt   Now review it, and document the limits.
+  f17 spawn    review the limiter
+  f17 spawn    write the docs
+  f17 spawn    load test
+  f18 meanwhile windowMs
+  f18 meanwhile bench/load.mjs
+  f19 edit     ## Limits
+  f19 edit     Every key may send 100 requests a minute.
+  f20 run      node bench/load.mjs
+  f22 run      pnpm build
+  f23 commit   docs: explain the limits
+Not approved. Read the list, then run: atogaki review --approve 6f9ce036a97a
+Nothing rendered: the text on screen has to be approved first.
+",
+}
+`;
+
+exports[`lists the steps and the text of a storyboard, and how to approve it 4`] = `
+{
+  "code": 0,
+  "err": "",
+  "out": "Approved.
+",
+}
+`;
+
+exports[`lists what the library took in, and what it did not 1`] = `
+{
+  "code": 0,
+  "err": "",
+  "out": "added    Side scroller  ·  arcade
+skipped  <root>/nothing.mp4: not found
+",
+}
+`;
+
+exports[`lists what the library took in, and what it did not 2`] = `
+{
+  "code": 1,
+  "err": "",
+  "out": "skipped  <root>/side-scroller-arcade.mp4: already in the library
+",
+}
+`;
+
+exports[`plans with the path of the storyboard on the last line 1`] = `
+"The folder of this session is gone, so Atogaki could not check it for a policy: /Users/sam/code/api
+Add rate limiting  ·  build, score 40  ·  15.01 s  ·  public
+    0.0    prompt   Add rate limiting to the public API. Keep the current tests green.
+    2.9    read     src/router.ts  src/store.ts
+    3.6    search   rateLimit
+    4.4    edit     src/limiter.ts  +5 −0
+    5.9    edit     src/router.ts  +1 −0
+    7.1    run      ✗ pnpm test
+    7.9    edit   ★ src/limiter.ts  +1 −1
+   10.2    run      ✓ pnpm test
+   11.0    spawn    Review the limiter
+   11.9  ↳ read     src/limiter.ts
+   12.4    end      2 files  +7 −1
+<root>/home/sessions/fixture-claude/storyboard.json
+"
+`;
+
+exports[`prints help, and errors on stderr 1`] = `
+{
+  "code": 0,
+  "err": "",
+  "out": "atogaki: turn a coding agent session into a short video
+
+  atogaki                       pick a recent session and make a reel
+  atogaki plan [session]        write a storyboard; session is an id, a file, or "latest"
+  atogaki preview [storyboard]  open the cut in a browser, reloading on edits
+  atogaki review [storyboard]   list every string that will appear on screen
+  atogaki render [storyboard]   write the video
+  atogaki library add <path...> add videos made earlier; a path is a file or a folder
+  atogaki validate [storyboard] check a storyboard edited by hand or by a model
+  atogaki animations [pack...]  list the animations of these packs, or of all you have
+  atogaki update                get the latest version of Atogaki
+  atogaki --version             print the version
+
+Packs
+  atogaki pack search [word...] list published packs
+  atogaki pack install <name>   install a published pack, or a .tgz file
+  atogaki pack list             list the packs you have, and their folders
+  atogaki pack update [name]    get newer versions of these packs, or of all you have
+  atogaki pack remove <name>    delete an installed pack
+
+Making packs
+  atogaki pack new <folder>     start a pack of your own: an animation and a theme
+  atogaki pack test [pack]      test a pack; pack is a name or a folder
+  atogaki pack build [pack]     put a pack in a .tgz file, in the folder of --out
+  atogaki pack guide            print where the guide and the code of your packs are
+
+For pack test
+  --animations <id,...>         test only these animations, which is faster
+  --size 16:9|1:1               test only this frame shape
+  --stills <folder>             save pictures of every animation and of a whole film
+
+Planning
+  --cut teaser|standard|deep    length and pacing (default: standard)
+  --commit <sha>                only the work behind one commit
+  --title <text>                names the output file
+  --seed <number>               pick a different mix of animations
+  --abstract                    hide all code, names, and text; they are shown unless
+                                you ask for this. Works with preview, review, and
+                                render too
+
+Style, for plan, preview, and render
+  --pack <name>                 the world it plays in, and its animations:
+                                core, arcade, blueprint, terminal, any other that
+                                you have, or a folder
+  --with <pack,...>             let the animations of more packs join in
+  --animations <id,...>         choose animations: core/scan, core/*, or !core/scan
+  --theme <name>                dawn, night, the theme of any pack, or a JSON file
+
+Rendering
+  --size 16:9|1:1               frame shape (default: 16:9)
+  --out <file>                  output file; a .gif name makes a GIF
+  --fps 30|60                   frames per second
+  --mute                        leave out the pack's sounds; GIFs never have any
+  --draft                       faster and rougher
+  --docker                      identical files on every machine
+
+Review
+  --approve <code>              approve the text that "atogaki review" printed the code for
+
+For update
+  --check                       only tell whether there is a newer version
+  --force                       install the latest release even in place of a checkout
+
+",
+}
+`;
+
+exports[`prints help, and errors on stderr 2`] = `
+{
+  "code": 1,
+  "err": "atogaki: unknown command "rendr"; see atogaki --help
+",
+  "out": "",
+}
+`;

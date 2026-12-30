@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { install, unpack } from "@atogaki/packs";
 import { buildPack, compose, resolvePack, sampleBoards } from "@atogaki/render";
+import { PACK_API } from "@atogaki/schema";
 import { THEMES } from "@atogaki/stage";
 
 let root: string;
@@ -52,7 +53,7 @@ test("an archive has the code as it was written, all that it needs, and nothing 
   expect(files.get("src/name.ts")?.toString()).toContain("// Said out loud.");
   expect(files.get("sounds.json")?.toString()).toContain('"hyperframes/dist/key.mp3"');
   const manifest = JSON.parse(files.get("package.json")!.toString());
-  expect(manifest).toMatchObject({ author: "Sam", atogaki: { api: 1, theme: "theme.json" } });
+  expect(manifest).toMatchObject({ author: "Sam", atogaki: { api: PACK_API, theme: "theme.json" } });
   expect(manifest.scripts).toBeUndefined();
   expect(release).toMatchObject({ name: "sunset", version: "1.2.0", author: "Sam", theme: true, sounds: true, bytes: archive.length });
   expect((await buildPack(join(root, "sunset"))).release.sha256).toBe(release.sha256);

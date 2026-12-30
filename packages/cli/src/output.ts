@@ -1,0 +1,82 @@
+import type { SessionRef } from "@atogaki/adapters";
+import type { ImportResult } from "@atogaki/library";
+import type { LocalPack } from "@atogaki/packs";
+import type { PackCheck } from "@atogaki/render";
+import type { PackListing, Storyboard } from "@atogaki/schema";
+import { plain } from "./plain.js";
+
+/** A published pack, and whether this computer has it already. */
+export interface FoundPack {
+  pack: PackListing;
+  have: LocalPack["from"] | undefined;
+}
+
+/** A video that was just written. */
+export interface Rendered {
+  file: string;
+  /** Length of the video, in seconds. */
+  seconds: number;
+  /** How long rendering took, in milliseconds. */
+  took: number;
+}
+
+/**
+ * Everything the commands have to say to whoever runs them. The commands
+ * themselves never write to the terminal, so that what they do is the same
+ * whichever of the two outputs is in use: `plain` for programs, and the one in
+ * `ui` for people.
+ */
+export interface Output {
+  /** Text that is likely to be copied, such as a path. It is never wrapped or cut. */
+  line(text?: string): void;
+  /** Something that worked. */
+  done(text: string): void;
+  /** Something to know about, though nothing went wrong. */
+  note(text: string): void;
+  /** What to run next, and what for. */
+  next(purpose: string, command: string): void;
+  error(message: string): void;
+  help(text: string): void;
+  storyboard(board: Storyboard): void;
+  /** Every string that a video will show. None may be left out or cut. */
+  text(board: Storyboard): void;
+  added(result: ImportResult): void;
+  published(packs: FoundPack[]): void;
+  packs(packs: LocalPack[]): void;
+  animations(packs: { pack: string; animations: Record<string, string[]> }[]): void;
+  /** The result of one check of a pack, without repeats. */
+  check(check: PackCheck): void;
+  checked(errors: number, warnings: number): void;
+  rendered(video: Rendered): void;
+  /** Shows progress while `work` runs. `work` reports it from 0 to 100. */
+  progress<T>(work: (report: (percent: number) => void) => Promise<T>): Promise<T>;
+  /** Lets the person choose a session. @throws `Cancelled` when they leave instead. */
+  choose(sessions: SessionRef[]): Promise<SessionRef>;
+  /**
+   * Asks whether the text just listed may be published. Anything but a clear
+   * yes is a no.
+   * @param options.canHide the text is really shown, so `--abstract` would
+   * make a difference. Nothing else keeps the code of others out of a video,
+   * so the person is told about it here.
+   */
+  confirm(options: { canHide: boolean }): Promise<boolean>;
+}
+
+/** The person left a question open and wants to stop, which is no error. */
+export class Cancelled extends Error {}
+
+/** Whether someone is there to answer a question. */
+export const isInteractive = () => process.stdin.isTTY === true && process.stdout.isTTY === true;
+
+/** Whether a variable that is only there to be set, such as CI, is on. */
+const isOn = (name: string) => !["", "0", "false"].includes(process.env[name] ?? "");
+
+/**
+ * The output for whoever is there: the one with colors and screens in a
+ * terminal, and plain lines anywhere else. The first brings Ink and React
+ * along, so it is only loaded when it is needed.
+ */
+export async function openOutput(): Promise<Output> {
+  const isScreen = process.stdout.isTTY === true && process.env.TERM !== "dumb" && !isOn("CI");
+  return isScreen ? (await import("./ui/index.js")).styled : plain;
+}

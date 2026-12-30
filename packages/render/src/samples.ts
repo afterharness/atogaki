@@ -109,9 +109,12 @@ const LONGEST: Partial<Record<Action, number>> = { prompt: 4, edit: 5 };
 export function castBoard({ id: pack, animations }: PackRef, name: string, wanted: string[] = []): { board: Storyboard; cast: Casting } {
   const drafts: { draft: Draft; id: string }[] = [];
   const data: Casting["data"] = {};
+  const hidden: Casting["hidden"] = {};
+  const covered = toAbstract(boardOf(name, "h", 3, DRAFTS)).steps;
   for (const action of ACTIONS) {
     const samples = DRAFTS.filter((draft) => draft.action === action);
     data[action] = samples.map((draft) => draft.data);
+    hidden[action] = covered.filter((step) => step.action === action).map((step) => step.data);
     const ids = (animations[action] ?? []).map((item) => `${pack}/${item}`).filter((id) => wanted.length === 0 || wanted.some((pattern) => matches(id, pattern)));
     for (const [index, id] of ids.entries()) {
       const { data: sample } = samples[index % samples.length] as Draft;
@@ -128,5 +131,5 @@ export function castBoard({ id: pack, animations }: PackRef, name: string, wante
   if (drafts.at(-1)?.draft.action !== "end") drafts.push({ draft: { ...(DRAFTS.at(-1) as Draft), seconds: 0.5 }, id: "" });
   // Files that are there anyway, since the steps of a small pack may not visit any.
   const repo = FILES.map((path, index) => ({ path, lines: 40 + ((index * 67) % 260) }));
-  return { board: { ...boardOf(name, "c", 3, drafts.map(({ draft }) => draft)), repo }, cast: { ids: drafts.map(({ id }) => id), data } };
+  return { board: { ...boardOf(name, "c", 3, drafts.map(({ draft }) => draft)), repo }, cast: { ids: drafts.map(({ id }) => id), data, hidden } };
 }
