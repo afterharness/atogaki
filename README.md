@@ -207,8 +207,6 @@ just test-network             # checks that pack code cannot send anything out o
 just release                  # makes the files of a release, without publishing them
 ```
 
-The version is raised in the branch that brings the change, not in a commit of its own afterwards, so that a release can be made from `main` as soon as the branch is merged. If the version in `main` is already released, raise it in every `packages/*/package.json` and for every package in `package-lock.json`. If it is not, the branch goes out with that version.
-
 Before a release, `just pin-packs` takes the newest `arcade`, `blueprint`, and `terminal` along, and `just test-published` tests every published pack with this checkout. Run the second one after any change to `stage` or to the formats of packs, too. If packs made before the change cannot work any more, raise `PACK_API` in `packages/schema/src/pack.ts`.
 
 To work on a published pack, clone `atogaki-packs` next to this checkout.
