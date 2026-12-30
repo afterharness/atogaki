@@ -51,7 +51,9 @@ Planning
   --commit <sha>                only the work behind one commit
   --title <text>                names the output file
   --seed <number>               pick a different mix of animations
-  --abstract                    hide all code, names, and text
+  --abstract                    hide all code, names, and text; they are shown unless
+                                you ask for this. Works with preview, review, and
+                                render too
 
 Style, for plan, preview, and render
   --pack <name>                 the world it plays in, and its animations:
@@ -105,6 +107,16 @@ const OPTIONS = {
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>["values"];
 
 const say = (text = "") => void process.stdout.write(`${text}\n`);
+
+/** What `sayOnce` has said since the command started. */
+const said = new Set<string>();
+
+/** For notes about a storyboard, which one command may open several times. */
+function sayOnce(text: string): void {
+  if (!said.has(text)) say(text);
+  said.add(text);
+}
+
 const isInteractive = () => process.stdin.isTTY === true && process.stdout.isTTY === true;
 
 async function ask(question: string): Promise<string> {
@@ -184,7 +196,8 @@ async function applyPolicy(project: Project, abstract = false): Promise<Storyboa
   const policy = await policyFor(project.cwd);
   if (policy.level === "deny") throw new Error(`videos are not allowed here: ${policy.reason}`);
   const mustHide = abstract || policy.level === "abstract" || project.board.mode === "abstract";
-  if (policy.level === "abstract" && project.board.mode === "public") say(`Abstract mode: ${policy.reason}.`);
+  if (!abstract && policy.level === "abstract") sayOnce(`Abstract mode: ${policy.reason}`);
+  else if (!abstract && mustHide) sayOnce("This storyboard was planned in abstract mode, so its text is gone. To show the text, plan the session again.");
   return mustHide ? toAbstract(project.board) : project.board;
 }
 
@@ -206,6 +219,7 @@ async function review(board: Storyboard, code?: string): Promise<boolean> {
     say(`Not approved. Read the list, then run: atogaki review --approve ${hash}`);
     return false;
   }
+  if (board.mode === "public") say("To hide all code, names, and text instead, answer no and run this again with --abstract.");
   const answer = await ask("Is all of this fine to publish? [y/N] ");
   if (!/^y(es)?$/i.test(answer)) return false;
   await approve(board);
@@ -310,7 +324,8 @@ async function plan(target: string | undefined, values: Values): Promise<Project
   const options = planOptions(values);
   const style = await savedStyle();
   const { project, policy } = await planSession(ref, options, (board) => restyle({ ...board, ...style }, values));
-  if (project.board.mode === "abstract" && !values.abstract) say(`Abstract mode: ${policy.reason}.`);
+  if (project.board.mode === "abstract" && !values.abstract) sayOnce(`Abstract mode: ${policy.reason}`);
+  if (policy.isLost && project.board.mode === "public") sayOnce(`The folder of this session is gone, so Atogaki could not check it for a policy: ${ref.cwd}`);
   describe(project.board);
   say(project.file);
   return project;
@@ -441,6 +456,7 @@ async function run(args: string[]): Promise<number> {
 
 /** Runs the CLI and returns its exit code: 0 done, 1 failed, 2 not approved. */
 export async function main(args: string[]): Promise<number> {
+  said.clear();
   try {
     return await run(args);
   } catch (error) {
