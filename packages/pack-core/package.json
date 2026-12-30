@@ -22,10 +22,10 @@
     "entry": "dist/index.js",
     "sounds": "sounds.json",
     "animations": {
-      "prompt": ["prompt"],
+      "prompt": ["prompt", "awaken"],
       "read": ["scan", "pages", "lock"],
       "search": ["searchlight", "pings"],
-      "edit": ["callout", "pour", "print", "stack", "breakthrough"],
+      "edit": ["callout", "pour", "print", "stack", "breakthrough", "raise"],
       "run": ["wave", "ticks", "strike", "quake", "cargo"],
       "web": ["uplink"],
       "commit": ["snapshot", "gather"],

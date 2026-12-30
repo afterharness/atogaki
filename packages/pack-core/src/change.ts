@@ -7,6 +7,7 @@ const summary = (path: string, { added, removed }: { added: number; removed: num
 export const callout = defineAnimation<"edit">({
   id: "core/callout",
   handles: "edit",
+  abstract: false,
   needs: ["lines"],
   draw(g, { visits, data, p, out, scene, theme, frame }) {
     const file = visits[0]?.file;
@@ -32,6 +33,7 @@ export const callout = defineAnimation<"edit">({
 export const pour = defineAnimation<"edit">({
   id: "core/pour",
   handles: "edit",
+  abstract: false,
   needs: ["lines"],
   draw(g, { visits, data, p, out, scene, theme, rng }) {
     const file = visits[0]?.file;
@@ -154,6 +156,7 @@ export const stack = defineAnimation<"edit">({
 export const breakthrough = defineAnimation<"edit">({
   id: "core/breakthrough",
   handles: "edit",
+  abstract: false,
   spotlight: true,
   needs: ["lines"],
   draw(g, { visits, data, p, out, scene, theme, frame }) {
