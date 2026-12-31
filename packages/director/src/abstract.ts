@@ -15,6 +15,26 @@ function stream(seed: number): () => number {
   };
 }
 
+/** What the id of an animation looks like, with the scope that the name of its pack may have. */
+const ANIMATION = /^(@[\w.-]+\/)?[\w.-]+\/[\w.-]+$/;
+
+/** Ids for steps without any text in them. Those that are only a number stay, as they decide which animations are chosen. */
+function plainIds(steps: Step[]): string[] {
+  const taken = new Set(steps.map(({ id }) => id).filter((id) => /^s\d{1,6}$/.test(id)));
+  const kept = new Set<string>();
+  return steps.map(({ id }, index) => {
+    if (taken.has(id) && !kept.has(id)) {
+      kept.add(id);
+      return id;
+    }
+    let number = index + 1;
+    while (taken.has(`s${number}`)) number++;
+    taken.add(`s${number}`);
+    kept.add(`s${number}`);
+    return `s${number}`;
+  });
+}
+
 /**
  * Removes every piece of content from a storyboard and keeps its shape:
  * counts, file types, outcomes, and pacing.
@@ -23,7 +43,8 @@ function stream(seed: number): () => number {
  * file extension, or a word from a fixed list, so nothing typed into the
  * storyboard by a person or a model can pass through. Block lengths come
  * from the seed, not from the text they replace. A file keeps one name
- * throughout, and files that shared a folder still do. A known harness is
+ * throughout, and files that shared a folder still do. Ids stay if they are
+ * only a number, and a step can still name its animation, which is never shown. A known harness is
  * still named, but models are not: some have names their owners gave them.
  */
 export function toAbstract(board: Storyboard): Storyboard {
@@ -82,15 +103,17 @@ export function toAbstract(board: Storyboard): Storyboard {
     }
   };
 
+  const ids = plainIds(board.steps);
   const steps = board.steps.map((step, index) => {
-    const { spotlight, also, meanwhile } = step;
+    const { animation, spotlight, also, meanwhile } = step;
     // There is no code to read, so a long edit needs less time for it.
     const seconds = step.action === "edit" && board.mode === "public" ? Math.min(step.seconds, Math.round(hiddenEdit(step.data, spotlight === true) * 100) / 100) : step.seconds;
     return {
-      id: `s${index + 1}`,
+      id: ids[index],
       ...hide(step),
       agent: agent(step.agent),
       seconds,
+      ...(animation && ANIMATION.test(animation) ? { animation } : {}),
       ...(spotlight ? { spotlight } : {}),
       ...(also ? { also: also.map((file) => ({ ...file, path: path(file.path) })) } : {}),
       ...(meanwhile ? { meanwhile: meanwhile.map((deed) => ({ ...deed, agent: agent(deed.agent), text: deed.action === "read" || deed.action === "edit" ? path(deed.text) : words(3) })) } : {}),

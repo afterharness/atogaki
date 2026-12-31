@@ -276,6 +276,7 @@ async function renderBoard(project: Project, board: Storyboard, settings: Render
   await compose(board, {
     size,
     dir,
+    onNote: (text) => noteOnce(out, text),
     ...(fps ? { fps } : {}),
     ...(settings.mute || format === "gif" ? { mute: true } : {}),
   });
@@ -368,7 +369,7 @@ async function previewProject(project: Project, target: string | undefined, valu
   const size = oneOf("size", values.size, Size.options) ?? "16:9";
   const dir = join(project.dir, "preview");
   const write = async (current: Project) =>
-    compose(restyle(await applyPolicy(current, out, values.abstract), values), { size, dir, inPlace: true, ...(values.mute ? { mute: true } : {}) });
+    compose(restyle(await applyPolicy(current, out, values.abstract), values), { size, dir, inPlace: true, onNote: (text) => noteOnce(out, text), ...(values.mute ? { mute: true } : {}) });
   await write(project);
   let timer: NodeJS.Timeout | undefined;
   const watcher = watch(dirname(project.file), (_event, name) => {

@@ -41,10 +41,11 @@ export const lookOf = ({ pack, with: joining = [], theme }: Storyboard): string 
   [pack, ...joining, ...(theme ? [theme] : [])].map((name) => basename(name)).join(" + ");
 
 /** What changed about a step that both storyboards have. Empty for one that was added or removed. */
-export const inWords = ({ seconds, spotlight, moved, reworded }: StepChange): string =>
+export const inWords = ({ seconds, spotlight, animation, moved, reworded }: StepChange): string =>
   [
     seconds ? `${seconds[0]} s -> ${seconds[1]} s` : "",
     spotlight === undefined ? "" : spotlight ? "now the spotlight" : "no longer the spotlight",
+    animation === undefined ? "" : animation === null ? "any animation" : `plays ${animation}`,
     moved ? "moved" : "",
     reworded ? "other text" : "",
   ].filter(Boolean).join(", ");

@@ -39,6 +39,8 @@ export interface StepChange {
   spotlight?: boolean;
   /** It comes earlier or later among the steps that both have. */
   moved?: boolean;
+  /** The animation that it asks for now, or null for none, if that changed. */
+  animation?: string | null;
   /** What it shows is different. */
   reworded?: boolean;
 }
@@ -121,6 +123,7 @@ export function compareBoards(before: Storyboard, after: Storyboard): Changes {
     const changed = {
       ...(old.seconds === step.seconds ? {} : { seconds: [old.seconds, step.seconds] as [number, number] }),
       ...((old.spotlight ?? false) === (step.spotlight ?? false) ? {} : { spotlight: step.spotlight ?? false }),
+      ...(old.animation === step.animation ? {} : { animation: step.animation ?? null }),
       ...(still.has(index) ? {} : { moved: true }),
       ...(isDeepStrictEqual(content(old), content(step)) ? {} : { reworded: true }),
     };
@@ -142,6 +145,7 @@ export function summarize({ steps, film }: Changes): string {
   ];
   const given = counts.filter(([count]) => count > 0).map(([count, what], index) => `${count}${index === 0 ? (count === 1 ? " step" : " steps") : ""} ${what}`);
   if (steps.some(({ spotlight }) => spotlight !== undefined)) given.push("other spotlight");
+  if (steps.some(({ animation }) => animation !== undefined)) given.push("other animations");
   if (film.length > 0) given.push(`other ${film.map(({ part }) => (part === "with" ? "joining packs" : part)).join(", ")}`);
   return given.join(", ");
 }

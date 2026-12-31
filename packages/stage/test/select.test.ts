@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { Step, Storyboard } from "@atogaki/schema";
+import { seedsOf, type Step, type Storyboard } from "@atogaki/schema";
 import { createRng, defineAnimation, definePack, fits, selectAnimations, shortName, typeOnly, type Animation } from "@atogaki/stage";
 
 const animation = (id: string, over: Partial<Animation<"run">> = {}) => defineAnimation<"run">({ id, handles: "run", draw() {}, ...over });
@@ -90,4 +90,36 @@ test("labels keep only the type of a hidden file, and lists its name", () => {
   expect(typeOnly("██████  +4")).toBe("██████  +4");
   expect(typeOnly("limiter.ts  +4")).toBe("limiter.ts  +4");
   expect(shortName("███/██████.ts")).toBe("██████.ts");
+});
+
+describe("when a step is deleted", () => {
+  const steps = Array.from({ length: 12 }, (_, index) => step({ id: `s${index + 1}` }));
+
+  test("steps that name their animation all keep it", () => {
+    const before = ids(selectAnimations(board(steps), [core]));
+    const pinned = steps.map((item, index) => ({ ...item, animation: before[index] }) as Step);
+    expect(ids(selectAnimations(board(pinned.filter((_, index) => index !== 4)), [core]))).toEqual(before.filter((_, index) => index !== 4));
+  });
+
+  test("the others keep the numbers that their choices come from", () => {
+    expect(seedsOf(steps.filter((_, index) => index !== 4))).toEqual([0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11]);
+  });
+});
+
+describe("a step that names its animation", () => {
+  const pick = (over: object, more: Partial<Storyboard> = {}, packs = [extra, core]) => ids(selectAnimations(board([step({ id: "s1", ...over })], more), packs))[0];
+
+  test("gets it, from any pack in use and whatever the list says", () => {
+    for (let seed = 0; seed < 10; seed++) {
+      expect(pick({ animation: "core/c" }, { seed })).toBe("core/c");
+      expect(pick({ animation: "core/c" }, { seed, animations: ["!core/c"] })).toBe("core/c");
+    }
+  });
+
+  test("gets another when that one is missing, does not suit it, or shows what abstract mode hides", () => {
+    const pack = definePack({ id: "p", name: "P", animations: [animation("p/any"), animation("p/slow", { min: 5 }), animation("p/code", { abstract: false })] });
+    expect(pick({ animation: "p/none" }, {}, [pack])).toMatch(/^p\/(any|code)$/);
+    expect(pick({ animation: "p/slow" }, {}, [pack])).toMatch(/^p\/(any|code)$/);
+    expect(pick({ animation: "p/code" }, { mode: "abstract" }, [pack])).toBe("p/any");
+  });
 });

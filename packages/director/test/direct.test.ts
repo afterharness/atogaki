@@ -193,6 +193,17 @@ describe("abstract mode", () => {
     expect(toAbstract(hidden)).toEqual(hidden);
   });
 
+  test("steps keep numbered ids and the animations they name, but no other ids", () => {
+    const [first, second, third, ...rest] = board.steps as [Step, Step, Step, ...Step[]];
+    const steps = [{ ...second, animation: "core/scan" }, { ...third, id: "secret plan", animation: "my secret" }, first, { ...first }, ...rest] as Step[];
+    const hidden = toAbstract({ ...board, steps });
+    expect(hidden.steps.map(({ id }) => id).slice(0, 3)).toEqual(["s2", expect.stringMatching(/^s\d+$/), "s1"]);
+    expect(new Set(hidden.steps.map(({ id }) => id)).size).toBe(steps.length);
+    expect(hidden.steps.map(({ animation }) => animation).slice(0, 2)).toEqual(["core/scan", undefined]);
+    expect(JSON.stringify(hidden)).not.toContain("secret");
+    expect(toAbstract(hidden)).toEqual(hidden);
+  });
+
   test("a file keeps one name, and no two files share one", () => {
     const names = (source: Storyboard) => source.steps.flatMap((step) => (step.action === "read" ? step.data.paths : step.action === "edit" ? [step.data.path] : (step.also ?? []).map((file) => file.path)));
     for (const source of [board, direct(codemod(60))]) {

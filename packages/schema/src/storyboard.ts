@@ -42,6 +42,7 @@ const base = {
   id: z.string(),
   agent: z.string().describe('Who does it: "main", or an id from an earlier spawn step'),
   seconds: z.number().positive().max(10),
+  animation: z.string().max(120).optional().describe('The animation that plays it, such as "core/scan", instead of one that is chosen. One that is missing or does not suit the step is passed over'),
   spotlight: z.boolean().optional().describe("The turning point: the camera moves in closer"),
   also: z.array(FileChange).max(24).optional().describe("Other files that change meanwhile, without the agent visiting them"),
   meanwhile: z.array(Deed).max(48).optional().describe("What subagents do in the meantime, in order"),

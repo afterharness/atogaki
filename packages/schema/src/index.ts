@@ -4,4 +4,4 @@ export * from "./sounds.js";
 export * from "./theme.js";
 export * from "./pack.js";
 export * from "./json-schema.js";
-export { cropChange, cropLine, duration, HARNESSES, harnessName, schedule, type Slot } from "./browser.js";
+export { cropChange, cropLine, duration, HARNESSES, harnessName, schedule, seedsOf, type Slot } from "./browser.js";

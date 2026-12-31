@@ -1,7 +1,7 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { THEMES } from "@atogaki/stage";
-import { formatSession, jsonSchemas, PACK_API, PackName, parsePackManifest, parseSession, parseTheme, SessionEvent, type Session } from "@atogaki/schema";
+import { formatSession, jsonSchemas, PACK_API, PackName, parsePackManifest, parseSession, parseStoryboard, parseTheme, seedsOf, SessionEvent, type Session } from "@atogaki/schema";
 
 const session: Session = {
   header: {
@@ -65,4 +65,15 @@ test("a pack for another version of the API says so, whatever else is new in it"
 test("a published pack has a plain name that is not taken by Atogaki", () => {
   for (const name of ["arcade", "deep-sea", "8bit"]) expect(PackName.safeParse(name).success).toBe(true);
   for (const name of ["core", "night", "Arcade", "a--b", "-a", "../up", "@me/pack", ""]) expect(PackName.safeParse(name).success).toBe(false);
+});
+
+test("steps are seeded by their id, which in a new storyboard is their place", () => {
+  const folder = new URL("../../../examples/", import.meta.url);
+  for (const name of readdirSync(folder)) {
+    const { steps } = parseStoryboard(readFileSync(new URL(name, folder), "utf8"));
+    expect(seedsOf(steps)).toEqual(steps.map((_, index) => index));
+  }
+  const others = seedsOf(["a", "b", "s", "s1-1", "", "s1", "s1", "s1"].map((id) => ({ id })));
+  expect(new Set(others).size).toBe(others.length);
+  for (const seed of others) expect(Number.isSafeInteger(seed) && seed >= 0).toBe(true);
 });

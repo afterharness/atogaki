@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { listPacks, locatePack } from "@atogaki/packs";
-import { parsePackManifest, parseSounds, parseTheme, type Action, type Sounds } from "@atogaki/schema";
+import { parsePackManifest, parseSounds, parseTheme, type Action, type Sounds, type Storyboard } from "@atogaki/schema";
 import { allowed, THEMES, type Theme } from "@atogaki/stage";
 
 /** A pack found on disk. Its code has not been run, only located. */
@@ -161,6 +161,23 @@ export function checkPatterns(patterns: string[], packs: PackRef[]): void {
     if (ids.some((id) => matches(id, bare))) continue;
     throw new Error(`no animation matches "${pattern}" in ${packs.map((pack) => pack.id).join(", ")}; see \`atogaki animations\``);
   }
+}
+
+/**
+ * Tells which animations that steps ask for will be passed over, as far as the
+ * manifests of the packs can tell. Whether an animation has enough time and
+ * something to show is only known once its code runs, in the page.
+ */
+export function pinProblems(board: Storyboard, packs: PackRef[]): string[] {
+  return board.steps.flatMap(({ id, action, animation }) => {
+    if (!animation) return [];
+    const actions = packs.flatMap((pack) => Object.entries(pack.animations).filter(([, names]) => names.some((name) => `${pack.id}/${name}` === animation)).map(([key]) => key));
+    if (actions.includes(action)) return [];
+    // A pack need not list its animations, and then its manifest says nothing about them.
+    if (packs.some((pack) => animation.startsWith(`${pack.id}/`) && Object.keys(pack.animations).length === 0)) return [];
+    const reason = actions.length > 0 ? `it is for ${actions.join(" and ")}, and this is ${action}` : `it is not in ${packs.map((pack) => pack.id).join(", ")}`;
+    return [`Step ${id} asks for the animation ${animation}, but ${reason}. Another one plays instead.`];
+  });
 }
 
 /**
