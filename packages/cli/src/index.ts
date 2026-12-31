@@ -1,21 +1,21 @@
 import { watch } from "node:fs";
-import { readFile, rm } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { Catalog, compareBoards, home, type Reel } from "@atogaki/library";
+import { Catalog, compareBoards, home } from "@atogaki/library";
 import { listPacks } from "@atogaki/packs";
-import { checkPack, checkPatterns, compose, listAnimations, preview, render } from "@atogaki/render";
-import { Cut, duration, Size, type Storyboard } from "@atogaki/schema";
-import { addToLibrary, recordReel } from "./library.js";
+import { checkPack, checkPatterns, compose, listAnimations, preview } from "@atogaki/render";
+import { Cut, Size, type Storyboard } from "@atogaki/schema";
+import { addToLibrary } from "./library.js";
 import { examples, guide, newPack } from "./new-pack.js";
 import { Cancelled, isInteractive, openOutput, type Output } from "./output.js";
 import { browsePacks, installPacks, printPacks, removePacks, searchPacks, updatePacks, writePack } from "./packs.js";
 import { savedStyle, type Style } from "./policy.js";
 import { allSessions, commitWork, findSession, openSession, planWork, wholeSession, type Opened } from "./sessions.js";
-import { destination, fileName, findChoices, findPacks, findTheme, formatOf, outline, planOf, styleOf, workOf, type Answers, type Format } from "./setup.js";
-import { approve, findProject, isApproved, keepEdits, nameOf, openProject, projects, textHash, type Project } from "./store.js";
+import { destination, findChoices, findPacks, findTheme, formatOf, outline, planOf, styleOf, workOf, type Answers } from "./setup.js";
+import { approve, findProject, isApproved, nameOf, openProject, projects, textHash, type Project } from "./store.js";
 import { update } from "./update.js";
-import { applyPolicy, checkNames, openEdited, planNotes, restyle, type Note } from "./video.js";
+import { applyPolicy, checkNames, openEdited, planNotes, renderVideo, restyle, type Note, type RenderSettings } from "./video.js";
 
 const HELP = `atogaki: turn a coding agent session into a short video
 
@@ -188,18 +188,6 @@ async function review(board: Storyboard, out: Output, code?: string): Promise<bo
   return true;
 }
 
-/** How to render, once the options or the form have said so. */
-interface RenderSettings {
-  size: Size;
-  format: Format;
-  /** Named after the title when it is left out. */
-  output?: string | undefined;
-  fps?: number | undefined;
-  mute?: boolean | undefined;
-  draft?: boolean | undefined;
-  docker?: boolean | undefined;
-}
-
 /** @throws when an option has a value that it cannot have. */
 function renderSettings(values: Values): RenderSettings {
   const format = values.out === undefined ? "mp4" : formatOf(values.out);
@@ -215,50 +203,13 @@ function renderSettings(values: Values): RenderSettings {
   };
 }
 
-/** Saves a storyboard as it was drawn, and what it was drawn from. */
-async function keepRendered(project: Project, board: Storyboard): Promise<Reel["storyboard"]> {
-  const { number: from } = await keepEdits(project);
-  const { number: version } = await projects().save(nameOf(project), board, "rendered", from);
-  return { project: nameOf(project), version };
-}
-
 /** Renders a storyboard as it is, once its text is approved. */
 async function renderBoard(project: Project, board: Storyboard, settings: RenderSettings, out: Output): Promise<number> {
   if (!(await isApproved(board)) && !(await review(board, out))) {
     out.note("Nothing rendered: the text on screen has to be approved first.");
     return 2;
   }
-  const { size, format, fps } = settings;
-  const output = settings.output ?? resolve(fileName(board.title, size, format));
-  const dir = join(project.dir, `composition-${process.pid}`);
-  await compose(board, {
-    size,
-    dir,
-    onNote: noteOnce(out),
-    ...(fps ? { fps } : {}),
-    ...(settings.mute || format === "gif" ? { mute: true } : {}),
-  });
-  const started = performance.now();
-  try {
-    await out.progress((onProgress) =>
-      render(dir, {
-        output,
-        format,
-        ...(fps ? { fps } : {}),
-        ...(settings.draft ? { quality: "draft" as const } : {}),
-        ...(settings.docker ? { docker: true } : {}),
-        onProgress,
-      }),
-    );
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
-  out.rendered({ file: output, seconds: duration(board), took: performance.now() - started });
-  const storyboard = await keepRendered(project, board).catch((error: Error) => {
-    out.note(`The video is fine, but its storyboard could not be kept: ${error.message}`);
-    return undefined;
-  });
-  await recordReel(board, output, storyboard).catch((error: Error) => out.note(`The video is fine, but it could not be added to the library: ${error.message}`));
+  await renderVideo(project, board, settings, { note: noteOnce(out), progress: out.progress, rendered: out.rendered });
   return 0;
 }
 

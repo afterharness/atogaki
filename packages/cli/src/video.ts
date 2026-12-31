@@ -1,10 +1,17 @@
+import { randomUUID } from "node:crypto";
+import { rm } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { hasBlockedName } from "@atogaki/adapters";
 import { toAbstract } from "@atogaki/director";
-import { locate } from "@atogaki/render";
-import { harnessName, onScreenText, type Storyboard } from "@atogaki/schema";
+import type { Reel } from "@atogaki/library";
+import { compose, locate, render } from "@atogaki/render";
+import { duration, harnessName, onScreenText, type Size, type Storyboard } from "@atogaki/schema";
+import { recordReel } from "./library.js";
+import type { Output, Rendered } from "./output.js";
 import { policyFor, type Style } from "./policy.js";
 import type { Opened } from "./sessions.js";
-import { keepEdits, openProject, type Project } from "./store.js";
+import { fileName, type Format } from "./setup.js";
+import { isApproved, keepEdits, nameOf, openProject, projects, type Project } from "./store.js";
 
 /**
  * The steps from a storyboard to its video, for whoever asks for them. Nothing
@@ -75,4 +82,74 @@ export function planNotes({ ref, policy }: Opened, { board, invalid }: Project &
     ...(board.mode === "abstract" && !abstract ? [`Abstract mode: ${policy.reason}`] : []),
     ...(policy.isLost && board.mode === "public" ? [`The folder of this session is gone, so Atogaki could not check it for a policy: ${ref.cwd}`] : []),
   ];
+}
+
+/** How to render, once the options or the form have said so. */
+export interface RenderSettings {
+  size: Size;
+  format: Format;
+  /** Named after the title when it is left out. */
+  output?: string | undefined;
+  fps?: number | undefined;
+  mute?: boolean | undefined;
+  draft?: boolean | undefined;
+  docker?: boolean | undefined;
+}
+
+/** Hears about a video while it is made. */
+export type Listener = Pick<Output, "note" | "progress" | "rendered">;
+
+/** Saves a storyboard as it was drawn, and what it was drawn from. */
+async function keepRendered(project: Project, board: Storyboard): Promise<Reel["storyboard"]> {
+  const { number: from } = await keepEdits(project);
+  const { number: version } = await projects().save(nameOf(project), board, "rendered", from);
+  return { project: nameOf(project), version };
+}
+
+/**
+ * Renders a storyboard as it is, and adds the video to the library. A video
+ * that could not be kept there is still a good one, so that is only a note.
+ *
+ * It looks up the approval itself, so that no caller can forget to. Each
+ * render works in a folder of its own, as one process may do several.
+ * @param board the storyboard as it is to be drawn: styled, and with its
+ * policy applied.
+ * @throws when its text is not approved. Nothing is written then.
+ */
+export async function renderVideo(project: Project, board: Storyboard, settings: RenderSettings, listener: Listener): Promise<Rendered> {
+  if (!(await isApproved(board))) throw new Error("the text on screen has to be approved before anything is rendered");
+  const { size, format, fps } = settings;
+  const file = settings.output ?? resolve(fileName(board.title, size, format));
+  const dir = join(project.dir, `composition-${randomUUID()}`);
+  let started: number;
+  try {
+    await compose(board, {
+      size,
+      dir,
+      onNote: listener.note,
+      ...(fps ? { fps } : {}),
+      ...(settings.mute || format === "gif" ? { mute: true } : {}),
+    });
+    started = performance.now();
+    await listener.progress((onProgress) =>
+      render(dir, {
+        output: file,
+        format,
+        ...(fps ? { fps } : {}),
+        ...(settings.draft ? { quality: "draft" as const } : {}),
+        ...(settings.docker ? { docker: true } : {}),
+        onProgress,
+      }),
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+  const video = { file, seconds: duration(board), took: performance.now() - started };
+  listener.rendered(video);
+  const storyboard = await keepRendered(project, board).catch((error: Error) => {
+    listener.note(`The video is fine, but its storyboard could not be kept: ${error.message}`);
+    return undefined;
+  });
+  await recordReel(board, file, storyboard).catch((error: Error) => listener.note(`The video is fine, but it could not be added to the library: ${error.message}`));
+  return video;
 }
