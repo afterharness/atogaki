@@ -52,9 +52,9 @@ export class Desk {
   }
 
   async disconnect(): Promise<void> {
-    await this.session?.end();
     await this.client?.close();
     await this.#connection?.close();
+    await this.session?.end();
   }
 
   /** Calls a tool, and gives what it says in both forms. */

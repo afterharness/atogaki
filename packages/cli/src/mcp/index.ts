@@ -28,9 +28,9 @@ async function serve(version: string): Promise<void> {
   const session = new Session();
   const connection = sdk.serveStdio(() => createServer(sdk, { version, folder, session }), { onerror: (error) => console.error(`atogaki: ${error.message}`) });
   await Promise.race([once(process.stdin, "close"), once(process, "SIGTERM"), once(process, "SIGINT")]);
+  await connection.close();
   // Nobody is left to hear about a render, and it would keep the computer busy.
   await session.end();
-  await connection.close();
   process.stdin.destroy();
 }
 

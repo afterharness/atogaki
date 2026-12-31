@@ -94,10 +94,11 @@ export class Session {
     this.patience = patience;
   }
 
-  /** Stops everything, and waits until nothing is left of it. */
+  /** Stops everything, and waits until nothing is left of it. Pictures stop with the call that asked for them, so the connection has to be closed already. */
   async end(): Promise<void> {
     for (const { page } of this.pages.values()) page.close();
     await this.jobs.stopAll();
+    await this.draw(async () => {});
   }
 }
 
@@ -341,7 +342,11 @@ export function createServer(sdk: Pick<Sdk, "CLIENT_CAPABILITIES_META_KEY" | "Mc
     async ({ project: target, version, ask_again }, ctx) => {
       const { opened, shown, name } = await change(() => openCurrent(target, version));
       const say = (status: "approved" | "declined" | "waiting", next: string) => result({ project: name, version, status, next }, `${status}: ${next}`);
-      const approved = () => say("approved", "The text is approved. Go on with render_video.");
+      const approved = () => {
+        // It may have been approved in a terminal, with the page still open.
+        pages.get(name)?.page.close();
+        return say("approved", "The text is approved. Go on with render_video.");
+      };
       const refused = () => say("declined", "The user did not approve the text. Ask them what should change. Only if they change their mind about this very text, set ask_again.");
       const command = `atogaki review ${name}`;
       const inTerminal = (reason: string) => say("waiting", `${reason} Ask the user to run this in a terminal of their own, outside of this chat: ${command} -- It lists all text and asks for a yes. Do not run it for them. Call request_approval again once they are done.`);

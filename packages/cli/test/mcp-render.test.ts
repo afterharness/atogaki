@@ -327,6 +327,18 @@ describe("preview_frames", () => {
     expect(text).toContain("18 more steps");
   });
 
+  it("stops, and cleans up, when the client leaves", async () => {
+    await approve(await board());
+    let stopped = false;
+    vi.mocked(pictures).mockImplementation((_dir, _at, signal) => new Promise((_, stop) => signal?.addEventListener("abort", () => ((stopped = true), stop(signal.reason)))));
+    const asked = frames().catch(() => "gone");
+    await vi.waitFor(() => expect(pictures).toHaveBeenCalled());
+    await desk.disconnect();
+    expect(await asked).toBe("gone");
+    expect(stopped).toBe(true);
+    expect(readdirSync(join(desk.root, "home", "sessions", "mine")).filter((name) => name.startsWith("composition-"))).toEqual([]);
+  });
+
   it("waits its turn when something is rendering", async () => {
     await approve(await board());
     hold();
