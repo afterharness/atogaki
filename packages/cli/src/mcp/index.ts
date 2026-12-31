@@ -3,8 +3,11 @@ import type { Output } from "../output.js";
 import { installAddon, loadSdk, removeAddon } from "./addon.js";
 import { createServer, Session } from "./server.js";
 
-/** How to let Claude Code use the server. */
-const CONNECT = "claude mcp add atogaki -- atogaki mcp";
+/** How to let Claude Code use the server, in every folder. */
+const CONNECT = "claude mcp add --scope user atogaki -- atogaki mcp";
+
+/** The same for other agents. */
+const GUIDE = "https://atogaki.dev/mcp/";
 
 /**
  * Serves the tools to the coding agent that started this process, until it
@@ -19,7 +22,7 @@ const CONNECT = "claude mcp add atogaki -- atogaki mcp";
  */
 async function serve(version: string): Promise<void> {
   const sdk = await loadSdk();
-  if (process.stdin.isTTY) throw new Error(`coding agents start this command themselves. To add it to Claude Code, run: ${CONNECT}`);
+  if (process.stdin.isTTY) throw new Error(`coding agents start this command themselves. To add it to Claude Code, run: ${CONNECT}\nFor other agents, see ${GUIDE}`);
   console.log = console.info = console.debug = console.error;
   const folder = process.cwd();
   const session = new Session();
@@ -44,6 +47,7 @@ export async function mcp(command: string | undefined, version: string, out: Out
       out.line("Downloading the MCP add-on...");
       out.done(`Installed the MCP add-on in ${await installAddon()}`);
       out.next("No agent uses it yet. To add it to Claude Code, run", CONNECT);
+      out.line(`For other agents, see ${GUIDE}`);
       return;
     }
     case "remove":
