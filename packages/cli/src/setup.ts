@@ -175,9 +175,13 @@ export interface Item {
   change: Partial<Answers>;
 }
 
-/** A question, as a row of the form. Rows with the same group belong together. */
+/**
+ * A question, as a row of the form. Rows with the same group belong together.
+ * A choice with `many` gets more options with every pack that is installed, so
+ * its options are in a list of their own instead of next to each other.
+ */
 export type Row = { id: string; label: string; group: string } & (
-  | { kind: "choice"; options: Option[]; at: number }
+  | { kind: "choice"; options: Option[]; at: number; many?: true }
   | { kind: "text"; text: string; empty: string; help: string; change: (text: string) => Partial<Answers> }
   | { kind: "list"; summary: string; help: string; items: Item[] }
 );
@@ -202,7 +206,7 @@ function themeRow(answers: Answers, { packs }: Choices): Row {
   ];
   const { theme } = answers;
   if (theme !== null && !themes.some(({ value }) => value === theme)) themes.push({ value: theme, label: basename(theme), help: `The theme in ${theme}` });
-  return { id: "theme", label: "Colors", group: "look", ...choice(answers, "theme", themes) };
+  return { id: "theme", label: "Colors", group: "look", many: true, ...choice(answers, "theme", themes) };
 }
 
 function joiningRow(answers: Answers, { packs }: Choices): Row {
@@ -282,7 +286,7 @@ export function rowsOf(answers: Answers, choices: Choices): Row[] {
     ...(isAbstract(answers, choices)
       ? []
       : [{ id: "title", label: "Title", group: "content", kind: "text", text: answers.title, empty: title, help: "Names the video in your library, and its file. It is never on screen.", change: (typed) => ({ title: typed }) } satisfies Row]),
-    { id: "pack", label: "World", group: "look", ...choice(answers, "pack", packs.map(({ name, ref }) => ({ value: name, label: ref.id, help: ref.description ?? "" }))) },
+    { id: "pack", label: "World", group: "look", many: true, ...choice(answers, "pack", packs.map(({ name, ref }) => ({ value: name, label: ref.id, help: ref.description ?? "" }))) },
     themeRow(answers, choices),
     joiningRow(answers, choices),
     animationsRow(answers, choices),

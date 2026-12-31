@@ -133,12 +133,54 @@ describe("the form", () => {
   it("changes choices with the arrow keys, around the ends too", async () => {
     const { screen, onDone } = await form();
     await screen.type(KEYS.right);
-    await goTo(screen, "World");
-    await screen.type(KEYS.right);
     await goTo(screen, "Shape");
     await screen.type(KEYS.left);
     await screen.type(KEYS.tab, KEYS.enter);
-    expect(onDone).toHaveBeenCalledWith(answers({ abstract: true, pack: "arcade", size: "1:1" }));
+    expect(onDone).toHaveBeenCalledWith(answers({ abstract: true, size: "1:1" }));
+  });
+
+  it("has a list to search for the world and the colors, which starts at the one of now", async () => {
+    const { screen, onDone } = await form({}, { pack: "arcade" });
+    await goTo(screen, "World");
+    expect(screen.text()).toMatch(/› World +arcade  space to choose/);
+    await screen.type(" ");
+    expect(screen.text()).toMatch(/› arcade +A side scrolling game/);
+    await screen.type(..."floor plan");
+    expect(screen.text()).toContain("1 of 4");
+    expect(screen.text()).not.toContain("arcade");
+    await screen.type(KEYS.enter);
+    expect(screen.text()).toMatch(/› World +blueprint/);
+    await goTo(screen, "Colors");
+    await screen.type(KEYS.right, KEYS.down, KEYS.down, KEYS.enter, KEYS.tab, KEYS.enter);
+    expect(onDone.mock.calls).toEqual([[answers({ pack: "blueprint", theme: "night" })]]);
+  });
+
+  it("keeps the world when its list is left with escape, which clears the filter first", async () => {
+    const { screen, onDone } = await form();
+    await goTo(screen, "World");
+    await screen.type(" ", ..."zq", KEYS.enter);
+    expect(screen.text()).toContain("Nothing matches that.");
+    await screen.type(KEYS.escape);
+    await screen.type(KEYS.down);
+    expect(screen.text()).toContain("› arcade");
+    await screen.type(KEYS.escape);
+    expect(screen.text()).toMatch(/› World +core/);
+    await screen.type(KEYS.tab, KEYS.enter);
+    expect(onDone.mock.calls).toEqual([[answers()]]);
+  });
+
+  it("fits any number of packs in a small window", async () => {
+    const all = await choices();
+    const packs = [...all.packs, ...Array.from({ length: 60 }, (_, index) => ({ name: `pack-${index}`, ref: { ...all.packs[1]!.ref, id: `pack-${index}` } }))];
+    for (const [columns, rows] of [[40, 14], [80, 24]] as const) {
+      const screen = show(<Setup session="Fix the limiter" choices={{ ...all, packs }} start={answers()} onDone={() => {}} />, { columns, rows });
+      await goTo(screen, "World");
+      await screen.type(" ", ...Array(40).fill(KEYS.down));
+      const lines = screen.text().trimEnd().split("\n");
+      expect(lines.length).toBeLessThan(rows);
+      expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(columns);
+      expect(screen.text()).toContain("› pack-36");
+    }
   });
 
   it("takes text on the rows that want it, however fast it comes, and clears it with escape before it leaves", async () => {
@@ -167,7 +209,7 @@ describe("the form", () => {
   });
 
   it("stops with Ctrl+C, from a list too", async () => {
-    for (const label of ["Text", "Animations"]) {
+    for (const label of ["Text", "World", "Animations"]) {
       const { screen, onDone } = await form();
       await goTo(screen, label);
       await screen.type(" ", KEYS.stop);
