@@ -31,7 +31,7 @@ The agent offers to install the `atogaki` command if it is missing, plans the vi
 
 #### MCP server
 
-The skill is all that most people need. If you would rather give your agent tools than commands, there is an MCP server too. It is an add-on that does not come with Atogaki, and nothing uses it until you add it to your agent:
+The skill is all that most people need. If you would rather give your agent tools than commands, there is an MCP server too. It is an add-on that does not come pre-installed with Atogaki, and nothing uses it until you add it to your agent:
 
 ```sh
 atogaki mcp install                                          # download the add-on
