@@ -140,6 +140,15 @@ The [guide to packs](https://atogaki.dev/packs/) explains all of it. A coding ag
 
 The storyboard is plain JSON. Edit it by hand and run `atogaki validate`, or let your coding agent do it: with the skill installed, it picks the steps that matter and leaves the approval to you.
 
+Every state of a storyboard that you planned, edited, or rendered is kept as a version, so planning again never loses an edit:
+
+```sh
+atogaki history               # lists the versions
+atogaki history --diff 1,3    # shows what changed between two
+atogaki restore 1             # goes back to one, and keeps what was there
+atogaki restore reel.mp4      # goes back to the storyboard of a video
+```
+
 ## The library
 
 Every video you render is added to a library in `~/.atogaki/library.json`, with its storyboard, its look, and a poster. Add videos made earlier from a folder, or one by one:

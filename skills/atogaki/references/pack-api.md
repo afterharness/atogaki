@@ -138,7 +138,7 @@ The stage tracks file sizes, agent activity, camera position, and lighting, whet
 | `spotlight` | With `true`, the step is the turning point of the film. The animation then goes first |
 | `abstract` | With `true`, the film is in [abstract mode](#abstract-mode), where the animation goes before others. With `false`, it is not |
 
-Among those that fit, Atogaki favors specific matches and avoids repeats. The choice depends only on the storyboard's seed, so it is repeatable. See the [action reference](https://atogaki.dev/storyboard/#actions) for the available fields.
+Among those that fit, Atogaki favors specific matches and avoids repeats. The choice depends only on the storyboard's seed and the ids of its steps, so it is repeatable. A step can also name the animation it wants. See the [action reference](https://atogaki.dev/storyboard/#actions) for the available fields.
 
 ### Drawing
 
