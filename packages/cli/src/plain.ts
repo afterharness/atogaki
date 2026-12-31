@@ -100,6 +100,12 @@ export const plain: Output = {
     return ref;
   },
 
+  // A terminal that can only do lines has no form. The options do the same, so it goes by those.
+  async setup(_session, _choices, start) {
+    say("Options such as --pack, --size, and --abstract decide what the video is like; see atogaki --help.");
+    return start;
+  },
+
   async confirm({ canHide }) {
     if (canHide) say("To hide all code, names, and text instead, answer no and run this again with --abstract.");
     return /^y(es)?$/i.test(await ask("Is all of this fine to publish? [y/N] "));

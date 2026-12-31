@@ -314,7 +314,8 @@ exports[`prints help, and errors on stderr 1`] = `
   "err": "",
   "out": "atogaki: turn a coding agent session into a short video
 
-  atogaki                       pick a recent session and make a reel
+  atogaki                       pick a session, choose what its video is like, and
+                                render it; options given with it are filled in
   atogaki plan [session]        write a storyboard; session is an id, a file, or "latest"
   atogaki preview [storyboard]  open the cut in a browser, reloading on edits
   atogaki review [storyboard]   list every string that will appear on screen

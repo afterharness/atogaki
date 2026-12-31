@@ -4,20 +4,22 @@ import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { toAbstract } from "@atogaki/director";
 import { listPacks } from "@atogaki/packs";
-import { checkPack, compose, listAnimations, locate, preview, render } from "@atogaki/render";
+import { checkPack, checkPatterns, compose, listAnimations, locate, preview, render } from "@atogaki/render";
 import { Cut, duration, Size, type Storyboard } from "@atogaki/schema";
 import { addToLibrary, recordReel } from "./library.js";
 import { examples, guide, newPack } from "./new-pack.js";
 import { Cancelled, isInteractive, openOutput, type Output } from "./output.js";
 import { installPacks, printPacks, removePacks, searchPacks, updatePacks, writePack } from "./packs.js";
-import { policyFor, savedStyle } from "./policy.js";
-import { allSessions, findSession, planSession, type PlanOptions } from "./sessions.js";
+import { policyFor, savedStyle, type Style } from "./policy.js";
+import { allSessions, commitWork, findSession, openSession, planWork, wholeSession, type Opened } from "./sessions.js";
+import { destination, fileName, findChoices, findPacks, findTheme, formatOf, outline, planOf, styleOf, workOf, type Answers, type Format } from "./setup.js";
 import { approve, isApproved, openProject, textHash, type Project } from "./store.js";
 import { update } from "./update.js";
 
 const HELP = `atogaki: turn a coding agent session into a short video
 
-  atogaki                       pick a recent session and make a reel
+  atogaki                       pick a session, choose what its video is like, and
+                                render it; options given with it are filled in
   atogaki plan [session]        write a storyboard; session is an id, a file, or "latest"
   atogaki preview [storyboard]  open the cut in a browser, reloading on edits
   atogaki review [storyboard]   list every string that will appear on screen
@@ -136,7 +138,7 @@ const listOf = (values: string[] | undefined) => (values ?? []).flatMap((value) 
  * Applies the style flags on top of what the storyboard says. Paths become
  * absolute, because a storyboard is often rendered from another folder.
  */
-function restyle(board: Storyboard, values: Values): Storyboard {
+function restyle<T extends Partial<Style>>(board: T, values: Values): T {
   const [joining, animations] = [listOf(values.with).map((name) => locate(name)), listOf(values.animations)];
   return {
     ...board,
@@ -147,14 +149,13 @@ function restyle(board: Storyboard, values: Values): Storyboard {
   };
 }
 
-function planOptions(values: Values): PlanOptions {
+function planOptions(values: Values) {
   const cut = oneOf("cut", values.cut, Cut.options);
   const seed = numberOf("seed", values.seed);
   return {
     ...(cut ? { cut } : {}),
     ...(seed === undefined ? {} : { seed }),
     ...(values.title ? { title: values.title } : {}),
-    ...(values.commit ? { sha: values.commit } : {}),
     ...(values.abstract ? { abstract: true } : {}),
   };
 }
@@ -196,25 +197,47 @@ async function review(board: Storyboard, out: Output, code?: string): Promise<bo
   return true;
 }
 
-const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "reel";
+/** How to render, once the options or the form have said so. */
+interface RenderSettings {
+  size: Size;
+  format: Format;
+  /** Named after the title when it is left out. */
+  output?: string | undefined;
+  fps?: number | undefined;
+  mute?: boolean | undefined;
+  draft?: boolean | undefined;
+  docker?: boolean | undefined;
+}
 
-async function renderProject(project: Project, values: Values, out: Output): Promise<number> {
-  const board = restyle(await applyPolicy(project, out, values.abstract), values);
+/** @throws when an option has a value that it cannot have. */
+function renderSettings(values: Values): RenderSettings {
+  const format = values.out === undefined ? "mp4" : formatOf(values.out);
+  if (!format) throw new Error("--out must end in .mp4 or .gif");
+  return {
+    size: oneOf("size", values.size, Size.options) ?? "16:9",
+    format,
+    output: values.out === undefined ? undefined : resolve(values.out),
+    fps: numberOf("fps", values.fps),
+    mute: values.mute,
+    draft: values.draft,
+    docker: values.docker,
+  };
+}
+
+/** Renders a storyboard as it is, once its text is approved. */
+async function renderBoard(project: Project, board: Storyboard, settings: RenderSettings, out: Output): Promise<number> {
   if (!(await isApproved(board)) && !(await review(board, out))) {
     out.note("Nothing rendered: the text on screen has to be approved first.");
     return 2;
   }
-  const size = oneOf("size", values.size, Size.options) ?? "16:9";
-  const output = resolve(values.out ?? `${slug(board.title)}${size === "16:9" ? "" : `-${size.replace(":", "x")}`}.mp4`);
-  if (!/\.(mp4|gif)$/.test(output)) throw new Error("--out must end in .mp4 or .gif");
-  const format = output.endsWith(".gif") ? "gif" : "mp4";
-  const fps = numberOf("fps", values.fps);
+  const { size, format, fps } = settings;
+  const output = settings.output ?? resolve(fileName(board.title, size, format));
   const dir = join(project.dir, `composition-${process.pid}`);
   await compose(board, {
     size,
     dir,
     ...(fps ? { fps } : {}),
-    ...(values.mute || format === "gif" ? { mute: true } : {}),
+    ...(settings.mute || format === "gif" ? { mute: true } : {}),
   });
   const started = performance.now();
   try {
@@ -223,8 +246,8 @@ async function renderProject(project: Project, values: Values, out: Output): Pro
         output,
         format,
         ...(fps ? { fps } : {}),
-        ...(values.draft ? { quality: "draft" as const } : {}),
-        ...(values.docker ? { docker: true } : {}),
+        ...(settings.draft ? { quality: "draft" as const } : {}),
+        ...(settings.docker ? { docker: true } : {}),
         onProgress,
       }),
     );
@@ -235,6 +258,9 @@ async function renderProject(project: Project, values: Values, out: Output): Pro
   await recordReel(board, output).catch((error: Error) => out.note(`The video is fine, but it could not be added to the library: ${error.message}`));
   return 0;
 }
+
+const renderProject = async (project: Project, values: Values, out: Output): Promise<number> =>
+  renderBoard(project, restyle(await applyPolicy(project, out, values.abstract), values), renderSettings(values), out);
 
 /** Adds videos made earlier to the library. */
 async function library(command: string | undefined, paths: string[], values: Values, out: Output): Promise<number> {
@@ -278,16 +304,75 @@ async function pick(out: Output) {
   return out.choose(sessions);
 }
 
-async function plan(target: string | undefined, values: Values, out: Output): Promise<Project> {
+/** Shows a storyboard that was just planned, and what the person should know about it. */
+function showPlan({ ref, policy }: Opened, { board, file }: Project, abstract: boolean | undefined, out: Output): void {
+  if (board.mode === "abstract" && !abstract) noteOnce(out, `Abstract mode: ${policy.reason}`);
+  if (policy.isLost && board.mode === "public") noteOnce(out, `The folder of this session is gone, so Atogaki could not check it for a policy: ${ref.cwd}`);
+  out.storyboard(board);
+  out.line(file);
+}
+
+async function plan(target: string | undefined, values: Values, out: Output): Promise<void> {
   const ref = target || !isInteractive() ? await findSession(target ?? "latest") : await pick(out);
   const options = planOptions(values);
   const style = await savedStyle();
-  const { project, policy } = await planSession(ref, options, (board) => restyle({ ...board, ...style }, values));
-  if (project.board.mode === "abstract" && !values.abstract) noteOnce(out, `Abstract mode: ${policy.reason}`);
-  if (policy.isLost && project.board.mode === "public") noteOnce(out, `The folder of this session is gone, so Atogaki could not check it for a policy: ${ref.cwd}`);
-  out.storyboard(project.board);
-  out.line(project.file);
-  return project;
+  const opened = await openSession(ref);
+  const work = values.commit ? await commitWork(opened, values.commit) : wholeSession(opened);
+  showPlan(opened, await planWork(opened, work, options, (board) => restyle({ ...board, ...style }, values)), values.abstract, out);
+}
+
+/** The first answers of the form: what the options say, then the saved style, and then what is usual. */
+function firstAnswers(values: Values, style: Partial<Style>, theme: string | null): Answers {
+  const { cut, seed } = planOptions(values);
+  const { size, format, fps } = renderSettings(values);
+  return {
+    abstract: values.abstract ?? false,
+    sha: null,
+    cut: cut ?? "standard",
+    title: values.title ?? "",
+    seed: seed === undefined ? "" : String(seed),
+    pack: style.pack ?? "core",
+    theme,
+    joining: style.with ?? [],
+    animations: style.animations ?? [],
+    size,
+    format,
+    fps: fps || null,
+    mute: values.mute ?? false,
+    draft: values.draft ?? false,
+    docker: values.docker ?? false,
+    file: values.out ?? "",
+  };
+}
+
+/**
+ * Makes a video from beginning to end, and asks for everything on the way.
+ * Options and the saved style are only the first answers, and everything that
+ * can be wrong with them comes to light before the first question.
+ */
+async function make(values: Values, out: Output): Promise<number> {
+  const style = restyle({ pack: "core", ...(await savedStyle()) }, values);
+  const { packs, broken } = await findPacks(style);
+  checkPatterns(style.animations ?? [], packs.map(({ ref }) => ref).filter(({ animations }) => Object.keys(animations).length > 0));
+  const start = firstAnswers(values, style, await findTheme(style.theme, style.pack ?? "core", style.with ?? [], packs));
+  for (const { name, reason } of broken) out.note(`Left out the pack ${name}, as it does not work: ${reason}`);
+  for (;;) {
+    const opened = await openSession(await pick(out));
+    const choices = await findChoices(opened, packs);
+    const asked = values.commit ? await commitWork(opened, values.commit) : undefined;
+    const sha = asked?.commit?.sha ?? null;
+    if (asked && !choices.works.some(({ commit }) => commit?.sha === sha)) choices.works.push(asked);
+    const answers = await out.setup(opened.ref, choices, { ...start, sha });
+    if (!answers) continue;
+    const { title } = outline(answers, choices);
+    const project = await planWork(opened, workOf(answers, choices), planOf(answers), (board) => ({ ...board, ...styleOf(answers, choices) }));
+    showPlan(opened, project, answers.abstract, out);
+    return renderBoard(project, await applyPolicy(project, out, answers.abstract), {
+      ...answers,
+      output: destination(answers, title),
+      fps: answers.fps ?? undefined,
+    }, out);
+  }
 }
 
 /** Tests a pack and prints each problem once, however many frames show it. */
@@ -381,7 +466,7 @@ async function run(args: string[]): Promise<number> {
   }
   switch (command) {
     case undefined:
-      return renderProject(await plan(undefined, values, out), values, out);
+      return make(values, out);
     case "plan":
       await plan(target, values, out);
       return 0;

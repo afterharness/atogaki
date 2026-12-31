@@ -4,6 +4,7 @@ import type { LocalPack } from "@atogaki/packs";
 import type { PackCheck } from "@atogaki/render";
 import type { PackListing, Storyboard } from "@atogaki/schema";
 import { plain } from "./plain.js";
+import type { Answers, Choices } from "./setup.js";
 
 /** A published pack, and whether this computer has it already. */
 export interface FoundPack {
@@ -52,6 +53,13 @@ export interface Output {
   progress<T>(work: (report: (percent: number) => void) => Promise<T>): Promise<T>;
   /** Lets the person choose a session. @throws `Cancelled` when they leave instead. */
   choose(sessions: SessionRef[]): Promise<SessionRef>;
+  /**
+   * Lets the person decide everything about the video of a session.
+   * @param start the first answers, from the command line and the saved style.
+   * @returns the answers, or null to choose another session.
+   * @throws `Cancelled` when they leave instead.
+   */
+  setup(session: SessionRef, choices: Choices, start: Answers): Promise<Answers | null>;
   /**
    * Asks whether the text just listed may be published. Anything but a clear
    * yes is a no.

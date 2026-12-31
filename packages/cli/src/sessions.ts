@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { stat } from "node:fs/promises";
 import { capture, claudeCode, codex, opencode, pi, type Adapter, type SessionRef } from "@atogaki/adapters";
 import { direct, sliceCommit, toAbstract, type DirectOptions } from "@atogaki/director";
-import type { Storyboard } from "@atogaki/schema";
+import type { Session, Storyboard } from "@atogaki/schema";
 import { git, policyFor, type Policy } from "./policy.js";
 import { saveProject, type Project } from "./store.js";
 
@@ -42,33 +42,76 @@ export async function findSession(target: string, cwd = process.cwd()): Promise<
   return matches[0];
 }
 
-export interface PlanOptions extends Omit<DirectOptions, "commit"> {
-  /** Cut only the work behind this commit. */
-  sha?: string;
+/** A session that was read, and what may be shown of it. */
+export interface Opened {
+  ref: SessionRef;
+  session: Session;
+  policy: Policy;
 }
 
 /**
- * Captures a session, directs it, and saves the storyboard.
- * @param restyle last changes to the storyboard, before anything is hidden.
+ * Reads a session, already redacted.
  * @throws when the repo's policy forbids videos.
  */
-export async function planSession(ref: SessionRef, options: PlanOptions = {}, restyle = (board: Storyboard) => board): Promise<{ project: Project; policy: Policy }> {
+export async function openSession(ref: SessionRef): Promise<Opened> {
   const policy = await policyFor(ref.cwd);
   if (policy.level === "deny") throw new Error(`videos are not allowed for ${ref.cwd}: ${policy.reason}`);
   const adapter = ADAPTERS.find((item) => item.id === ref.harness) as Adapter;
-  let session = await capture(adapter, ref, { home: homedir(), blocklist: policy.blocklist });
-  let direction: DirectOptions = options;
-  let name = ref.id;
-  if (options.sha) {
-    const [sha, subject] = (await git(ref.cwd ?? process.cwd(), "log", "-1", "--format=%h%x00%s", options.sha)).split("\0");
-    if (!sha || !subject) throw new Error(`no commit "${options.sha}" in ${ref.cwd ?? process.cwd()}`);
-    const times = (await git(ref.cwd ?? process.cwd(), "log", "-200", "--format=%ct", options.sha)).split("\n").map((seconds) => Number(seconds) * 1000);
-    session = sliceCommit(session, subject, { at: times[0] as number, earlier: times.slice(1) });
-    direction = { ...options, commit: { sha, subject } };
-    name = `${ref.id}-${sha}`;
-  }
+  return { ref, policy, session: await capture(adapter, ref, { home: homedir(), blocklist: policy.blocklist }) };
+}
+
+/** What a video is about: a whole session, or the part of it behind one commit. */
+export interface Work {
+  /** Names the folder that its storyboard is saved in. */
+  name: string;
+  session: Session;
+  commit?: { sha: string; subject: string };
+}
+
+export const wholeSession = ({ ref, session }: Opened): Work => ({ name: ref.id, session });
+
+/** @throws when there is no such commit, or the session did not make it. */
+export async function commitWork({ ref, session }: Opened, commit: string): Promise<Work> {
+  const cwd = ref.cwd ?? process.cwd();
+  const [sha, subject] = (await git(cwd, "log", "-1", "--format=%h%x00%s", commit)).split("\0");
+  if (!sha || !subject) throw new Error(`no commit "${commit}" in ${cwd}`);
+  const times = (await git(cwd, "log", "-200", "--format=%ct", commit)).split("\n").map((seconds) => Number(seconds) * 1000);
+  return { name: `${ref.id}-${sha}`, session: sliceCommit(session, subject, { at: times[0] as number, earlier: times.slice(1) }), commit: { sha, subject } };
+}
+
+/** More commits than this are too many to choose from by hand. */
+const MOST_COMMITS = 50;
+
+/**
+ * The commits that can be shown on their own, newest first: those on the
+ * current branch that were made while the session was running. Any other can
+ * still be asked for with `--commit`.
+ */
+export async function commitWorks(opened: Opened): Promise<Work[]> {
+  const { ref, session } = opened;
+  const started = Date.parse(session.header.started ?? "");
+  if (!ref.cwd || !Number.isFinite(started)) return [];
+  const log = await git(ref.cwd, "log", "-500", "--no-merges", "--format=%h %ct");
+  const during = log.split("\n").filter(Boolean).map((line) => line.split(" ") as [string, string]).filter(([, seconds]) => {
+    const at = Number(seconds) * 1000;
+    // Git keeps whole seconds, so a commit may look up to a second too early.
+    return at + 999 >= started && at <= ref.updated + 60_000;
+  });
+  const works = await Promise.all(during.slice(0, MOST_COMMITS).map(([sha]) =>
+    commitWork(opened, sha).then((work) => (draft(work) ? work : null)).catch(() => null)));
+  return works.filter((work) => work !== null);
+}
+
+/** A storyboard of this work, with its text still in it if it is an abstract one. */
+export const draft = ({ session, commit }: Work, options: Omit<DirectOptions, "commit"> = {}): Storyboard =>
+  direct(session, { ...options, ...(commit ? { commit } : {}) });
+
+/**
+ * Directs a piece of work, and saves the storyboard.
+ * @param restyle last changes to the storyboard, before anything is hidden.
+ */
+export async function planWork({ ref, policy }: Opened, work: Work, options: Omit<DirectOptions, "commit"> = {}, restyle = (board: Storyboard) => board): Promise<Project> {
   const abstract = options.abstract || policy.level === "abstract";
-  const board = restyle(direct(session, { ...direction, abstract }));
-  const shown = abstract ? toAbstract(board) : board;
-  return { project: await saveProject(name, session, shown, ref.cwd), policy };
+  const board = restyle(draft(work, { ...options, abstract }));
+  return saveProject(work.name, work.session, abstract ? toAbstract(board) : board, ref.cwd);
 }

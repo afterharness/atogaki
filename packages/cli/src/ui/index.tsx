@@ -3,11 +3,13 @@ import { harnessName } from "@atogaki/schema";
 import { render, renderToString, Text } from "ink";
 import type { ReactNode } from "react";
 import { Cancelled, type Output } from "../output.js";
+import { summary, type Answers } from "../setup.js";
 import { Confirm } from "./confirm.js";
 import { Added, Animations, Check, Help, Packs, Published } from "./lists.js";
-import { Bad, Good } from "./parts.js";
+import { Bad, Facts, Good } from "./parts.js";
 import { ago, Picker } from "./picker.js";
 import { clock, Progress } from "./progress.js";
+import { Setup } from "./setup.js";
 import { StoryboardView, TextView } from "./storyboard.js";
 import { colors, oneLine, visible } from "./theme.js";
 
@@ -91,6 +93,14 @@ export const styled: Output = {
     if (!ref) throw new Cancelled();
     print(<Text wrap="truncate-end"><Good /> {oneLine(ref.title ?? ref.id)}<Text color={colors.soft}>  {harnessName(ref.harness)}, {ago(ref.updated)}</Text></Text>);
     return ref;
+  },
+
+  async setup(session, choices, start) {
+    const answers = await ask<Answers | "back" | null>((done) => <Setup session={session.title ?? session.id} choices={choices} start={start} onDone={done} />);
+    if (answers === null) throw new Cancelled();
+    if (answers === "back") return null;
+    print(<Text wrap="truncate-end"><Good /> <Facts>{summary(answers, choices).map(oneLine)}</Facts></Text>);
+    return answers;
   },
 
   async confirm({ canHide }) {
