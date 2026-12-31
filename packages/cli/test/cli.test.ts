@@ -2,10 +2,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Catalog } from "@atogaki/library";
+import { Catalog, isReadable, Projects } from "@atogaki/library";
 import { buildPack, checkPatterns, resolvePack, sampleBoards } from "@atogaki/render";
+import type { Storyboard } from "@atogaki/schema";
 import { THEMES } from "@atogaki/stage";
 import { main } from "../src/index.js";
 import { recordReel } from "../src/library.js";
@@ -169,6 +170,67 @@ describe("render", () => {
 
   it("says why a storyboard that was planned as abstract has no text", async () => {
     expect((await renderText({ kind: "abstract" })).text).toContain("plan the session again");
+  });
+});
+
+/** Runs a command without a terminal. */
+async function run(...args: string[]): Promise<{ code: number; text: string }> {
+  let text = "";
+  const outputs = [process.stdout, process.stderr].map((stream) => vi.spyOn(stream, "write").mockImplementation((chunk) => ((text += String(chunk)), true)));
+  const isTTY = process.stdin.isTTY;
+  process.stdin.isTTY = false;
+  try {
+    return { code: await main(args), text };
+  } finally {
+    process.stdin.isTTY = isTTY;
+    for (const output of outputs) output.mockRestore();
+  }
+}
+
+describe("versions", () => {
+  const session = fileURLToPath(new URL("../../adapters/test/fixtures/claude-code/fixture-claude.jsonl", import.meta.url));
+  const storyboard = () => join(root, "home", "sessions", "fixture-claude", "storyboard.json");
+  const versions = async (project = "fixture-claude") => (await new Projects(join(root, "home")).list(project)).filter(isReadable);
+  /** Changes the storyboard by hand. */
+  const edit = (change: (board: Storyboard) => void) => {
+    const board = JSON.parse(readFileSync(storyboard(), "utf8")) as Storyboard;
+    change(board);
+    writeFileSync(storyboard(), JSON.stringify(board));
+  };
+
+  it("keep what was planned and edited when a session is planned again", async () => {
+    await run("plan", session);
+    edit((board) => (board.steps[0]!.seconds = 3.21));
+    await run("plan", session, "--cut", "teaser");
+    await run("review");
+    await run("validate");
+    expect((await versions()).map(({ reason, board }) => [reason, board.cut, board.steps[0]!.seconds === 3.21])).toEqual([
+      ["planned", "standard", false],
+      ["edited", "standard", true],
+      ["planned", "teaser", false],
+    ]);
+  });
+
+  it("are saved by review and validate, for storyboards anywhere", async () => {
+    await run("plan", session);
+    edit((board) => (board.title = "Mine"));
+    await run("validate");
+    expect((await versions()).map(({ reason }) => reason)).toEqual(["planned", "edited"]);
+    const file = join(repo, "reel.json");
+    writeFileSync(file, readFileSync(storyboard()));
+    await run("review", file);
+    const [outside] = readdirSync(join(root, "home", "sessions")).filter((name) => name.startsWith("file-"));
+    expect((await versions(outside)).map(({ board }) => board.title)).toEqual(["Mine"]);
+    expect(await new Projects(join(root, "home")).workingCopy(outside as string)).toEqual({ file, isOutside: true });
+  });
+
+  it("leave a broken storyboard next to the new one", async () => {
+    await run("plan", session);
+    writeFileSync(storyboard(), "{ oops");
+    const { code, text } = await run("plan", session);
+    expect(code).toBe(0);
+    expect(text).toContain("storyboard.invalid.json");
+    expect(readFileSync(join(storyboard(), "..", "storyboard.invalid.json"), "utf8")).toBe("{ oops");
   });
 });
 

@@ -13,7 +13,7 @@ import { browsePacks, installPacks, printPacks, removePacks, searchPacks, update
 import { policyFor, savedStyle, type Style } from "./policy.js";
 import { allSessions, commitWork, findSession, openSession, planWork, wholeSession, type Opened } from "./sessions.js";
 import { destination, fileName, findChoices, findPacks, findTheme, formatOf, outline, planOf, styleOf, workOf, type Answers, type Format } from "./setup.js";
-import { approve, isApproved, openProject, textHash, type Project } from "./store.js";
+import { approve, isApproved, keepEdits, openProject, textHash, type Project } from "./store.js";
 import { update } from "./update.js";
 
 const HELP = `atogaki: turn a coding agent session into a short video
@@ -177,6 +177,13 @@ async function applyPolicy(project: Project, out: Output, abstract = false): Pro
   return mustHide ? toAbstract(project.board) : project.board;
 }
 
+/** Opens a storyboard and saves what was edited in it. Checking a storyboard still works when that does not. */
+async function openEdited(target: string | undefined, out: Output): Promise<Project> {
+  const project = await openProject(target);
+  await keepEdits(project).catch((error: Error) => noteOnce(out, `This storyboard could not be added to its history: ${error.message}`));
+  return project;
+}
+
 /** Shows all text and records approval. Returns whether it was given. */
 async function review(board: Storyboard, out: Output, code?: string): Promise<boolean> {
   const hash = textHash(board);
@@ -312,7 +319,8 @@ async function pick(out: Output) {
 }
 
 /** Shows a storyboard that was just planned, and what the person should know about it. */
-function showPlan({ ref, policy }: Opened, { board, file }: Project, abstract: boolean | undefined, out: Output): void {
+function showPlan({ ref, policy }: Opened, { board, file, invalid }: Project & { invalid?: string }, abstract: boolean | undefined, out: Output): void {
+  if (invalid) noteOnce(out, `The storyboard that was here before is not a valid one, so it was set aside: ${invalid}`);
   if (board.mode === "abstract" && !abstract) noteOnce(out, `Abstract mode: ${policy.reason}`);
   if (policy.isLost && board.mode === "public") noteOnce(out, `The folder of this session is gone, so Atogaki could not check it for a policy: ${ref.cwd}`);
   out.storyboard(board);
@@ -488,13 +496,13 @@ async function run(args: string[]): Promise<number> {
     case "preview":
       return previewProject(await openProject(target), target, values, out);
     case "review":
-      return (await review(await applyPolicy(await openProject(target), out, values.abstract), out, values.approve)) ? 0 : 2;
+      return (await review(await applyPolicy(await openEdited(target, out), out, values.abstract), out, values.approve)) ? 0 : 2;
     case "render":
       return renderProject(await openProject(target), values, out);
     case "library":
       return library(target, positionals.slice(2), values, out);
     case "validate":
-      out.storyboard((await openProject(target)).board);
+      out.storyboard((await openEdited(target, out)).board);
       return 0;
     case "animations":
       out.animations(await listAnimations(positionals.slice(1)));
