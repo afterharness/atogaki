@@ -9,7 +9,7 @@ import { Cut, duration, Size, type Storyboard } from "@atogaki/schema";
 import { addToLibrary, recordReel } from "./library.js";
 import { examples, guide, newPack } from "./new-pack.js";
 import { Cancelled, isInteractive, openOutput, type Output } from "./output.js";
-import { installPacks, printPacks, removePacks, searchPacks, updatePacks, writePack } from "./packs.js";
+import { browsePacks, installPacks, printPacks, removePacks, searchPacks, updatePacks, writePack } from "./packs.js";
 import { policyFor, savedStyle, type Style } from "./policy.js";
 import { allSessions, commitWork, findSession, openSession, planWork, wholeSession, type Opened } from "./sessions.js";
 import { destination, fileName, findChoices, findPacks, findTheme, formatOf, outline, planOf, styleOf, workOf, type Answers, type Format } from "./setup.js";
@@ -31,6 +31,8 @@ const HELP = `atogaki: turn a coding agent session into a short video
   atogaki --version             print the version
 
 Packs
+  atogaki pack                  look through your packs and the published ones, and
+                                install them; Tab does the same in the list of sessions
   atogaki pack search [word...] list published packs
   atogaki pack install <name>   install a published pack, or a .tgz file
   atogaki pack list             list the packs you have, and their folders, and then
@@ -298,11 +300,15 @@ async function previewProject(project: Project, target: string | undefined, valu
   }
 }
 
-/** Lets the user choose among their sessions. */
+/** Lets the user choose among their sessions, and look at the packs as often as they like before that. */
 async function pick(out: Output) {
   const sessions = await allSessions();
   if (sessions.length === 0) throw new Error("no saved sessions found on this machine");
-  return out.choose(sessions);
+  for (;;) {
+    const ref = await out.choose(sessions);
+    if (ref !== "packs") return ref;
+    await browsePacks(out);
+  }
 }
 
 /** Shows a storyboard that was just planned, and what the person should know about it. */
@@ -353,13 +359,18 @@ function firstAnswers(values: Values, style: Partial<Style>, theme: string | nul
  */
 async function make(values: Values, out: Output): Promise<number> {
   const style = restyle({ pack: "core", ...(await savedStyle()) }, values);
-  const { packs, broken } = await findPacks(style);
+  const working = async () => {
+    const { packs, broken } = await findPacks(style);
+    for (const { name, reason } of broken) noteOnce(out, `Left out the pack ${name}, as it does not work: ${reason}`);
+    return packs;
+  };
+  const packs = await working();
   checkPatterns(style.animations ?? [], packs.map(({ ref }) => ref).filter(({ animations }) => Object.keys(animations).length > 0));
   const start = firstAnswers(values, style, await findTheme(style.theme, style.pack ?? "core", style.with ?? [], packs));
-  for (const { name, reason } of broken) out.note(`Left out the pack ${name}, as it does not work: ${reason}`);
   for (;;) {
     const opened = await openSession(await pick(out));
-    const choices = await findChoices(opened, packs);
+    // Packs may have been installed while the session was chosen.
+    const choices = await findChoices(opened, await working());
     const asked = values.commit ? await commitWork(opened, values.commit) : undefined;
     const sha = asked?.commit?.sha ?? null;
     if (asked && !choices.works.some(({ commit }) => commit?.sha === sha)) choices.works.push(asked);
@@ -415,6 +426,10 @@ async function version(): Promise<string> {
 async function pack(command: string | undefined, targets: string[], values: Values, out: Output): Promise<number> {
   const [target] = targets;
   switch (command) {
+    case undefined:
+      if (!isInteractive()) break;
+      await browsePacks(out);
+      return 0;
     case "search":
       await searchPacks(targets, out);
       return 0;
@@ -448,9 +463,8 @@ async function pack(command: string | undefined, targets: string[], values: Valu
       out.line(`The code of the core pack is in ${examples()}`);
       for (const { name, dir } of await listPacks()) out.line(`The code of ${name} is in ${dir}`);
       return 0;
-    default:
-      throw new Error("the pack commands are search, install, list, update, remove, new, test, build, and guide; see atogaki --help");
   }
+  throw new Error("the pack commands are search, install, list, update, remove, new, test, build, and guide; see atogaki --help");
 }
 
 async function run(args: string[]): Promise<number> {

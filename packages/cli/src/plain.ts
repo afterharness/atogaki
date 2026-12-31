@@ -105,6 +105,10 @@ export const plain: Output = {
     return ref;
   },
 
+  async browse() {
+    say("This terminal cannot show a list to choose from; see: atogaki pack list");
+  },
+
   // A terminal that can only do lines has no form. The options do the same, so it goes by those.
   async setup(_session, _choices, start) {
     say("Options such as --pack, --size, and --abstract decide what the video is like; see atogaki --help.");

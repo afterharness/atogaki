@@ -93,6 +93,7 @@ Every pack has its own sounds. The city has mallets, wind, and thunder, the plat
 These four come with Atogaki. More are in the [gallery](https://atogaki.dev/gallery/), made by anyone who wants to:
 
 ```sh
+atogaki pack                                       # look through them all, and install some
 atogaki pack search                                # what is published
 atogaki pack install <name>                        # into ~/.atogaki/packs
 atogaki pack list                                  # what you have and where, and what you could install

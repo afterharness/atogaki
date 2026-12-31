@@ -30,11 +30,14 @@ const AROUND = 7;
 
 interface Props {
   sessions: SessionRef[];
-  /** Gets the session, or null when the person leaves without one. */
-  onDone: (ref: SessionRef | null) => void;
+  /** Gets the session, "packs" to look at the packs first, or null when the person leaves without one. */
+  onDone: (ref: SessionRef | "packs" | null) => void;
 }
 
-/** A list of sessions to move through with the arrow keys, and to narrow down by typing. */
+/**
+ * A list of sessions to move through with the arrow keys, and to narrow down
+ * by typing. As every letter goes to the filter, the way to the packs is Tab.
+ */
 export function Picker({ sessions, onDone }: Props) {
   const { columns, rows } = useWindowSize();
   const height = Math.max(3, Math.min(12, rows - AROUND));
@@ -44,6 +47,7 @@ export function Picker({ sessions, onDone }: Props) {
     if (key.ctrl && input === "c") onDone(null);
     else if (key.escape) filter ? reset() : onDone(null);
     else if (key.return) chosen && onDone(chosen);
+    else if (key.tab) onDone("packs");
     else press(input, key);
   });
 
@@ -69,7 +73,7 @@ export function Picker({ sessions, onDone }: Props) {
           );
         })}
       </Box>
-      <Box marginTop={1}><Keys keys={[["↑↓", "move"], ["enter", "choose"], ["esc", filter ? "clear" : "quit"]]} /></Box>
+      <Box marginTop={1}><Keys keys={[["↑↓", "move"], ["enter", "choose"], ["tab", "packs"], ["esc", filter ? "clear" : "quit"]]} /></Box>
     </Box>
   );
 }

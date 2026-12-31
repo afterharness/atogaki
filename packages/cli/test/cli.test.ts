@@ -309,6 +309,10 @@ describe("packs", () => {
     }
   });
 
+  it("cannot be looked through without a terminal", async () => {
+    expect(await run("pack")).toMatchObject({ code: 1, text: expect.stringContaining("the pack commands are") });
+  });
+
   it("go from a folder to an archive that someone else can install", async () => {
     await publish("sunset", "2.0.0");
     process.env.ATOGAKI_PACKS = "file:///nowhere/index.json";

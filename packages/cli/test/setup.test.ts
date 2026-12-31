@@ -2,10 +2,11 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseStoryboard } from "@atogaki/schema";
-import { render } from "@atogaki/render";
+import { buildPack, render } from "@atogaki/render";
 import { THEMES } from "@atogaki/stage";
 import { main } from "../src/index.js";
 import { destination, findPacks, findTheme, planOf, rowsOf, styleOf, type Answers, type Choices, type Row } from "../src/setup.js";
@@ -31,9 +32,9 @@ afterEach(() => {
 });
 
 /** Writes a pack that is only a theme, whose id is not the name of the pack. */
-function themePack(dir: string, name: string, id: string): string {
+function themePack(dir: string, name: string, id: string, more: object = {}): string {
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "package.json"), JSON.stringify({ name, version: "1.0.0", atogaki: { theme: "theme.json" } }));
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ name, version: "1.0.0", ...more, atogaki: { theme: "theme.json" } }));
   writeFileSync(join(dir, "theme.json"), JSON.stringify({ ...THEMES.night, id }));
   return dir;
 }
@@ -196,6 +197,24 @@ describe("atogaki on its own", () => {
     const board = planned();
     expect(board).toMatchObject({ pack: "core", cut: "teaser", title: "My film", seed: 7, mode: "public" });
     expect([board.theme, board.with]).toEqual([undefined, undefined]);
+  });
+
+  it("lets packs be installed before a session is chosen, and offers them right away", async () => {
+    work();
+    const { archive, release } = await buildPack(themePack(join(root, "source"), "sunset", "evening", { description: "Warm", author: "Sam", license: "MIT" }));
+    writeFileSync(join(root, "sunset.tgz"), archive);
+    writeFileSync(join(root, "index.json"), JSON.stringify({ v: 1, packs: [{ ...release, archive: String(pathToFileURL(join(root, "sunset.tgz"))), source: "https://example.com" }] }));
+    process.env.ATOGAKI_PACKS = String(pathToFileURL(join(root, "index.json")));
+    const browse = vi.spyOn(styled, "browse").mockImplementation(async (_local, { published, install }) => void (await install((await published())[0]!)));
+    vi.spyOn(styled, "choose").mockResolvedValueOnce("packs");
+    let offered: string[] = [];
+    const { text } = await run([], ({ packs }, start) => {
+      offered = packs.map(({ name }) => name);
+      return start;
+    });
+    expect(browse).toHaveBeenCalledOnce();
+    expect(offered).toContain("sunset");
+    expect(text).toContain("Installed sunset 1.0.0 by Sam");
   });
 
   it("offers the commits that the session made, and hides all text when that is the answer", async () => {

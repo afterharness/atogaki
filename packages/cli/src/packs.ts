@@ -30,11 +30,42 @@ export async function searchPacks(words: string[], out: Output): Promise<void> {
   out.next("Get one with", "atogaki pack install <name>");
 }
 
-async function installListed(pack: PackListing, out: Output): Promise<void> {
+/** Downloads and installs a published pack. @throws when it does not work here. */
+async function fetchListed(pack: PackListing, signal?: AbortSignal): Promise<LocalPack> {
   const problem = apiProblem(pack.api);
   if (problem) throw new Error(`${pack.name} cannot be installed: ${problem}`);
-  const { name, version } = await install(await download(pack), pack);
-  out.done(`Installed ${name} ${version} by ${pack.author}, ${kilobytes(pack.bytes)}`);
+  return install(await download(pack, signal), pack);
+}
+
+const installedText = ({ name, version, author, bytes }: PackListing) => `Installed ${name} ${version} by ${author}, ${kilobytes(bytes)}`;
+
+async function installListed(pack: PackListing, out: Output): Promise<void> {
+  await fetchListed(pack);
+  out.done(installedText(pack));
+}
+
+/**
+ * Lets the person look through the packs on this computer and the published
+ * ones, and install some. What they installed is told once the list is gone.
+ * Whatever is still being downloaded then is given up on, as Atogaki could not
+ * end before it otherwise.
+ */
+export async function browsePacks(out: Output): Promise<void> {
+  const closed = new AbortController();
+  const got: PackListing[] = [];
+  try {
+    await out.browse(await listPacks(), {
+      published: () => readIndex(closed.signal),
+      async install(pack) {
+        const local = await fetchListed(pack, closed.signal);
+        got.push(pack);
+        return local;
+      },
+    });
+  } finally {
+    closed.abort();
+    for (const pack of got) out.done(installedText(pack));
+  }
 }
 
 /** Installs published packs by name, and archives by their path. */
