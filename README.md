@@ -40,8 +40,10 @@ This works on macOS and Linux. It brings its own copy of Node, needs no `sudo`, 
 Rendering also needs [`ffmpeg`](https://ffmpeg.org/download.html), such as from `brew install ffmpeg` or `sudo apt install ffmpeg`. The first render downloads a pinned headless Chrome. There is none for Linux on arm64, so [use Chromium](https://atogaki.dev/install/#chrome) there.
 
 ```sh
-atogaki                       # pick a recent session, review the text, get a video
+atogaki                       # pick a session, choose the look, review the text, get a video
 ```
+
+It asks for everything on one screen: how much to show, the length, the world and its colors, the animations, the shape, the format, and where the file goes. Every question has an answer already, so press Tab and Enter to leave it all as it is. The options below work here too, and fill in their answers: `atogaki --pack arcade --size 1:1`.
 
 Or step by step:
 
