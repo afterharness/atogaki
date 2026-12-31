@@ -7,12 +7,14 @@ import type { SessionRef } from "@atogaki/adapters";
 import { sampleBoards } from "@atogaki/render";
 import { onScreenText } from "@atogaki/schema";
 import { Confirm } from "../src/ui/confirm.js";
+import { answers, choices } from "./setup.js";
 import { ago, matching, Picker } from "../src/ui/picker.js";
 import { clock, Progress } from "../src/ui/progress.js";
+import { Setup } from "../src/ui/setup.js";
 import { StoryboardView, TextView } from "../src/ui/storyboard.js";
 import { isLight, oneLine, visible } from "../src/ui/theme.js";
 
-const KEYS = { up: "\x1b[A", down: "\x1b[B", enter: "\r", escape: "\x1b", stop: "\x03", backspace: "\x7f" };
+const KEYS = { up: "\x1b[A", down: "\x1b[B", right: "\x1b[C", left: "\x1b[D", tab: "\t", enter: "\r", escape: "\x1b", stop: "\x03", backspace: "\x7f" };
 
 const open: (() => void)[] = [];
 afterEach(() => open.splice(0).forEach((close) => close()));
@@ -31,6 +33,8 @@ function show(node: ReactNode, { columns = 100, rows = 30 } = {}) {
   const text = () => stripVTControlCharacters(frame);
   return {
     text,
+    /** Sends a key without waiting for the screen. */
+    send: (key: string) => void stdin.write(key),
     /** Types one key after the other, as a person would. */
     async type(...keys: string[]) {
       for (const key of keys) {
@@ -105,6 +109,83 @@ describe("the session picker", () => {
     const now = Date.UTC(2026, 5, 15);
     expect([10_000, 5 * 60_000, 3 * hour, 50 * hour].map((age) => ago(now - age, now))).toEqual(["just now", "5 min ago", "3 h ago", "2 d ago"]);
   });
+});
+
+describe("the form", () => {
+  const form = async (window = {}, start = {}) => {
+    const onDone = vi.fn();
+    return { onDone, screen: show(<Setup session="Fix the limiter" choices={await choices()} start={answers(start)} onDone={onDone} />, window) };
+  };
+  /** Moves from the first row to the one with this name. */
+  const goTo = async (screen: ReturnType<typeof show>, label: string) => {
+    for (let tries = 0; tries < 20 && !screen.text().includes(`› ${label}`); tries++) await screen.type(KEYS.down);
+    expect(screen.text()).toContain(`› ${label}`);
+  };
+
+  it("gives the first answers back when nothing is changed, by Enter on every row or straight from the end", async () => {
+    for (const keys of [Array(17).fill(KEYS.enter), [KEYS.tab, KEYS.enter], [KEYS.up, KEYS.enter]] as string[][]) {
+      const { screen, onDone } = await form();
+      await screen.type(...keys);
+      expect(onDone.mock.calls).toEqual([[answers()]]);
+    }
+  });
+
+  it("changes choices with the arrow keys, around the ends too", async () => {
+    const { screen, onDone } = await form();
+    await screen.type(KEYS.right);
+    await goTo(screen, "World");
+    await screen.type(KEYS.right);
+    await goTo(screen, "Shape");
+    await screen.type(KEYS.left);
+    await screen.type(KEYS.tab, KEYS.enter);
+    expect(onDone).toHaveBeenCalledWith(answers({ abstract: true, pack: "arcade", size: "1:1" }));
+  });
+
+  it("takes text on the rows that want it, however fast it comes, and clears it with escape before it leaves", async () => {
+    const { screen, onDone } = await form();
+    await goTo(screen, "File");
+    for (const key of "~/reel.gifs") screen.send(key);
+    await screen.type(KEYS.backspace);
+    expect(screen.text()).toContain("~/reel.gif▏");
+    expect(screen.text()).toMatch(/Format +GIF/);
+    expect(screen.text()).not.toContain("Sound");
+    await screen.type(KEYS.escape);
+    expect(screen.text()).not.toContain("~/reel");
+    expect(onDone).not.toHaveBeenCalled();
+    await screen.type(KEYS.escape);
+    expect(onDone.mock.calls).toEqual([["back"]]);
+  });
+
+  it("turns animations and packs on and off in a list of their own", async () => {
+    const { screen, onDone } = await form();
+    await goTo(screen, "Joining in");
+    await screen.type(" ", " ", " ", KEYS.down, " ", KEYS.enter);
+    expect(screen.text()).toMatch(/› Joining in +blueprint  space to choose/);
+    await goTo(screen, "Animations");
+    await screen.type(" ", KEYS.down, " ", KEYS.enter, KEYS.tab, KEYS.enter);
+    expect(onDone).toHaveBeenCalledWith(answers({ joining: ["blueprint"], animations: [expect.stringMatching(/^!core\//)] }));
+  });
+
+  it("stops with Ctrl+C, from a list too", async () => {
+    for (const label of ["Text", "Animations"]) {
+      const { screen, onDone } = await form();
+      await goTo(screen, label);
+      await screen.type(" ", KEYS.stop);
+      expect(onDone.mock.calls).toEqual([[null]]);
+    }
+  });
+
+  it("fits in a small window, with the chosen row in view", async () => {
+    for (const [columns, rows] of [[40, 14], [80, 24], [200, 60]] as const) {
+      const { screen } = await form({ columns, rows });
+      for (const label of ["Text", "Part", "World", "Animations", "File", "Continue"]) {
+        await goTo(screen, label);
+        const lines = screen.text().trimEnd().split("\n");
+        expect(lines.length, `${label} at ${columns} × ${rows}`).toBeLessThan(rows);
+        expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(columns);
+      }
+    }
+  }, 20_000);
 });
 
 describe("the approval", () => {

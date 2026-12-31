@@ -4,7 +4,7 @@ import { colors, logo } from "./theme.js";
 
 /** The name, with the A in its frame as in the logo. */
 export const Brand = ({ children }: { children?: ReactNode }) => (
-  <Text>
+  <Text wrap="truncate-end">
     <Text bold {...logo}>{" A "}</Text>
     <Text bold> Atogaki</Text>
     {children ? <Text color={colors.soft}>{"  "}{children}</Text> : null}

@@ -14,14 +14,17 @@ export function fits(animation: Animation, step: Step): boolean {
   );
 }
 
+/** What patterns look at, which a manifest knows too, without the code of a pack. */
+type Named = Pick<Animation, "id" | "handles">;
+
 /**
  * Whether a list of patterns lets an animation play. A pattern is an id or
  * `pack/*`, and `!` in front leaves it out. Patterns only choose among
  * animations of the same action that they mention: a list that names two
  * ways to read says nothing about edits.
  */
-export function allowed(animation: Animation, patterns: string[], all: Animation[]): boolean {
-  const matches = (item: Animation, pattern: string) =>
+export function allowed(animation: Named, patterns: string[], all: Named[]): boolean {
+  const matches = (item: Named, pattern: string) =>
     pattern.endsWith("*") ? item.id.startsWith(pattern.slice(0, -1)) : item.id === pattern;
   if (patterns.some((pattern) => pattern.startsWith("!") && matches(animation, pattern.slice(1)))) return false;
   const wanted = patterns.filter((pattern) => !pattern.startsWith("!"));
