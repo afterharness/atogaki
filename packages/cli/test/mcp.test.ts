@@ -32,8 +32,8 @@ describe("the server", () => {
   it.each(["legacy", "modern"] as const)("offers its tools to %s clients, with the rules", async (era) => {
     await desk.connect(era);
     const { tools } = await desk.client.listTools();
-    expect(tools.map(({ name }) => name).sort()).toEqual(["edit_storyboard", "get_storyboard", "list_looks", "list_sessions", "plan_video", "render_status", "render_video", "request_approval", "stop_render"]);
-    expect(tools.filter(({ annotations }) => annotations?.readOnlyHint).map(({ name }) => name).sort()).toEqual(["get_storyboard", "list_looks", "list_sessions", "render_status"]);
+    expect(tools.map(({ name }) => name).sort()).toEqual(["edit_storyboard", "get_storyboard", "list_looks", "list_sessions", "plan_video", "preview_frames", "render_status", "render_video", "request_approval", "stop_render"]);
+    expect(tools.filter(({ annotations }) => annotations?.readOnlyHint).map(({ name }) => name).sort()).toEqual(["get_storyboard", "list_looks", "list_sessions", "preview_frames", "render_status"]);
     expect(desk.client.getInstructions()).toContain("Approval is theirs alone");
     expect((await call("plan_video", { session: "latest" })).data).toMatchObject({ project: "mine", version: 1, approved: false });
   });

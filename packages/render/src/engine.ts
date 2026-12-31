@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { dirname, extname, join, resolve } from "node:path";
-import { schedule, type Storyboard } from "@atogaki/schema";
+import { schedule, type Slot, type Storyboard } from "@atogaki/schema";
 import { packageDir } from "./pack.js";
 
 /**
@@ -140,9 +140,11 @@ export async function render(dir: string, options: RenderOptions): Promise<strin
   return output;
 }
 
-/** One moment in the middle of every step, when its animation has the most to show. */
-export const highlights = (board: Storyboard): number[] =>
-  [...new Set(schedule(board).map(({ start, end }) => Number((start + (end - start) * 0.65).toFixed(3))))];
+/** The moment of a step when its animation has the most to show, in seconds. */
+export const highlight = ({ start, end }: Slot): number => Number((start + (end - start) * 0.65).toFixed(3));
+
+/** That moment of every step. Steps that play side by side can share one. */
+export const highlights = (board: Storyboard): number[] => [...new Set(schedule(board).map(highlight))];
 
 /** One problem found while auditing a rendered page. */
 export interface Finding {
@@ -189,12 +191,23 @@ export async function audit(dir: string, options: { at?: number[] } = {}): Promi
 /**
  * Saves still frames at the given seconds and returns the folder they are in.
  * Uses software rendering, so equal pages give equal files.
+ * @param signal stops it, and is then thrown.
  */
-export async function snapshot(dir: string, at: number[]): Promise<string> {
+export async function snapshot(dir: string, at: number[], signal?: AbortSignal): Promise<string> {
   const output = join(dir, "frames");
-  const result = await hyperframes(["snapshot", "--at", at.join(","), "--no-end", "--no-browser-gpu", "-o", output], dir);
+  const result = await hyperframes(["snapshot", "--at", at.join(","), "--no-end", "--no-browser-gpu", "-o", output], dir, { signal });
   if (result.code !== 0) throw new Error(`could not capture frames:\n${tail(result)}`);
   return output;
+}
+
+/** Takes pictures and returns them by the second they show. */
+export async function pictures(dir: string, at: number[], signal?: AbortSignal): Promise<{ folder: string; files: Map<number, string> }> {
+  const folder = await snapshot(dir, at, signal);
+  const files = (await readdir(folder)).flatMap((name) => {
+    const second = /^frame-\d+-at-([\d.]+)s\.png$/.exec(name)?.[1];
+    return second ? [[Number(second), join(folder, name)] as const] : [];
+  });
+  return { folder, files: new Map(files) };
 }
 
 /** Puts pictures of equal size on one sheet, row by row, `width` pixels wide each. */

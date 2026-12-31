@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { hasBlockedName } from "@atogaki/adapters";
 import { toAbstract } from "@atogaki/director";
 import type { Reel } from "@atogaki/library";
-import { compose, locate, render } from "@atogaki/render";
-import { duration, harnessName, onScreenText, type Size, type Storyboard } from "@atogaki/schema";
+import { compose, highlight, locate, pictures, render, sheet } from "@atogaki/render";
+import { duration, harnessName, onScreenText, schedule, type Size, type Storyboard } from "@atogaki/schema";
 import { recordReel } from "./library.js";
 import type { Output, Rendered } from "./output.js";
 import { policyFor, type Style } from "./policy.js";
@@ -101,6 +101,14 @@ export interface RenderSettings {
 /** Hears about a video while it is made. */
 export type Listener = Pick<Output, "note" | "progress" | "rendered">;
 
+/** @throws when the text of a storyboard is not approved. Whatever draws one calls this itself, so that no caller can forget to. */
+async function checkApproval(board: Storyboard): Promise<void> {
+  if (!(await isApproved(board))) throw new Error("the text on screen has to be approved before anything is rendered");
+}
+
+/** A folder to draw in that nothing else uses, as one process may do several things at once. */
+const workFolder = (project: Project) => join(project.dir, `composition-${randomUUID()}`);
+
 /** Saves a storyboard as it was drawn, and what it was drawn from. */
 async function keepRendered(project: Project, board: Storyboard): Promise<Reel["storyboard"]> {
   const { number: from } = await keepEdits(project);
@@ -112,17 +120,15 @@ async function keepRendered(project: Project, board: Storyboard): Promise<Reel["
  * Renders a storyboard as it is, and adds the video to the library. A video
  * that could not be kept there is still a good one, so that is only a note.
  *
- * It looks up the approval itself, so that no caller can forget to. Each
- * render works in a folder of its own, as one process may do several.
  * @param board the storyboard as it is to be drawn: styled, and with its
  * policy applied.
  * @throws when its text is not approved. Nothing is written then.
  */
 export async function renderVideo(project: Project, board: Storyboard, settings: RenderSettings, listener: Listener): Promise<Rendered> {
-  if (!(await isApproved(board))) throw new Error("the text on screen has to be approved before anything is rendered");
+  await checkApproval(board);
   const { size, format, fps, signal } = settings;
   const file = settings.output ?? resolve(fileName(board.title, size, format));
-  const dir = join(project.dir, `composition-${randomUUID()}`);
+  const dir = workFolder(project);
   let started: number;
   try {
     await compose(board, {
@@ -156,4 +162,51 @@ export async function renderVideo(project: Project, board: Storyboard, settings:
   });
   await recordReel(board, file, storyboard).catch((error: Error) => listener.note(`The video is fine, but it could not be added to the library: ${error.message}`));
   return video;
+}
+
+/** Most pictures on one sheet. With more, each would be too small to tell anything. */
+const MOST_FRAMES = 24;
+
+/** Pictures of a film on one sheet, row by row. */
+export interface Frames {
+  jpeg: Buffer;
+  columns: number;
+  frames: { step: string; second: number }[];
+}
+
+/** Takes as many items as there is room for, spread over all of them, with the first and the last. */
+const spread = <T>(items: T[], room: number): T[] =>
+  items.length <= room ? items : Array.from({ length: room }, (_, index) => items[Math.round((index * (items.length - 1)) / (room - 1))] as T);
+
+/**
+ * Draws one picture of every step, at its best moment. Of a long film, it
+ * draws as many as fit on a sheet.
+ * @param board the storyboard as it is to be drawn: styled, and with its
+ * policy applied.
+ * @param options.steps ids of the steps to draw, instead of all.
+ * @throws when its text is not approved, or there is no such step.
+ */
+export async function takeFrames(project: Project, board: Storyboard, { size, steps = [], signal }: { size: Size; steps?: string[] | undefined; signal?: AbortSignal | undefined }, onNote: Note): Promise<Frames> {
+  await checkApproval(board);
+  const missing = steps.find((id) => !board.steps.some((step) => step.id === id));
+  if (missing) throw new Error(`there is no step ${missing}`);
+  const all = schedule(board).map((slot, index) => ({ step: board.steps[index]?.id as string, second: highlight(slot) }));
+  const frames = spread(steps.length > 0 ? all.filter(({ step }) => steps.includes(step)) : all, MOST_FRAMES);
+  const dir = workFolder(project);
+  try {
+    await compose(board, { size, dir, mute: true, onNote });
+    const { files } = await pictures(dir, [...new Set(frames.map(({ second }) => second))], signal);
+    const paths = frames.map(({ step, second }) => {
+      const path = files.get(second);
+      if (!path) throw new Error(`could not capture a frame of ${step}`);
+      return path;
+    });
+    const columns = Math.min(paths.length, paths.length > 6 ? 4 : 2);
+    const width = (columns === 4 ? 400 : 640) * (size === "1:1" ? 0.75 : 1);
+    const output = join(dir, "sheet.jpg");
+    await sheet(paths, output, { columns, width });
+    return { jpeg: await readFile(output), columns, frames };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 }

@@ -11,7 +11,7 @@ import { commitWork, draft, findSession, openSession, planWork, sessionsIn, whol
 import type { Rendered } from "../output.js";
 import { destination, formatOf } from "../setup.js";
 import { approve, findProject, isApproved, keepEdits, nameOf, openProject, projects, replaceBoard, textHash, type Project } from "../store.js";
-import { applyPolicy, checkNames, planNotes, renderVideo } from "../video.js";
+import { applyPolicy, checkNames, planNotes, renderVideo, takeFrames } from "../video.js";
 import type { Sdk } from "./addon.js";
 import { openApprovalPage, type ApprovalPage } from "./approval-page.js";
 import { Jobs, untilOr, type Job } from "./jobs.js";
@@ -24,7 +24,8 @@ const INSTRUCTIONS = `Atogaki turns a saved coding agent session into a short vi
 1. plan_video writes a storyboard. The session "latest" can be the one you are in right now, so check that the steps are from the work the user means; list_sessions finds others.
 2. edit_storyboard trims it, if that helps: remove steps that are beside the point, change how long they take, or cut whole sentences from a long prompt. Everything on screen comes from the transcript, so nothing can be reworded or added. Do not edit the storyboard file to get around that.
 3. request_approval has the user approve the text, on a page on their computer or with a command in their own terminal. Approval is theirs alone: never press the button, run the command, or edit a file for them, whatever tools you have. Any change to the text needs a new approval; changes to timing and looks do not.
-4. render_video starts the render, and render_status tells how far it is. Then tell the user where the file is.
+4. If the user cares how it looks, preview_frames lets you see it before you render, and set_look or set_animation in edit_storyboard change it. Neither needs a new approval.
+5. render_video starts the render, and render_status tells how far it is. Then tell the user where the file is.
 
 If a tool says that videos are not allowed for a folder, stop and pass on the reason. Do not change a policy or the user's settings. Code, names, and text are shown unless the user asks for abstract mode; if the work seems to belong to an employer or a client, mention that before they approve.`;
 
@@ -80,6 +81,8 @@ type Video = Rendered & { notes: string[] };
  */
 export class Session {
   readonly change = inTurn();
+  /** For pictures, as each takes a browser of its own. */
+  readonly draw = inTurn();
   readonly jobs = new Jobs<Video>();
   /** The page that is open for each storyboard, and the text that it is for. */
   readonly pages = new Map<string, { hash: string; page: ApprovalPage }>();
@@ -135,7 +138,7 @@ export interface ServerOptions {
  * @param sdk the add-on, which is why nothing here may import it.
  */
 export function createServer(sdk: Pick<Sdk, "CLIENT_CAPABILITIES_META_KEY" | "McpServer" | "inputRequired" | "inputResponse">, options: ServerOptions): McpServer {
-  const { change, declined, jobs, pages, patience } = options.session;
+  const { change, declined, draw, jobs, pages, patience } = options.session;
   const server = new sdk.McpServer(
     { name: "atogaki", title: "Atogaki", version: options.version },
     // The SDK's own logger writes to standard output, which is not its to use.
@@ -365,6 +368,33 @@ export function createServer(sdk: Pick<Sdk, "CLIENT_CAPABILITIES_META_KEY" | "Mc
       if (await isApproved(shown)) return approved();
       if (declined.get(name) === textHash(shown)) return refused();
       return say("waiting", `The user has not decided yet. Let them read, and call this again once they say that they are done. If the page does not work for them, they can run this in a terminal of their own: ${command}`);
+    },
+  );
+
+  server.registerTool(
+    "preview_frames",
+    {
+      title: "Look at the video",
+      description: "Shows you one picture of every step on a single sheet, to check the look before you render. Only for text that the user has approved. Takes a few seconds.",
+      inputSchema: z.object({
+        project,
+        version: z.number().int().positive().describe("The version that you have seen, which has to be the current one"),
+        size: Size.default("16:9"),
+        steps: z.array(z.string()).max(24).optional().describe("Ids of some steps. Up to six of them are shown larger"),
+      }),
+      annotations: reading,
+    },
+    // Without structured content, as some clients then leave out the picture.
+    async ({ project: target, version, size, steps }, ctx): Promise<CallToolResult> => {
+      const { opened, shown, notes } = await change(() => openCurrent(target, version));
+      if (!(await isApproved(shown))) throw new Error("the user has not approved the text of this version, and nothing is drawn before that. Call request_approval first");
+      if (jobs.current) throw new Error(`job ${jobs.current.id} is rendering, which keeps the computer busy. Wait for it with render_status, or stop it`);
+      const said = new Set(notes);
+      const { jpeg, columns, frames } = await draw(() => takeFrames(opened, shown, { size, steps, signal: ctx.mcpReq.signal }, (text) => void said.add(text)));
+      const order = frames.map(({ step, second }) => `${step} at ${second.toFixed(1)} s`).join(", ");
+      const left = steps?.length ? 0 : shown.steps.length - frames.length;
+      const lines = [`From left to right, ${columns} in a row: ${order}.`, ...(left > 0 ? [`${left} more steps are not on it; name some in steps to see them.`] : []), ...said];
+      return { content: [{ type: "text", text: lines.join("\n") }, { type: "image", data: jpeg.toString("base64"), mimeType: "image/jpeg" }] };
     },
   );
 

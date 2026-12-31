@@ -26,6 +26,11 @@ export class Jobs<T> {
   readonly #jobs = new Map<string, { job: Job<T>; control: AbortController; over: Promise<void> }>();
   #last: Promise<void> = Promise.resolve();
 
+  /** A job that is running or waiting, if there is one. */
+  get current(): Job<T> | undefined {
+    return [...this.#jobs.values()].find(({ job }) => !isOver(job))?.job;
+  }
+
   /** @throws when a job that is not over yet has the same target. */
   start(target: string, work: (tools: Work) => Promise<T>): Job<T> {
     const rival = [...this.#jobs.values()].find(({ job }) => job.target === target && !isOver(job));

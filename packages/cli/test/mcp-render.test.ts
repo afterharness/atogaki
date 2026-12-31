@@ -4,14 +4,14 @@ import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { render } from "@atogaki/render";
+import { pictures, render } from "@atogaki/render";
 import { onScreenText, type Storyboard } from "@atogaki/schema";
 import type { BoardView } from "../src/mcp/view.js";
 import { approve, openProject, textHash } from "../src/store.js";
 import { Desk, type Era, type OnLink } from "./desk.js";
 
 /** Everything but the browser is real: a render only leaves a short test film where the video should be. */
-vi.mock("@atogaki/render", async (original) => ({ ...(await original<typeof import("@atogaki/render")>()), render: vi.fn() }));
+vi.mock("@atogaki/render", async (original) => ({ ...(await original<typeof import("@atogaki/render")>()), render: vi.fn(), pictures: vi.fn() }));
 
 type Approval = { status: "approved" | "declined" | "waiting"; next: string };
 type JobView = { job: string; state: string; percent: number; file: string; notes: string[]; error?: string };
@@ -39,7 +39,12 @@ const visit = (url: string, host: string) =>
 
 const reel = join(mkdtempSync(join(tmpdir(), "atogaki-")), "reel.mp4");
 
-beforeAll(() => void execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=160x90:rate=10:duration=1", "-pix_fmt", "yuv420p", reel]));
+const still = join(dirname(reel), "still.png");
+
+beforeAll(() => {
+  execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=160x90:rate=10:duration=1", "-pix_fmt", "yuv420p", reel]);
+  execFileSync("ffmpeg", ["-v", "error", "-i", reel, "-frames:v", "1", still]);
+});
 afterAll(() => rmSync(dirname(reel), { recursive: true }));
 
 const film = async (output: string) => {
@@ -65,6 +70,7 @@ beforeEach(async () => {
   await desk.connect("modern", { onLink: accept });
   planned = (await desk.call("plan_video", { session: "latest" })).data;
   vi.mocked(render).mockReset().mockImplementation((_dir, { output }) => film(output));
+  vi.mocked(pictures).mockReset().mockImplementation(async (folder, at) => ({ folder, files: new Map(at.map((second) => [second, still])) }));
 });
 
 afterEach(() => desk.close());
@@ -281,5 +287,50 @@ describe("render_video", () => {
     await desk.disconnect();
     expect(readdirSync(join(desk.root, "home", "sessions", "mine")).filter((name) => name.startsWith("composition-"))).toEqual([]);
     expect(readdirSync(desk.repo).filter((name) => name.endsWith(".mp4"))).toEqual([]);
+  });
+});
+
+describe("preview_frames", () => {
+  type Content = { type: string; text?: string; data?: string; mimeType?: string }[];
+  const frames = async (more: object = {}) => {
+    const { content, isError } = await desk.client.callTool({ name: "preview_frames", arguments: { project: "mine", version: planned.version, ...more } });
+    const [text, image] = content as Content;
+    return { failed: isError === true, text: text?.text ?? "", image };
+  };
+
+  it("draws nothing before the text is approved", async () => {
+    expect(await frames()).toMatchObject({ failed: true, text: expect.stringContaining("request_approval"), image: undefined });
+    expect(pictures).not.toHaveBeenCalled();
+  });
+
+  it("returns one picture, and says which steps are on it", async () => {
+    await approve(await board());
+    const { text, image } = await frames();
+    expect(image).toMatchObject({ type: "image", mimeType: "image/jpeg" });
+    expect(Buffer.from(image?.data ?? "", "base64").subarray(0, 2).toString("hex")).toBe("ffd8");
+    for (const { id } of planned.steps) expect(text).toContain(`${id} at`);
+    expect((await frames({ steps: ["s2"] })).text).toMatch(/1 in a row: s2 at [\d.]+ s\.$/);
+    expect((await frames({ steps: ["s99"] })).text).toContain("no step s99");
+    expect(readdirSync(join(desk.root, "home", "sessions", "mine")).filter((name) => name.startsWith("composition-"))).toEqual([]);
+  });
+
+  it("shows a part of a long film, from its beginning to its end", async () => {
+    const long = await board();
+    const [first, second] = [long.steps[0]!, long.steps[1]!];
+    writeFileSync(desk.storyboard(), JSON.stringify({ ...long, steps: [first, ...Array.from({ length: 40 }, (_, index) => ({ ...second, id: `s${index + 100}`, seconds: 1 })), { ...long.steps.at(-1), id: "s200" }] }));
+    planned = (await desk.call("get_storyboard", { project: "mine" })).data;
+    await approve(await board());
+    const { text } = await frames();
+    expect(text.match(/ at /g)).toHaveLength(24);
+    expect(text).toContain(`${first.id} at`);
+    expect(text).toContain("s200 at");
+    expect(text).toContain("18 more steps");
+  });
+
+  it("waits its turn when something is rendering", async () => {
+    await approve(await board());
+    hold();
+    const { job } = (await start()).data;
+    expect(await frames()).toMatchObject({ failed: true, text: expect.stringContaining(job) });
   });
 });
