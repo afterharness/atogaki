@@ -55,15 +55,15 @@ exports[`lists packs and animations 6`] = `
   "code": 0,
   "err": "",
   "out": "core
-  prompt   core/prompt  core/awaken
-  read     core/scan  core/pages  core/lock
-  search   core/searchlight  core/pings
-  edit     core/callout  core/pour  core/print  core/stack  core/breakthrough  core/raise  core/mend
-  run      core/wave  core/ticks  core/strike  core/quake  core/cargo
-  web      core/uplink
-  commit   core/snapshot  core/gather  core/seal
-  spawn    core/split
-  end      core/reveal
+  prompt   core/prompt  core/awaken  core/dispatch
+  read     core/scan  core/pages  core/lock  core/periscope
+  search   core/searchlight  core/pings  core/echo-map
+  edit     core/callout  core/pour  core/print  core/stack  core/breakthrough  core/raise  core/mend  core/gantry  core/splice  core/lift
+  run      core/wave  core/ticks  core/strike  core/quake  core/cargo  core/switchyard  core/brownout
+  web      core/uplink  core/courier
+  commit   core/snapshot  core/gather  core/seal  core/vault
+  spawn    core/split  core/hangar
+  end      core/reveal  core/constellation
 ",
 }
 `;

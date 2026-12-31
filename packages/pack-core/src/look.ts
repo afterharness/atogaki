@@ -96,7 +96,7 @@ export const lock = defineAnimation<"read">({
 });
 
 /** The query as typed, with the number of matches once they are known. */
-function query(g: CanvasRenderingContext2D, { data, p, out, scene, theme }: Shot<"search">): void {
+export function query(g: CanvasRenderingContext2D, { data, p, out, scene, theme }: Shot<"search">): void {
   const { query, hits } = data;
   const found = hits !== null && p > 0.6 ? [{ text: `${hits} ${hits === 1 ? "match" : "matches"}`, color: theme.colors.look }] : [];
   terminal(g, scene, query, part(p, 0, 0.35), { alpha: 1 - out, from: "/", mark: theme.colors.look, lines: found });

@@ -425,11 +425,22 @@ export const top = (box: Box): Point => ({ x: box.x + box.w / 2, y: box.y });
 
 /** Breaks text into lines of at most `max` characters. */
 export function wrap(text: string, max: number): string[] {
-  const lines: string[] = [""];
+  const width = Math.max(1, Math.floor(max));
+  const lines: string[] = [];
+  let line = "";
   for (const word of text.split(/\s+/)) {
-    const line = lines.at(-1) as string;
-    if (line !== "" && line.length + word.length + 1 > max) lines.push(word);
-    else lines[lines.length - 1] = line === "" ? word : `${line} ${word}`;
+    if (line && line.length + word.length + 1 > width) {
+      lines.push(line);
+      line = "";
+    }
+    if (line) line += " ";
+    for (const character of word) {
+      if (line && line.length + character.length > width) {
+        lines.push(line);
+        line = "";
+      }
+      line += character;
+    }
   }
-  return lines;
+  return [...lines, line];
 }
