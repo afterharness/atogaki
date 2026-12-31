@@ -100,6 +100,16 @@ export async function keepEdits(project: Project): Promise<Version> {
   return projects().save(nameOf(project), project.board, "edited");
 }
 
+/**
+ * Puts a changed storyboard in the place of the one that was opened, and saves
+ * it as a version. What was opened has to be saved already; see `keepEdits`.
+ */
+export async function replaceBoard(project: Project, board: Storyboard): Promise<Version> {
+  const version = await projects().save(nameOf(project), board, "edited");
+  await writeFile(project.file, JSON.stringify(board, null, 2) + "\n");
+  return version;
+}
+
 /** @throws naming the file and what is wrong with it. */
 function parse(text: string, file: string): Storyboard {
   try {

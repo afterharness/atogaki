@@ -344,6 +344,8 @@ exports[`prints help, and errors on stderr 1`] = `
   atogaki library add <path...> add videos made earlier; a path is a file or a folder
   atogaki validate [storyboard] check a storyboard edited by hand or by a model
   atogaki animations [pack...]  list the animations of these packs, or of all you have
+  atogaki mcp                   let a coding agent plan and edit videos with tools; the
+                                agent starts this itself, once you have added it there
   atogaki update                get the latest version of Atogaki
   atogaki --version             print the version
 

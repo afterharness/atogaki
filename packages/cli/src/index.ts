@@ -32,6 +32,8 @@ const HELP = `atogaki: turn a coding agent session into a short video
   atogaki library add <path...> add videos made earlier; a path is a file or a folder
   atogaki validate [storyboard] check a storyboard edited by hand or by a model
   atogaki animations [pack...]  list the animations of these packs, or of all you have
+  atogaki mcp                   let a coding agent plan and edit videos with tools; the
+                                agent starts this itself, once you have added it there
   atogaki update                get the latest version of Atogaki
   atogaki --version             print the version
 
@@ -506,6 +508,10 @@ async function run(args: string[]): Promise<number> {
       return 0;
     case "pack":
       return pack(target, positionals.slice(2), values, out);
+    case "mcp":
+      // The protocol comes with a good deal of code that no other command needs.
+      await (await import("./mcp/index.js")).serve(await version());
+      return 0;
     case "update":
       if (target) throw new Error("update always gets the latest version; for another one, see https://atogaki.dev/install/#update");
       await update({ version: await version(), check: values.check, force: values.force }, out.line);
