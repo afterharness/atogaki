@@ -29,6 +29,18 @@ describe("cues", () => {
     const list = hits(full, sounds({ read: [{ voice: "a", follow: "paths", stretch: true }] }));
     expect(list[0]?.hold).toBeCloseTo(1.4 / 6);
   });
+
+  test("the city's search stops only on a confirmed zero, even when no paths are given", async () => {
+    const { sounds } = await resolvePack("core");
+    if (!sounds) throw new Error("missing city sounds");
+    const board = sampleBoards("core").full;
+    const search = board.steps.find(step => step.action === "search")!;
+    const stops = (count: number | null) => {
+      const step = { ...search, data: { ...search.data, hits: count, paths: [] } };
+      return hits({ ...board, steps: [step] }, sounds).filter(hit => hit.voice === "stop").length;
+    };
+    expect([stops(null), stops(0), stops(9)]).toEqual([0, 1, 0]);
+  });
 });
 
 test("a cue with a pace of its own keeps an even beat", () => {

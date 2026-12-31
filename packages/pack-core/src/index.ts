@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as works from "./works.js";
 import * as change from "./change.js";
 import { city } from "./city.js";
 import * as light from "./light.js";
@@ -21,5 +22,8 @@ export default definePack({
     light.raise, light.mend,
     signal.wave, signal.ticks, signal.strike, signal.quake, signal.cargo,
     signal.uplink, signal.snapshot, signal.gatherUp, light.seal, signal.split, signal.reveal,
+    works.gantry, works.switchyard, works.splice, works.dispatch,
+    works.constellation, works.periscope, works.echoMap, works.lift,
+    works.vault, works.brownout, works.courier, works.hangar,
   ],
 });

@@ -1,8 +1,14 @@
 import { expect, test } from "vitest";
-import { FRAMES, panel, scrolled, type Scene } from "@atogaki/stage";
+import { FRAMES, panel, scrolled, wrap, type Scene } from "@atogaki/stage";
 
 const scene = { frame: FRAMES["16:9"], inset: 0 } as Scene;
 const code = (count: number, text = "  const total = sum(values);") => Array.from({ length: count }, () => ({ op: "+" as const, text }));
+
+test("prompt panels wrap long paths and masked words without splitting a surrogate pair", () => {
+  expect(wrap("fix src/long.ts now", 6)).toEqual(["fix", "src/lo", "ng.ts", "now"]);
+  expect(wrap("██████████", 4)).toEqual(["████", "████", "██"]);
+  expect(wrap("abc🌱def", 4)).toEqual(["abc", "🌱de", "f"]);
+});
 
 test("a panel keeps every line, wraps long ones, and stays inside the frame", () => {
   const long = `call(${Array.from({ length: 20 }, (_, index) => `value${index}`).join(", ")});`;

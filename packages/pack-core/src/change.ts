@@ -120,12 +120,13 @@ export const stack = defineAnimation<"edit">({
     const { view } = file;
     const roof = top(view);
     const [half, quarter] = [view.w / 2, view.w / 4];
-    const floors = clamp(Math.round(Math.sqrt(data.added)), 2, 7);
+    const removing = !data.added && data.removed > 0;
+    const floors = clamp(Math.round(Math.sqrt(data.added || data.removed)), 2, 7);
     for (let index = 0; index < floors; index++) {
       const begin = 0.08 + (index / floors) * 0.6;
       const k = part(p, begin, begin + 0.28);
       if (k <= 0 || k >= 1) continue;
-      const y = roof.y + quarter - (1 - k * k) * 460;
+      const y = roof.y + quarter - (removing ? k * k : 1 - k * k) * 460;
       g.globalAlpha = part(k, 0, 0.25);
       g.beginPath();
       g.moveTo(roof.x - half, y);
@@ -135,7 +136,7 @@ export const stack = defineAnimation<"edit">({
       g.lineTo(roof.x, y + quarter + 20);
       g.lineTo(roof.x - half, y + 20);
       g.closePath();
-      g.fillStyle = theme.colors.good;
+      g.fillStyle = removing ? theme.colors.mutedOnPanel : theme.colors.good;
       g.fill();
       g.beginPath();
       g.moveTo(roof.x - half, y);
@@ -143,7 +144,7 @@ export const stack = defineAnimation<"edit">({
       g.lineTo(roof.x + half, y);
       g.lineTo(roof.x, y - quarter);
       g.closePath();
-      g.fillStyle = mix(theme.colors.good, "#ffffff", 0.45);
+      g.fillStyle = mix(removing ? theme.colors.mutedOnPanel : theme.colors.good, "#ffffff", 0.45);
       g.fill();
     }
     g.globalAlpha = 1;

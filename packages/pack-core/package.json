@@ -23,15 +23,15 @@
     "entry": "dist/index.js",
     "sounds": "sounds.json",
     "animations": {
-      "prompt": ["prompt", "awaken"],
-      "read": ["scan", "pages", "lock"],
-      "search": ["searchlight", "pings"],
-      "edit": ["callout", "pour", "print", "stack", "breakthrough", "raise", "mend"],
-      "run": ["wave", "ticks", "strike", "quake", "cargo"],
-      "web": ["uplink"],
-      "commit": ["snapshot", "gather", "seal"],
-      "spawn": ["split"],
-      "end": ["reveal"]
+      "prompt": ["prompt", "awaken", "dispatch"],
+      "read": ["scan", "pages", "lock", "periscope"],
+      "search": ["searchlight", "pings", "echo-map"],
+      "edit": ["callout", "pour", "print", "stack", "breakthrough", "raise", "mend", "gantry", "splice", "lift"],
+      "run": ["wave", "ticks", "strike", "quake", "cargo", "switchyard", "brownout"],
+      "web": ["uplink", "courier"],
+      "commit": ["snapshot", "gather", "seal", "vault"],
+      "spawn": ["split", "hangar"],
+      "end": ["reveal", "constellation"]
     }
   }
 }
