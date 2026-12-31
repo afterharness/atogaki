@@ -94,6 +94,8 @@ export interface RenderSettings {
   mute?: boolean | undefined;
   draft?: boolean | undefined;
   docker?: boolean | undefined;
+  /** Stops the render, and leaves nothing of it. */
+  signal?: AbortSignal | undefined;
 }
 
 /** Hears about a video while it is made. */
@@ -118,7 +120,7 @@ async function keepRendered(project: Project, board: Storyboard): Promise<Reel["
  */
 export async function renderVideo(project: Project, board: Storyboard, settings: RenderSettings, listener: Listener): Promise<Rendered> {
   if (!(await isApproved(board))) throw new Error("the text on screen has to be approved before anything is rendered");
-  const { size, format, fps } = settings;
+  const { size, format, fps, signal } = settings;
   const file = settings.output ?? resolve(fileName(board.title, size, format));
   const dir = join(project.dir, `composition-${randomUUID()}`);
   let started: number;
@@ -130,6 +132,7 @@ export async function renderVideo(project: Project, board: Storyboard, settings:
       ...(fps ? { fps } : {}),
       ...(settings.mute || format === "gif" ? { mute: true } : {}),
     });
+    signal?.throwIfAborted();
     started = performance.now();
     await listener.progress((onProgress) =>
       render(dir, {
@@ -139,6 +142,7 @@ export async function renderVideo(project: Project, board: Storyboard, settings:
         ...(settings.draft ? { quality: "draft" as const } : {}),
         ...(settings.docker ? { docker: true } : {}),
         onProgress,
+        signal,
       }),
     );
   } finally {

@@ -18,8 +18,19 @@ interface Run {
 /** Loads `confine` into the renderer, and into any other Node process that it starts. */
 const CONFINED = `--import=${new URL(`./confine${extname(import.meta.filename)}`, import.meta.url)}`;
 
-function run(command: string, args: string[], cwd: string, onLine?: (line: string) => void): Promise<Run> {
+/** How long a program gets to end by itself, in milliseconds, once it was told to. */
+const GRACE = 5000;
+
+/** What to do with the lines that a program prints, and what stops it early. */
+interface Watch {
+  onLine?: ((line: string) => void) | undefined;
+  signal?: AbortSignal | undefined;
+}
+
+/** @throws the reason of the signal, when that stopped the program. */
+function run(command: string, args: string[], cwd: string, { onLine, signal }: Watch = {}): Promise<Run> {
   return new Promise((done, fail) => {
+    if (signal?.aborted) return fail(signal.reason);
     const child = spawn(command, args, {
       cwd,
       env: {
@@ -36,15 +47,33 @@ function run(command: string, args: string[], cwd: string, onLine?: (line: strin
       if (onLine) String(chunk).split("\n").forEach(onLine);
     });
     child.stderr.on("data", (chunk: Buffer) => (stderr += chunk));
-    child.on("error", fail);
-    child.on("close", (code) => done({ code: code ?? 1, stdout, stderr }));
+    // The renderer closes its browsers when it is asked to end, which it cannot do when it is killed.
+    let last: NodeJS.Timeout | undefined;
+    const stop = () => {
+      child.kill("SIGTERM");
+      last = setTimeout(() => child.kill("SIGKILL"), GRACE);
+    };
+    signal?.addEventListener("abort", stop, { once: true });
+    const finish = () => {
+      clearTimeout(last);
+      signal?.removeEventListener("abort", stop);
+    };
+    child.on("error", (error) => {
+      finish();
+      fail(error);
+    });
+    child.on("close", (code) => {
+      finish();
+      if (signal?.aborted) fail(signal.reason);
+      else done({ code: code ?? 1, stdout, stderr });
+    });
   });
 }
 
-async function hyperframes(args: string[], cwd: string, onLine?: (line: string) => void): Promise<Run> {
+async function hyperframes(args: string[], cwd: string, watch?: Watch): Promise<Run> {
   const dir = packageDir("hyperframes");
   const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
-  return run(process.execPath, [join(dir, manifest.bin.hyperframes), ...args], cwd, onLine);
+  return run(process.execPath, [join(dir, manifest.bin.hyperframes), ...args], cwd, watch);
 }
 
 export interface RenderOptions {
@@ -57,6 +86,8 @@ export interface RenderOptions {
   workers?: number;
   /** Receives overall progress from 0 to 100. */
   onProgress?: (percent: number) => void;
+  /** Stops the render. What it wrote until then is deleted. */
+  signal?: AbortSignal | undefined;
 }
 
 /** Width of GIFs. Full-size GIFs are too heavy for a pull request. */
@@ -70,7 +101,8 @@ const GIF_WIDTH = 800;
  *
  * @throws with the renderer's last output when rendering fails, and when the
  * code of a pack did. The renderer itself would carry on with the last frame
- * that worked, so what it wrote then is deleted.
+ * that worked, so what it wrote then is deleted. When `options.signal` stops it,
+ * the reason of that is thrown.
  */
 export async function render(dir: string, options: RenderOptions): Promise<string> {
   const output = resolve(options.output);
@@ -82,10 +114,16 @@ export async function render(dir: string, options: RenderOptions): Promise<strin
   if (options.quality === undefined && !gif) args.push("--crf", "22");
   if (options.docker) args.push("--docker");
   if (options.workers) args.push("--workers", String(options.workers));
-  const result = await hyperframes(args, dir, (line) => {
+  const { signal } = options;
+  const discard = async (error: unknown): Promise<never> => {
+    if (signal?.aborted) await rm(output, { force: true });
+    throw error;
+  };
+  const onLine = (line: string) => {
     const progress = /^@hf-progress (\{.*\})/.exec(line.trim());
     if (progress) options.onProgress?.(JSON.parse(progress[1] as string).pct);
-  });
+  };
+  const result = await hyperframes(args, dir, { onLine, signal }).catch(discard);
   if (result.code !== 0) throw new Error(`render failed:\n${tail(result)}`);
   const broken = [...new Set(Array.from(result.stderr.matchAll(/atogaki: (.+ failed: .*)/g), (match) => match[1]))];
   if (broken.length > 0) {
@@ -95,7 +133,7 @@ export async function render(dir: string, options: RenderOptions): Promise<strin
   if (gif) {
     const filter = `scale=${GIF_WIDTH}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle`;
     const ffmpeg = process.env.HYPERFRAMES_FFMPEG_PATH ?? "ffmpeg";
-    const converted = await run(ffmpeg, ["-v", "error", "-y", "-i", target, "-vf", filter, "-loop", "0", output], dir);
+    const converted = await run(ffmpeg, ["-v", "error", "-y", "-i", target, "-vf", filter, "-loop", "0", output], dir, { signal }).catch(discard);
     if (converted.code !== 0) throw new Error(`gif conversion failed:\n${tail(converted)}`);
     await rm(target);
   }
