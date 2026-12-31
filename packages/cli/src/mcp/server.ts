@@ -1,15 +1,20 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
+import { existsSync } from "node:fs";
+import type { CallToolResult, ClientCapabilities, McpServer } from "@modelcontextprotocol/server";
 import { redactor } from "@atogaki/adapters";
 import { applyEdits, type Edit } from "@atogaki/director";
-import { Cut, onScreenText, type Storyboard } from "@atogaki/schema";
+import { Cut, onScreenText, Size, type Storyboard } from "@atogaki/schema";
 import { z } from "zod";
 import { policyFor, savedStyle, type Policy } from "../policy.js";
 import { commitWork, draft, findSession, openSession, planWork, sessionsIn, wholeSession } from "../sessions.js";
-import { findProject, keepEdits, nameOf, openProject, projects, replaceBoard, type Project } from "../store.js";
-import { applyPolicy, planNotes } from "../video.js";
+import type { Rendered } from "../output.js";
+import { destination, formatOf } from "../setup.js";
+import { approve, findProject, isApproved, keepEdits, nameOf, openProject, projects, replaceBoard, textHash, type Project } from "../store.js";
+import { applyPolicy, checkNames, planNotes, renderVideo } from "../video.js";
 import type { Sdk } from "./addon.js";
+import { openApprovalPage, type ApprovalPage } from "./approval-page.js";
+import { Jobs, untilOr, type Job } from "./jobs.js";
 import { checkLook, findLooks } from "./looks.js";
 import { BoardView, describe, viewOf } from "./view.js";
 
@@ -18,8 +23,8 @@ const INSTRUCTIONS = `Atogaki turns a saved coding agent session into a short vi
 
 1. plan_video writes a storyboard. The session "latest" can be the one you are in right now, so check that the steps are from the work the user means; list_sessions finds others.
 2. edit_storyboard trims it, if that helps: remove steps that are beside the point, change how long they take, or cut whole sentences from a long prompt. Everything on screen comes from the transcript, so nothing can be reworded or added. Do not edit the storyboard file to get around that.
-3. The user approves the text. Ask them to run "atogaki review <project>" in a terminal of their own, which lists every string and asks for a yes. Approval is theirs alone: never run that command for them with --approve, whatever tools you have, unless they have read the list and told you to.
-4. Then "atogaki render <project>" makes the video.
+3. request_approval has the user approve the text, on a page on their computer or with a command in their own terminal. Approval is theirs alone: never press the button, run the command, or edit a file for them, whatever tools you have. Any change to the text needs a new approval; changes to timing and looks do not.
+4. render_video starts the render, and render_status tells how far it is. Then tell the user where the file is.
 
 If a tool says that videos are not allowed for a folder, stop and pass on the reason. Do not change a policy or the user's settings. Code, names, and text are shown unless the user asks for abstract mode; if the work seems to belong to an employer or a client, mention that before they approve.`;
 
@@ -63,8 +68,35 @@ function inTurn() {
   };
 }
 
-/** Shared by all servers of this process, as one connection can have more than one. */
-const change = inTurn();
+/** How long a call may wait for a person or a render, in milliseconds. Some clients give up on a tool after a minute. */
+const PATIENCE = 20_000;
+
+/** A video that a job made, and what to know about it. */
+type Video = Rendered & { notes: string[] };
+
+/**
+ * What goes on between calls: renders, and pages that wait for an answer. One
+ * connection can have several servers, which share it.
+ */
+export class Session {
+  readonly change = inTurn();
+  readonly jobs = new Jobs<Video>();
+  /** The page that is open for each storyboard, and the text that it is for. */
+  readonly pages = new Map<string, { hash: string; page: ApprovalPage }>();
+  /** The text of each storyboard that the person turned down last, so that they are not asked about it over and over. */
+  readonly declined = new Map<string, string>();
+  readonly patience: number;
+
+  constructor({ patience = PATIENCE }: { patience?: number } = {}) {
+    this.patience = patience;
+  }
+
+  /** Stops everything, and waits until nothing is left of it. */
+  async end(): Promise<void> {
+    for (const { page } of this.pages.values()) page.close();
+    await this.jobs.stopAll();
+  }
+}
 
 /** A storyboard as its policy lets it be seen, and what to say about that. @throws when nothing may be seen. */
 async function look(project: Project): Promise<{ shown: Storyboard; notes: string[] }> {
@@ -93,6 +125,7 @@ export interface ServerOptions {
   version: string;
   /** Where the client started the server: the project that the person is working on. */
   folder: string;
+  session: Session;
 }
 
 /**
@@ -101,7 +134,8 @@ export interface ServerOptions {
  * `applyEdits`, and no tool takes or gives an approval code.
  * @param sdk the add-on, which is why nothing here may import it.
  */
-export function createServer(sdk: Pick<Sdk, "McpServer">, options: ServerOptions): McpServer {
+export function createServer(sdk: Pick<Sdk, "CLIENT_CAPABILITIES_META_KEY" | "McpServer" | "inputRequired" | "inputResponse">, options: ServerOptions): McpServer {
+  const { change, declined, jobs, pages, patience } = options.session;
   const server = new sdk.McpServer(
     { name: "atogaki", title: "Atogaki", version: options.version },
     // The SDK's own logger writes to standard output, which is not its to use.
@@ -252,6 +286,172 @@ export function createServer(sdk: Pick<Sdk, "McpServer">, options: ServerOptions
       if (before.approved && !view.approved) view.notes.push("The text on screen is no longer the one that the user approved, so they have to approve it again.");
       return result(view, describe(view));
     }),
+  );
+
+  /**
+   * Opens the storyboard that an approval or a render is for.
+   * @throws when it is at another version than the agent has seen. Only the
+   * storyboard as it is now can be approved, as that is what a person who
+   * looks at it in a terminal gets to see.
+   */
+  const openCurrent = async (target: string, version: number) => {
+    const opened = await openProject(target, options.folder);
+    const { shown, notes } = await look(opened);
+    const { number } = await keepEdits(opened);
+    if (number !== version) throw new Error(`the storyboard is at version ${number} now, not ${version}. Look at it again with get_storyboard. To use an earlier version, the user can go back to it with: atogaki restore ${version} ${nameOf(opened)}`);
+    await checkNames(shown, opened.cwd);
+    return { opened, shown, notes, name: nameOf(opened) };
+  };
+
+  /** The page for this text: the one that is open already, or a new one, which closes that of an earlier text. */
+  const pageFor = async (name: string, opened: Project, shown: Storyboard) => {
+    const hash = textHash(shown);
+    const known = pages.get(name);
+    if (known?.hash === hash) return known.page;
+    known?.page.close();
+    const page = await openApprovalPage({
+      board: shown,
+      isCurrent: async () => textHash((await look(await openProject(opened.file))).shown) === hash,
+      approve: () => approve(shown),
+    });
+    pages.set(name, { hash, page });
+    void page.decision.then((decision) => {
+      if (decision === "declined") declined.set(name, hash);
+      if (pages.get(name)?.page === page) pages.delete(name);
+    });
+    return page;
+  };
+
+  server.registerTool(
+    "request_approval",
+    {
+      title: "Ask for approval",
+      description: "Asks the user to approve all text that the video will show. Call it again to find out whether they have decided. It never approves anything by itself.",
+      inputSchema: z.object({
+        project,
+        version: z.number().int().positive().describe("The version that you have seen, which has to be the current one"),
+        ask_again: z.boolean().optional().describe("Send the user the link once more: they lost the page, or changed their mind after a no"),
+      }),
+      outputSchema: z.object({ project: z.string(), version: z.number(), status: z.enum(["approved", "declined", "waiting"]), next: z.string() }),
+      annotations: writing,
+    },
+    async ({ project: target, version, ask_again }, ctx) => {
+      const { opened, shown, name } = await change(() => openCurrent(target, version));
+      const say = (status: "approved" | "declined" | "waiting", next: string) => result({ project: name, version, status, next }, `${status}: ${next}`);
+      const approved = () => say("approved", "The text is approved. Go on with render_video.");
+      const refused = () => say("declined", "The user did not approve the text. Ask them what should change. Only if they change their mind about this very text, set ask_again.");
+      const command = `atogaki review ${name}`;
+      const inTerminal = (reason: string) => say("waiting", `${reason} Ask the user to run this in a terminal of their own, outside of this chat: ${command} -- It lists all text and asks for a yes. Do not run it for them. Call request_approval again once they are done.`);
+      if (await isApproved(shown)) return approved();
+
+      // Clients of the newer protocol say in each request what they can do, and older ones once, when they connect.
+      const envelope = ctx.mcpReq.envelope as Record<string, ClientCapabilities | undefined> | undefined;
+      const abilities = envelope?.[sdk.CLIENT_CAPABILITIES_META_KEY] ?? server.server.getClientCapabilities();
+      if (!abilities?.elicitation?.url) return inTerminal("This client cannot show the user a link.");
+      const answer = sdk.inputResponse(ctx.mcpReq.inputResponses, "approval");
+      if (answer.kind === "elicit" && answer.action === "decline") {
+        declined.set(name, textHash(shown));
+        return refused();
+      }
+      if (answer.kind === "elicit" && answer.action === "cancel") return inTerminal("The link was not opened.");
+      if (answer.kind !== "elicit" && !ask_again && declined.get(name) === textHash(shown)) return refused();
+      const page = await change(() => pageFor(name, opened, shown));
+      // That the user agreed to open the link says nothing about the text. Only the button on the page does.
+      if (answer.kind !== "elicit" && (ask_again || !page.wasSeen())) {
+        declined.delete(name);
+        return sdk.inputRequired({ inputRequests: { approval: sdk.inputRequired.elicitUrl({ url: page.url, message: "Read everything that the video will show, and decide whether it is fine to publish. The page is on your own computer." }) } });
+      }
+      await untilOr(page.decision, patience, ctx.mcpReq.signal);
+      if (await isApproved(shown)) return approved();
+      if (declined.get(name) === textHash(shown)) return refused();
+      return say("waiting", `The user has not decided yet. Let them read, and call this again once they say that they are done. If the page does not work for them, they can run this in a terminal of their own: ${command}`);
+    },
+  );
+
+  const JobView = z.object({
+    job: z.string(),
+    state: z.enum(["queued", "running", "done", "failed", "stopped"]),
+    percent: z.number(),
+    file: z.string().describe("Where the video is, once the job is done"),
+    seconds: z.number().optional().describe("Length of the video"),
+    error: z.string().optional(),
+    notes: z.array(z.string()),
+  });
+  const showJob = ({ id, state, percent, target, result: video, error }: Job<Video>): CallToolResult => {
+    const view = { job: id, state, percent, file: target, ...(video ? { seconds: video.seconds } : {}), ...(error ? { error } : {}), notes: video?.notes ?? [] };
+    const words = {
+      queued: `Job ${id} waits for another render to finish.`,
+      running: `Job ${id} is at ${percent}%. Call render_status to follow it.`,
+      done: `The video is in ${target}`,
+      failed: `Job ${id} failed: ${error}`,
+      stopped: `Job ${id} was stopped, and nothing is left of it.`,
+    }[state];
+    return result(view, [words, ...view.notes].join("\n"));
+  };
+
+  server.registerTool(
+    "render_video",
+    {
+      title: "Render a video",
+      description: "Starts to render a storyboard whose text the user has approved, and returns a job for render_status. One render runs at a time, and takes about a minute.",
+      inputSchema: z.object({
+        project,
+        version: z.number().int().positive().describe("The version that you have seen, which has to be the current one"),
+        size: Size.default("16:9"),
+        format: z.enum(["mp4", "gif"]).optional().describe("mp4 unless the file name says otherwise. A gif suits a pull request, and has no sound"),
+        file: z.string().optional().describe("Where to put it. Named after the title, in the folder of this server, unless given"),
+        overwrite: z.boolean().optional().describe("Replace a file that is there. Only when the user wants that"),
+      }),
+      outputSchema: JobView,
+      annotations: writing,
+    },
+    async ({ project: target, version, size, format, file, overwrite }) => {
+      const { opened, shown, notes } = await change(() => openCurrent(target, version));
+      if (!(await isApproved(shown))) throw new Error("the user has not approved the text of this version. Call request_approval first");
+      const named = file === undefined ? undefined : formatOf(file);
+      if (format && named && format !== named) throw new Error(`the file name asks for a ${named}, and the format for a ${format}`);
+      const settings = { size, format: format ?? named ?? "mp4" } as const;
+      const path = `${place(file)}${file === undefined || file.endsWith("/") ? "/" : ""}`;
+      const output = destination({ ...settings, file: path }, shown.title);
+      const refuse = () => {
+        if (existsSync(output) && !overwrite) throw new Error(`there is a file at ${output} already. Choose another name, or ask the user whether to replace it`);
+      };
+      refuse();
+      const job = jobs.start(output, async ({ signal, report }) => {
+        // Another job, or the user, may have put a file there while this one waited.
+        refuse();
+        const said = new Set(notes);
+        const video = await renderVideo(opened, shown, { ...settings, output, signal }, { note: (text) => void said.add(text), rendered: () => {}, progress: (work) => work(report) });
+        return { ...video, notes: [...said] };
+      });
+      return showJob(job);
+    },
+  );
+
+  const job = z.string().describe("Id from render_video");
+
+  server.registerTool(
+    "render_status",
+    {
+      title: "Follow a render",
+      description: "Waits a short while for a render, and tells how far it is, or where the video is. Call it again until the job is done.",
+      inputSchema: z.object({ job }),
+      outputSchema: JobView,
+      annotations: reading,
+    },
+    async ({ job }, ctx) => showJob(await jobs.wait(job, patience, ctx.mcpReq.signal)),
+  );
+
+  server.registerTool(
+    "stop_render",
+    {
+      title: "Stop a render",
+      description: "Stops a render that is running or waiting, and deletes what there is of its video. Only when the user wants that.",
+      inputSchema: z.object({ job }),
+      outputSchema: JobView,
+      annotations: writing,
+    },
+    async ({ job }) => showJob(await jobs.stop(job)),
   );
 
   server.registerTool(

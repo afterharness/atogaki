@@ -359,8 +359,8 @@ Packs
 
 Tools for coding agents, which are an add-on
   atogaki mcp install           download the add-on, an MCP server that lets an agent
-                                plan and edit videos; nothing uses it until you add
-                                it to your agent
+                                make videos, once you have approved their text;
+                                nothing uses it until you add it to your agent
   atogaki mcp                   the server itself, which the agent starts
   atogaki mcp remove            delete the add-on
 

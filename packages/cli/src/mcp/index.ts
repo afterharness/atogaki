@@ -1,14 +1,14 @@
 import { once } from "node:events";
 import type { Output } from "../output.js";
 import { installAddon, loadSdk, removeAddon } from "./addon.js";
-import { createServer } from "./server.js";
+import { createServer, Session } from "./server.js";
 
 /** How to let Claude Code use the server. */
 const CONNECT = "claude mcp add atogaki -- atogaki mcp";
 
 /**
  * Serves the tools to the coding agent that started this process, until it
- * closes the connection.
+ * closes the connection. Renders that are not finished end with it.
  *
  * Standard output belongs to the protocol, and a single other line on it can
  * end the connection. So whatever writes to the console, in Atogaki or in a
@@ -22,9 +22,13 @@ async function serve(version: string): Promise<void> {
   if (process.stdin.isTTY) throw new Error(`coding agents start this command themselves. To add it to Claude Code, run: ${CONNECT}`);
   console.log = console.info = console.debug = console.error;
   const folder = process.cwd();
-  const connection = sdk.serveStdio(() => createServer(sdk, { version, folder }), { onerror: (error) => console.error(`atogaki: ${error.message}`) });
-  await once(process.stdin, "close");
+  const session = new Session();
+  const connection = sdk.serveStdio(() => createServer(sdk, { version, folder, session }), { onerror: (error) => console.error(`atogaki: ${error.message}`) });
+  await Promise.race([once(process.stdin, "close"), once(process, "SIGTERM"), once(process, "SIGINT")]);
+  // Nobody is left to hear about a render, and it would keep the computer busy.
+  await session.end();
   await connection.close();
+  process.stdin.destroy();
 }
 
 /**

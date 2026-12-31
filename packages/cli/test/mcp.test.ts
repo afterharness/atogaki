@@ -1,86 +1,45 @@
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import * as sdk from "@modelcontextprotocol/server";
-import { serveStdio, StdioServerTransport, type StdioServerHandle } from "@modelcontextprotocol/server/stdio";
+import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { isReadable, Projects } from "@atogaki/library";
 import type { Storyboard } from "@atogaki/schema";
-import { createServer } from "../src/mcp/server.js";
+import { createServer, Session } from "../src/mcp/server.js";
 import type { BoardView } from "../src/mcp/view.js";
 import { approve, openProject, textHash } from "../src/store.js";
+import { Desk } from "./desk.js";
 
-const FIXTURE = readFileSync(new URL("../../adapters/test/fixtures/claude-code/fixture-claude.jsonl", import.meta.url), "utf8");
-const saved = { ...process.env };
-
+let desk: Desk;
 let root: string;
 let repo: string;
-let client: Client;
-let connection: StdioServerHandle;
 
-/** Saves a session as Claude Code would, with the folder that it ran in. */
-function saveSession(id: string, cwd: string, title: string): void {
-  const dir = join(root, "claude", "projects", id);
-  mkdirSync(dir, { recursive: true });
-  const rows = FIXTURE.replaceAll("/Users/sam/code/api", cwd).replaceAll("fixture-claude", id).trimEnd();
-  writeFileSync(join(dir, `${id}.jsonl`), `${rows}\n${JSON.stringify({ type: "ai-title", aiTitle: title, sessionId: id })}\n`);
-}
-
-const policy = (folder: string, value: unknown) => {
-  mkdirSync(join(folder, ".atogaki"), { recursive: true });
-  writeFileSync(join(folder, ".atogaki", "policy.json"), JSON.stringify(value));
-};
-
-async function connect(era: "legacy" | "modern", folder = repo): Promise<void> {
-  const [ours, theirs] = InMemoryTransport.createLinkedPair();
-  connection = serveStdio(() => createServer(sdk, { version: "1.2.3", folder }), { transport: theirs });
-  client = new Client({ name: "test", version: "1" }, { versionNegotiation: { mode: era === "legacy" ? "legacy" : { pin: "2026-07-28" } } });
-  await client.connect(ours);
-}
-
-/** Calls a tool, and gives what it says in both forms. */
-async function call<T = BoardView>(name: string, args: Record<string, unknown> = {}): Promise<{ data: T; text: string; failed: boolean }> {
-  const { structuredContent, content, isError } = await client.callTool({ name, arguments: args });
-  return { data: structuredContent as T, text: (content as { text: string }[]).map(({ text }) => text).join("\n"), failed: isError === true };
-}
-
-const storyboard = (project: string) => join(root, "home", "sessions", project, "storyboard.json");
+const call = <T = BoardView>(name: string, args?: Record<string, unknown>) => desk.call<T>(name, args);
+const policy = (folder: string, value: unknown) => desk.policy(folder, value);
+const storyboard = (project: string) => desk.storyboard(project);
 const versions = async (project: string) => (await new Projects(join(root, "home")).list(project)).filter(isReadable);
 
 beforeEach(async () => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), "atogaki-")));
-  repo = join(root, "repo");
-  mkdirSync(join(repo, "packages", "api"), { recursive: true });
-  mkdirSync(join(root, "other"));
-  // Nothing of the developer's own may be found, or touched.
-  Object.assign(process.env, { HOME: root, ATOGAKI_HOME: join(root, "home"), CLAUDE_CONFIG_DIR: join(root, "claude"), CODEX_HOME: join(root, "codex"), PI_CODING_AGENT_DIR: join(root, "pi"), XDG_DATA_HOME: join(root, "data") });
-  saveSession("mine", repo, "Add rate limiting for heron");
-  saveSession("elsewhere", join(root, "other"), "Secret project");
-  await connect("modern");
+  desk = new Desk();
+  ({ root, repo } = desk);
+  await desk.connect();
 });
 
-afterEach(async () => {
-  await client.close();
-  await connection.close();
-  process.env = { ...saved };
-  rmSync(root, { recursive: true, force: true });
-});
+afterEach(() => desk.close());
 
 describe("the server", () => {
   it.each(["legacy", "modern"] as const)("offers its tools to %s clients, with the rules", async (era) => {
-    await client.close();
-    await connect(era);
-    const { tools } = await client.listTools();
-    expect(tools.map(({ name }) => name).sort()).toEqual(["edit_storyboard", "get_storyboard", "list_looks", "list_sessions", "plan_video"]);
-    expect(tools.filter(({ annotations }) => annotations?.readOnlyHint).map(({ name }) => name).sort()).toEqual(["get_storyboard", "list_looks", "list_sessions"]);
-    expect(client.getInstructions()).toContain("Approval is theirs alone");
+    await desk.connect(era);
+    const { tools } = await desk.client.listTools();
+    expect(tools.map(({ name }) => name).sort()).toEqual(["edit_storyboard", "get_storyboard", "list_looks", "list_sessions", "plan_video", "render_status", "render_video", "request_approval", "stop_render"]);
+    expect(tools.filter(({ annotations }) => annotations?.readOnlyHint).map(({ name }) => name).sort()).toEqual(["get_storyboard", "list_looks", "list_sessions", "render_status"]);
+    expect(desk.client.getInstructions()).toContain("Approval is theirs alone");
     expect((await call("plan_video", { session: "latest" })).data).toMatchObject({ project: "mine", version: 1, approved: false });
   });
 
   it("has no tool that takes or gives an approval code", async () => {
-    const { tools } = await client.listTools();
+    const { tools } = await desk.client.listTools();
     for (const { inputSchema } of tools) expect(Object.keys(inputSchema.properties ?? {}).filter((name) => /approv|code/i.test(name))).toEqual([]);
     const { data, text } = await call("plan_video", { session: "latest" });
     expect(JSON.stringify(data) + text).not.toContain(textHash((await openProject(storyboard("mine"))).board));
@@ -91,13 +50,13 @@ describe("the server", () => {
     const direct = vi.spyOn(process.stdout, "write");
     let written = "";
     output.on("data", (chunk: Buffer) => (written += chunk));
-    const served = serveStdio(() => createServer(sdk, { version: "1.2.3", folder: repo }), { transport: new StdioServerTransport(input, output) });
+    const served = serveStdio(() => createServer(sdk, { version: "1.2.3", folder: repo, session: new Session() }), { transport: new StdioServerTransport(input, output) });
     const send = (message: object) => input.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
     send({ id: 0, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } } });
     send({ method: "notifications/initialized" });
     const calls: [string, object][] = [
       ["list_sessions", {}], ["list_looks", {}], ["plan_video", { session: "latest" }], ["get_storyboard", { project: "mine", detail: "text" }],
-      ["edit_storyboard", { project: "mine", base_version: 1, edits: [{ kind: "set_seconds", step: "s1", seconds: 2 }] }], ["get_storyboard", { project: "nothing" }],
+      ["edit_storyboard", { project: "mine", base_version: 1, edits: [{ kind: "set_seconds", step: "s1", seconds: 2 }] }], ["request_approval", { project: "mine", version: 2 }], ["get_storyboard", { project: "nothing" }],
     ];
     calls.forEach(([name, args], index) => send({ id: index + 1, method: "tools/call", params: { name, arguments: args } }));
     await vi.waitFor(() => expect(written.split("\n").filter(Boolean)).toHaveLength(calls.length + 1), 20_000);
@@ -113,7 +72,7 @@ describe("list_sessions", () => {
   type Sessions = { sessions: { id: string; title: string | null }[]; notes: string[] };
 
   it("stays in the folder it is asked for, and the home folder does not open the rest", async () => {
-    saveSession("below", join(repo, "packages", "api"), "Below");
+    desk.saveSession("below", join(repo, "packages", "api"), "Below");
     const { data } = await call<Sessions>("list_sessions");
     expect(data.sessions.map(({ id }) => id).sort()).toEqual(["below", "mine"]);
     expect((await call<Sessions>("list_sessions", { folder: "../other" })).data.sessions.map(({ id }) => id)).toEqual(["elsewhere"]);
