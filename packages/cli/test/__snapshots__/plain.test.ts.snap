@@ -344,8 +344,6 @@ exports[`prints help, and errors on stderr 1`] = `
   atogaki library add <path...> add videos made earlier; a path is a file or a folder
   atogaki validate [storyboard] check a storyboard edited by hand or by a model
   atogaki animations [pack...]  list the animations of these packs, or of all you have
-  atogaki mcp                   let a coding agent plan and edit videos with tools; the
-                                agent starts this itself, once you have added it there
   atogaki update                get the latest version of Atogaki
   atogaki --version             print the version
 
@@ -358,6 +356,13 @@ Packs
                                 the published ones that you could install
   atogaki pack update [name]    get newer versions of these packs, or of all you have
   atogaki pack remove <name>    delete an installed pack
+
+Tools for coding agents, which are an add-on
+  atogaki mcp install           download the add-on, an MCP server that lets an agent
+                                plan and edit videos; nothing uses it until you add
+                                it to your agent
+  atogaki mcp                   the server itself, which the agent starts
+  atogaki mcp remove            delete the add-on
 
 Making packs
   atogaki pack new <folder>     start a pack of your own: an animation and a theme

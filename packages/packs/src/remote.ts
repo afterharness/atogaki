@@ -33,7 +33,7 @@ export async function load(address: string, signal?: AbortSignal): Promise<Buffe
 
 /**
  * The published packs, by name. Besides this and `download`, Atogaki itself only
- * asks the network for its own updates, and only when told to. None of it says
+ * asks the network for its own updates and its add-on, and only when told to. None of it says
  * anything about the person or their work.
  * @throws when the list cannot be reached or understood.
  */

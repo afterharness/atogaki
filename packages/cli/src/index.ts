@@ -7,6 +7,7 @@ import { listPacks } from "@atogaki/packs";
 import { checkPack, checkPatterns, compose, listAnimations, preview } from "@atogaki/render";
 import { Cut, Size, type Storyboard } from "@atogaki/schema";
 import { addToLibrary } from "./library.js";
+import { mcp } from "./mcp/index.js";
 import { examples, guide, newPack } from "./new-pack.js";
 import { Cancelled, isInteractive, openOutput, type Output } from "./output.js";
 import { browsePacks, installPacks, printPacks, removePacks, searchPacks, updatePacks, writePack } from "./packs.js";
@@ -32,8 +33,6 @@ const HELP = `atogaki: turn a coding agent session into a short video
   atogaki library add <path...> add videos made earlier; a path is a file or a folder
   atogaki validate [storyboard] check a storyboard edited by hand or by a model
   atogaki animations [pack...]  list the animations of these packs, or of all you have
-  atogaki mcp                   let a coding agent plan and edit videos with tools; the
-                                agent starts this itself, once you have added it there
   atogaki update                get the latest version of Atogaki
   atogaki --version             print the version
 
@@ -46,6 +45,13 @@ Packs
                                 the published ones that you could install
   atogaki pack update [name]    get newer versions of these packs, or of all you have
   atogaki pack remove <name>    delete an installed pack
+
+Tools for coding agents, which are an add-on
+  atogaki mcp install           download the add-on, an MCP server that lets an agent
+                                plan and edit videos; nothing uses it until you add
+                                it to your agent
+  atogaki mcp                   the server itself, which the agent starts
+  atogaki mcp remove            delete the add-on
 
 Making packs
   atogaki pack new <folder>     start a pack of your own: an animation and a theme
@@ -509,8 +515,7 @@ async function run(args: string[]): Promise<number> {
     case "pack":
       return pack(target, positionals.slice(2), values, out);
     case "mcp":
-      // The protocol comes with a good deal of code that no other command needs.
-      await (await import("./mcp/index.js")).serve(await version());
+      await mcp(target, await version(), out);
       return 0;
     case "update":
       if (target) throw new Error("update always gets the latest version; for another one, see https://atogaki.dev/install/#update");

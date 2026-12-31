@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import * as sdk from "@modelcontextprotocol/server";
 import { serveStdio, StdioServerTransport, type StdioServerHandle } from "@modelcontextprotocol/server/stdio";
 import { isReadable, Projects } from "@atogaki/library";
 import type { Storyboard } from "@atogaki/schema";
@@ -34,7 +35,7 @@ const policy = (folder: string, value: unknown) => {
 
 async function connect(era: "legacy" | "modern", folder = repo): Promise<void> {
   const [ours, theirs] = InMemoryTransport.createLinkedPair();
-  connection = serveStdio(() => createServer({ version: "1.2.3", folder }), { transport: theirs });
+  connection = serveStdio(() => createServer(sdk, { version: "1.2.3", folder }), { transport: theirs });
   client = new Client({ name: "test", version: "1" }, { versionNegotiation: { mode: era === "legacy" ? "legacy" : { pin: "2026-07-28" } } });
   await client.connect(ours);
 }
@@ -90,7 +91,7 @@ describe("the server", () => {
     const direct = vi.spyOn(process.stdout, "write");
     let written = "";
     output.on("data", (chunk: Buffer) => (written += chunk));
-    const served = serveStdio(() => createServer({ version: "1.2.3", folder: repo }), { transport: new StdioServerTransport(input, output) });
+    const served = serveStdio(() => createServer(sdk, { version: "1.2.3", folder: repo }), { transport: new StdioServerTransport(input, output) });
     const send = (message: object) => input.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
     send({ id: 0, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } } });
     send({ method: "notifications/initialized" });

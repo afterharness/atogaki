@@ -1,0 +1,10 @@
+{
+  "name": "atogaki-mcp-addon",
+  "description": "What `atogaki mcp install` downloads, at the versions that this Atogaki was tested with",
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
+  }
+}

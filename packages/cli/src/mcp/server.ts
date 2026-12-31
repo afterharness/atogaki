@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
+import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { redactor } from "@atogaki/adapters";
 import { applyEdits, type Edit } from "@atogaki/director";
 import { Cut, onScreenText, type Storyboard } from "@atogaki/schema";
@@ -9,6 +9,7 @@ import { policyFor, savedStyle, type Policy } from "../policy.js";
 import { commitWork, draft, findSession, openSession, planWork, sessionsIn, wholeSession } from "../sessions.js";
 import { findProject, keepEdits, nameOf, openProject, projects, replaceBoard, type Project } from "../store.js";
 import { applyPolicy, planNotes } from "../video.js";
+import type { Sdk } from "./addon.js";
 import { checkLook, findLooks } from "./looks.js";
 import { BoardView, describe, viewOf } from "./view.js";
 
@@ -98,9 +99,10 @@ export interface ServerOptions {
  * The tools of `atogaki mcp`. They do what the commands do, with two limits
  * that a command cannot have: a storyboard can only be changed by the rules of
  * `applyEdits`, and no tool takes or gives an approval code.
+ * @param sdk the add-on, which is why nothing here may import it.
  */
-export function createServer(options: ServerOptions): McpServer {
-  const server = new McpServer(
+export function createServer(sdk: Pick<Sdk, "McpServer">, options: ServerOptions): McpServer {
+  const server = new sdk.McpServer(
     { name: "atogaki", title: "Atogaki", version: options.version },
     // The SDK's own logger writes to standard output, which is not its to use.
     { instructions: INSTRUCTIONS, logger: { warn: (...parts) => console.error(...parts) } },
