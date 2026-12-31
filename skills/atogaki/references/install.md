@@ -30,6 +30,25 @@ export HYPERFRAMES_BROWSER_PATH="$(command -v chromium)"
 
 A bare Linux server on x64 may lack libraries that Chrome needs. Installing the same package brings them along.
 
+## The MCP add-on
+
+Only when the user asks for it. It gives an agent tools for making videos, does not come with Atogaki, and needs 0.6.0 or newer:
+
+```sh
+atogaki mcp install    # download it into ~/.atogaki/mcp
+```
+
+Nothing uses it until the user adds it to their agent. Show them the command for theirs, and let them decide:
+
+| Agent | Command |
+| --- | --- |
+| Claude Code | `claude mcp add --scope user atogaki -- atogaki mcp` |
+| Codex | `codex mcp add atogaki -- atogaki mcp` |
+| OpenCode | `opencode mcp add --global atogaki -- atogaki mcp` |
+| Pi | `pi mcp add atogaki -- atogaki mcp` |
+
+The tools are there in the next session. `atogaki mcp remove` deletes the add-on; the agent's own settings have to be changed back separately.
+
 ## When something goes wrong
 
 | It says | Do |
@@ -39,6 +58,7 @@ A bare Linux server on x64 may lack libraries that Chrome needs. Installing the 
 | `pack "…" not found` | See "Get more packs" in [looks.md](looks.md) for how to get a published pack. The path of a folder has to start with `./` |
 | `it was made for a newer Atogaki` | Run `atogaki update` |
 | `it was made for an older Atogaki` | Run `atogaki pack update <name>`. If there is no newer version, the pack does not work any more |
+| `the MCP server is an add-on` or `the MCP add-on belongs to another version` | The user's agent is set up to use the add-on. Run `atogaki mcp install`, with their consent |
 | `could not reach afterharness.github.io` | The list of published packs needs the network. Packs that are installed do not |
 | `no saved sessions found` | There is no session on this computer for an agent that Atogaki reads. Pass the path of a session file |
 | `videos are not allowed` | The repo's or the user's policy forbids it. Pass on the reason and stop |

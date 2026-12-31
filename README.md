@@ -29,6 +29,17 @@ Then ask for what you want, in Claude Code, Codex, OpenCode, or Pi:
 
 The agent offers to install the `atogaki` command if it is missing, plans the video, and trims it. Then it shows you every word that will be on screen, and renders only once you agree. The same skill can restyle a video, or make a theme or animation of your own.
 
+#### MCP server
+
+The skill is all that most people need. If you would rather give your agent tools than commands, there is an MCP server too. It is an add-on that does not come with Atogaki, and nothing uses it until you add it to your agent:
+
+```sh
+atogaki mcp install                                          # download the add-on
+claude mcp add --scope user atogaki -- atogaki mcp           # let Claude Code use it
+```
+
+Its tools can only leave steps and sentences out and change timing and looks, so an agent cannot reword anything with them. You approve the text on a page on your own computer. See [how it works](https://atogaki.dev/mcp/), also for Codex, OpenCode, and Pi. `atogaki mcp remove` deletes it.
+
 ### On the command line
 
 ```sh
@@ -184,7 +195,9 @@ Sessions are only ever read. Atogaki's own files live in `~/.atogaki`.
 
 Without a file, everything is shown, whoever owns the repo: abstract mode is only ever on when you ask for it, here or with `--abstract`. Your own `~/.atogaki/config.json` can also set a `policy`, which can only make things stricter.
 
-**The network** is only used to download things: Chrome before the first render, packs when you list, search for, install, or update them, and Atogaki itself when you run `atogaki update`. It never looks for updates on its own. The browser that renders a video has no network at all, so a pack cannot send your session anywhere. `atogaki preview` opens in your own browser, where the page itself blocks requests and navigation. A pack that sets out to get around that could, so preview only with packs you trust.
+**The network** is only used to download things: Chrome before the first render, packs when you list, search for, install, or update them, the MCP add-on when you run `atogaki mcp install`, and Atogaki itself when you run `atogaki update`. It never looks for updates on its own. The browser that renders a video has no network at all, so a pack cannot send your session anywhere. `atogaki preview` opens in your own browser, where the page itself blocks requests and navigation. A pack that sets out to get around that could, so preview only with packs you trust.
+
+**The MCP server**, if you add it, runs on your computer and uploads nothing. What its tools return goes to your agent, and so to the company behind its model, as everything that an agent reads does. That is redacted text, and code only when the agent asks for all on-screen text or looks at frames. Sessions of other folders are only listed when it asks for that folder.
 
 ## How it works
 
@@ -202,7 +215,7 @@ session file → capture + redact → session.jsonl → director → storyboard.
 | `packs` | Installs published packs, and finds those on this computer |
 | `render` | The only code that knows about HyperFrames |
 | `library` | The list of rendered videos, in `~/.atogaki/library.json`, and their posters |
-| `cli` | The `atogaki` command. In a terminal it draws with Ink, from `src/ui`. Anywhere else it prints the plain lines of `src/plain.ts`, which scripts and coding agents read |
+| `cli` | The `atogaki` command. In a terminal it draws with Ink, from `src/ui`. Anywhere else it prints the plain lines of `src/plain.ts`, which scripts and coding agents read. The MCP server is in `src/mcp` |
 
 [`examples`](examples) holds storyboards made from the sessions that built this repo; try `atogaki render examples/redaction.json`.
 
@@ -220,6 +233,8 @@ just release                  # makes the files of a release, without publishing
 ```
 
 Before a release, `just pin-packs` takes the newest `arcade`, `blueprint`, and `terminal` along, and `just test-published` tests every published pack with this checkout. Run the second one after any change to `stage` or to the formats of packs, too. If packs made before the change cannot work any more, raise `PACK_API` in `packages/schema/src/pack.ts`.
+
+The MCP SDK is only a development dependency. What `atogaki mcp install` downloads is locked in `packages/cli/addon`. To raise the SDK's version, change it in `packages/cli/package.json` and in `addon/package.json`, and run `npm install --package-lock-only` in a copy of `addon` outside of this repo; a test checks that both have the same.
 
 To work on a published pack, clone `atogaki-packs` next to this checkout.
 
