@@ -58,9 +58,29 @@ export async function installPacks(names: string[], out: Output): Promise<void> 
   out.next("Use it with", `atogaki plan latest --pack ${last}`);
 }
 
-/** Lists the packs on this computer, and where they are, as their code is there to read and change. */
+/** How long the list of packs on this computer waits for the published ones, in milliseconds. */
+const BRIEF = 5_000;
+
+/**
+ * Lists the packs on this computer, and where they are, as their code is there
+ * to read and change. After them come the published ones that are not here
+ * yet. Without a network there is only a note in their place, since what is on
+ * this computer is the answer either way.
+ */
 export async function printPacks(out: Output): Promise<void> {
-  out.packs(await listPacks());
+  const local = await listPacks();
+  out.packs(local);
+  let packs: PackListing[];
+  try {
+    packs = await readIndex(AbortSignal.timeout(BRIEF));
+  } catch (error) {
+    out.note(`The packs that you could install are not shown: ${(error as Error).message}`);
+    return;
+  }
+  const others = packs.filter(({ name }) => !local.some((pack) => pack.name === name));
+  if (others.length === 0) return;
+  out.available(others);
+  out.next("Get one with", "atogaki pack install <name>");
 }
 
 /** Installs the newer versions of these packs, or of all there are. */

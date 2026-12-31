@@ -95,7 +95,7 @@ These four come with Atogaki. More are in the [gallery](https://atogaki.dev/gall
 ```sh
 atogaki pack search                                # what is published
 atogaki pack install <name>                        # into ~/.atogaki/packs
-atogaki pack list                                  # what you have, and where
+atogaki pack list                                  # what you have and where, and what you could install
 atogaki pack update                                # newer versions of all of them
 atogaki pack remove <name>
 ```
@@ -174,7 +174,7 @@ Sessions are only ever read. Atogaki's own files live in `~/.atogaki`.
 
 Without a file, everything is shown, whoever owns the repo: abstract mode is only ever on when you ask for it, here or with `--abstract`. Your own `~/.atogaki/config.json` can also set a `policy`, which can only make things stricter.
 
-**The network** is only used to download things: Chrome before the first render, packs when you search for, install, or update them, and Atogaki itself when you run `atogaki update`. It never looks for updates on its own. The browser that renders a video has no network at all, so a pack cannot send your session anywhere. `atogaki preview` opens in your own browser, where the page itself blocks requests and navigation. A pack that sets out to get around that could, so preview only with packs you trust.
+**The network** is only used to download things: Chrome before the first render, packs when you list, search for, install, or update them, and Atogaki itself when you run `atogaki update`. It never looks for updates on its own. The browser that renders a video has no network at all, so a pack cannot send your session anywhere. `atogaki preview` opens in your own browser, where the page itself blocks requests and navigation. A pack that sets out to get around that could, so preview only with packs you trust.
 
 ## How it works
 

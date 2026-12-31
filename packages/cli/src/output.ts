@@ -44,6 +44,8 @@ export interface Output {
   added(result: ImportResult): void;
   published(packs: FoundPack[]): void;
   packs(packs: LocalPack[]): void;
+  /** Published packs that are not on this computer, to go below those that are. */
+  available(packs: PackListing[]): void;
   animations(packs: { pack: string; animations: Record<string, string[]> }[]): void;
   /** The result of one check of a pack, without repeats. */
   check(check: PackCheck): void;

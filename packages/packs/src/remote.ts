@@ -5,15 +5,17 @@ import { PackIndex, type PackListing } from "@atogaki/schema";
 /** Where the list of published packs is. `ATOGAKI_PACKS` names another one, such as a file while it is being worked on. */
 export const indexAddress = (): string => process.env.ATOGAKI_PACKS ?? "https://afterharness.github.io/atogaki-packs/index.json";
 
-/** How long to wait for an answer that has not started. */
+/** How long to wait for an answer, unless whoever asks gives up before. */
 const PATIENCE = 30_000;
 
 /**
  * Asks for an address, whatever the answer is.
+ * @param options.signal gives up on it, if that is before the usual time.
  * @throws naming the host, when there is no answer.
  */
 export function reach(address: string, options: RequestInit = {}): Promise<Response> {
-  return fetch(address, { signal: AbortSignal.timeout(PATIENCE), ...options }).catch((error: Error) => {
+  const signals = [AbortSignal.timeout(PATIENCE), ...(options.signal ? [options.signal] : [])];
+  return fetch(address, { ...options, signal: AbortSignal.any(signals) }).catch((error: Error) => {
     throw new Error(`could not reach ${new URL(address).host}: ${error.cause instanceof Error ? error.cause.message : error.message}`);
   });
 }
@@ -22,9 +24,9 @@ export function reach(address: string, options: RequestInit = {}): Promise<Respo
  * Reads an address, or a file when it is a `file:` one.
  * @throws in words that tell a missing network from a missing file.
  */
-export async function load(address: string): Promise<Buffer> {
+export async function load(address: string, signal?: AbortSignal): Promise<Buffer> {
   if (address.startsWith("file:")) return readFile(fileURLToPath(address));
-  const response = await reach(address);
+  const response = await reach(address, signal ? { signal } : {});
   if (!response.ok) throw new Error(`could not download ${address}: the answer was ${response.status}`);
   return Buffer.from(await response.arrayBuffer());
 }
@@ -35,8 +37,8 @@ export async function load(address: string): Promise<Buffer> {
  * anything about the person or their work.
  * @throws when the list cannot be reached or understood.
  */
-export async function readIndex(): Promise<PackListing[]> {
-  const text = (await load(indexAddress())).toString("utf8");
+export async function readIndex(signal?: AbortSignal): Promise<PackListing[]> {
+  const text = (await load(indexAddress(), signal)).toString("utf8");
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -49,4 +51,4 @@ export async function readIndex(): Promise<PackListing[]> {
 }
 
 /** Downloads the archive of a published pack. `install` checks that it is the right one. */
-export const download = (pack: PackListing): Promise<Buffer> => load(pack.archive);
+export const download = (pack: PackListing, signal?: AbortSignal): Promise<Buffer> => load(pack.archive, signal);

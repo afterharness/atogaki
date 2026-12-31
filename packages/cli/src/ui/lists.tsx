@@ -1,6 +1,7 @@
 import type { ImportResult } from "@atogaki/library";
 import type { LocalPack } from "@atogaki/packs";
 import type { PackCheck } from "@atogaki/render";
+import type { PackListing } from "@atogaki/schema";
 import { Box, Text } from "ink";
 import type { FoundPack } from "../output.js";
 import { Bad, Brand, Facts, Good } from "./parts.js";
@@ -37,6 +38,23 @@ export function Packs({ packs }: { packs: LocalPack[] }) {
           <Text color={pack.from === "installed" ? colors.green : colors.soft}>{pack.from}</Text>
           {"  "}
           <Text color={colors.soft}>{visible(pack.dir)}</Text>
+        </Text>
+      ))}
+    </Box>
+  );
+}
+
+/** The published packs that are not on this computer. Only their names are for copying, so descriptions are cut to fit. */
+export function Available({ packs }: { packs: PackListing[] }) {
+  const name = widest(packs.map((pack) => pack.name));
+  return (
+    <Box flexDirection="column" marginY={1}>
+      <Text bold>Available to install</Text>
+      {packs.map((pack) => (
+        <Text key={pack.name} wrap="truncate-end">
+          <Text bold color={colors.blue}>{pack.name.padEnd(name)}</Text>
+          {`  ${pack.version}  `}
+          <Text color={colors.soft}>{oneLine(pack.description)}</Text>
         </Text>
       ))}
     </Box>

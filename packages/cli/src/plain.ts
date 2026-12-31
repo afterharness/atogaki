@@ -60,6 +60,11 @@ export const plain: Output = {
     for (const pack of packs) say(`${pack.name.padEnd(width)}  ${pack.version}  ${pack.from}  ${pack.dir}`);
   },
 
+  available(packs) {
+    const width = Math.max(4, ...packs.map((pack) => pack.name.length));
+    for (const pack of packs) say(`${pack.name.padEnd(width)}  ${pack.version}  available  ${pack.description}`);
+  },
+
   animations(packs) {
     for (const { pack, animations } of packs) {
       say(`${pack}`);

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Cancelled, type Output } from "../output.js";
 import { summary, type Answers } from "../setup.js";
 import { Confirm } from "./confirm.js";
-import { Added, Animations, Check, Help, Packs, Published } from "./lists.js";
+import { Added, Animations, Available, Check, Help, Packs, Published } from "./lists.js";
 import { Bad, Facts, Good } from "./parts.js";
 import { ago, Picker } from "./picker.js";
 import { clock, Progress } from "./progress.js";
@@ -60,6 +60,7 @@ export const styled: Output = {
   added: (result) => print(<Added result={result} />, UNWRAPPED),
   published: (packs) => print(<Published packs={packs} />),
   packs: (packs) => print(<Packs packs={packs} />, UNWRAPPED),
+  available: (packs) => print(<Available packs={packs} />),
   animations: (packs) => print(<Animations packs={packs} />),
   check: (check) => print(<Check check={check} />),
   checked(errors, warnings) {

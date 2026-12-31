@@ -33,7 +33,8 @@ const HELP = `atogaki: turn a coding agent session into a short video
 Packs
   atogaki pack search [word...] list published packs
   atogaki pack install <name>   install a published pack, or a .tgz file
-  atogaki pack list             list the packs you have, and their folders
+  atogaki pack list             list the packs you have, and their folders, and then
+                                the published ones that you could install
   atogaki pack update [name]    get newer versions of these packs, or of all you have
   atogaki pack remove <name>    delete an installed pack
 

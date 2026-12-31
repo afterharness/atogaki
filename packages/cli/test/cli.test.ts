@@ -283,17 +283,30 @@ describe("packs", () => {
   it("are found, installed, updated, and removed by name", async () => {
     await publish("sunset", "1.0.0");
     expect((await run("pack", "search", "EVENING")).text).toContain("1.0.0 by Sam, MIT");
+    expect((await run("pack", "list")).text).toMatch(/^core .*\n[\s\S]*sunset +1\.0\.0 +available +Warm evening colors\nGet one with: atogaki pack install <name>\n$/);
     expect((await run("pack", "search", "winter")).text).toContain("No published pack");
     expect(await run("pack", "install", "sunst")).toMatchObject({ code: 1, text: expect.stringContaining('no published pack "sunst"') });
     expect(await run("pack", "install", "sunset")).toMatchObject({ code: 0, text: expect.stringContaining("--pack sunset") });
     expect((await run("pack", "search")).text).toContain("·  installed");
-    expect((await run("pack", "list")).text).toMatch(/^core .*\n[\s\S]*sunset +1\.0\.0 +installed/);
+    expect((await run("pack", "list")).text).toMatch(/^core .*\n[\s\S]*sunset +1\.0\.0 +installed [^\n]*\n$/);
     expect((await run("pack", "update")).text).toContain("nothing to update");
     await publish("sunset", "1.1.0");
     expect((await run("pack", "update", "sunset")).text).toContain("Installed sunset 1.1.0");
     expect(await run("pack", "remove", "sunset")).toMatchObject({ code: 0 });
     expect(await run("pack", "remove", "sunset")).toMatchObject({ code: 1, text: expect.stringContaining("not installed") });
     expect((await run("pack", "remove", "core")).text).toContain("came with Atogaki");
+  });
+
+  it("on this computer are listed without a network too, or with a list that makes no sense", async () => {
+    installTheme("sunset");
+    writeFileSync(join(root, "broken.json"), "<html>");
+    for (const [address, reason] of [["file:///nowhere/index.json", "ENOENT"], ["http://127.0.0.1:1/index.json", "could not reach 127.0.0.1:1"], [String(pathToFileURL(join(root, "broken.json"))), "not valid JSON"]] as const) {
+      process.env.ATOGAKI_PACKS = address;
+      const { code, text } = await run("pack", "list");
+      expect(code).toBe(0);
+      expect(text).toMatch(/\nsunset +1\.0\.0 +installed .*\nThe packs that you could install are not shown: /);
+      expect(text).toContain(reason);
+    }
   });
 
   it("go from a folder to an archive that someone else can install", async () => {
