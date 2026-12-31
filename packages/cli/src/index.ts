@@ -2,10 +2,12 @@ import { watch } from "node:fs";
 import { readFile, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { hasBlockedName } from "@atogaki/adapters";
 import { toAbstract } from "@atogaki/director";
+import { Catalog, compareBoards, home, type Reel } from "@atogaki/library";
 import { listPacks } from "@atogaki/packs";
 import { checkPack, checkPatterns, compose, listAnimations, locate, preview, render } from "@atogaki/render";
-import { Cut, duration, Size, type Storyboard } from "@atogaki/schema";
+import { Cut, duration, harnessName, onScreenText, Size, type Storyboard } from "@atogaki/schema";
 import { addToLibrary, recordReel } from "./library.js";
 import { examples, guide, newPack } from "./new-pack.js";
 import { Cancelled, isInteractive, openOutput, type Output } from "./output.js";
@@ -13,7 +15,7 @@ import { browsePacks, installPacks, printPacks, removePacks, searchPacks, update
 import { policyFor, savedStyle, type Style } from "./policy.js";
 import { allSessions, commitWork, findSession, openSession, planWork, wholeSession, type Opened } from "./sessions.js";
 import { destination, fileName, findChoices, findPacks, findTheme, formatOf, outline, planOf, styleOf, workOf, type Answers, type Format } from "./setup.js";
-import { approve, isApproved, openProject, textHash, type Project } from "./store.js";
+import { approve, findProject, isApproved, keepEdits, nameOf, openProject, projects, textHash, type Project } from "./store.js";
 import { update } from "./update.js";
 
 const HELP = `atogaki: turn a coding agent session into a short video
@@ -24,6 +26,10 @@ const HELP = `atogaki: turn a coding agent session into a short video
   atogaki preview [storyboard]  open the cut in a browser, reloading on edits
   atogaki review [storyboard]   list every string that will appear on screen
   atogaki render [storyboard]   write the video
+  atogaki history [storyboard]  list the versions of a storyboard; --diff compares two
+  atogaki restore <version>     go back to a version, and keep what is there now; add a
+                                storyboard to do it for another one than the last
+  atogaki restore <video>       go back to the storyboard of a video you rendered
   atogaki library add <path...> add videos made earlier; a path is a file or a folder
   atogaki validate [storyboard] check a storyboard edited by hand or by a model
   atogaki animations [pack...]  list the animations of these packs, or of all you have
@@ -79,6 +85,9 @@ Rendering
 Review
   --approve <code>              approve the text that "atogaki review" printed the code for
 
+History
+  --diff <number,number>        show what changed between two versions
+
 For update
   --check                       only tell whether there is a newer version
   --force                       install the latest release even in place of a checkout
@@ -101,6 +110,7 @@ const OPTIONS = {
   docker: { type: "boolean" },
   mute: { type: "boolean" },
   approve: { type: "string" },
+  diff: { type: "string" },
   check: { type: "boolean" },
   force: { type: "boolean" },
   port: { type: "string" },
@@ -177,6 +187,13 @@ async function applyPolicy(project: Project, out: Output, abstract = false): Pro
   return mustHide ? toAbstract(project.board) : project.board;
 }
 
+/** Opens a storyboard and saves what was edited in it. Checking a storyboard still works when that does not. */
+async function openEdited(target: string | undefined, out: Output): Promise<Project> {
+  const project = await openProject(target);
+  await keepEdits(project).catch((error: Error) => noteOnce(out, `This storyboard could not be added to its history: ${error.message}`));
+  return project;
+}
+
 /** Shows all text and records approval. Returns whether it was given. */
 async function review(board: Storyboard, out: Output, code?: string): Promise<boolean> {
   const hash = textHash(board);
@@ -227,6 +244,26 @@ function renderSettings(values: Values): RenderSettings {
   };
 }
 
+/** Saves a storyboard as it was drawn, and what it was drawn from. */
+async function keepRendered(project: Project, board: Storyboard): Promise<Reel["storyboard"]> {
+  const { number: from } = await keepEdits(project);
+  const { number: version } = await projects().save(nameOf(project), board, "rendered", from);
+  return { project: nameOf(project), version };
+}
+
+/**
+ * Makes sure that no name on the blocklist gets into a video. Redaction takes
+ * them out when a session is planned, but a name can be added to the list
+ * after that, and older versions of a storyboard can be brought back.
+ * @throws naming the step, though not the name.
+ */
+function checkNames(board: Storyboard, blocklist: string[]): void {
+  // The credit always names the harness, whatever is on the list.
+  const own = onScreenText(board).filter(({ text }) => text !== harnessName(board.source.harness));
+  const found = own.find(({ text }) => hasBlockedName(text, blocklist));
+  if (found) throw new Error(`a name on your blocklist is in this storyboard, at ${found.step}; plan the session again, which leaves it out, or take it out yourself`);
+}
+
 /** Renders a storyboard as it is, once its text is approved. */
 async function renderBoard(project: Project, board: Storyboard, settings: RenderSettings, out: Output): Promise<number> {
   if (!(await isApproved(board)) && !(await review(board, out))) {
@@ -239,6 +276,7 @@ async function renderBoard(project: Project, board: Storyboard, settings: Render
   await compose(board, {
     size,
     dir,
+    onNote: (text) => noteOnce(out, text),
     ...(fps ? { fps } : {}),
     ...(settings.mute || format === "gif" ? { mute: true } : {}),
   });
@@ -258,12 +296,65 @@ async function renderBoard(project: Project, board: Storyboard, settings: Render
     await rm(dir, { recursive: true, force: true });
   }
   out.rendered({ file: output, seconds: duration(board), took: performance.now() - started });
-  await recordReel(board, output).catch((error: Error) => out.note(`The video is fine, but it could not be added to the library: ${error.message}`));
+  const storyboard = await keepRendered(project, board).catch((error: Error) => {
+    out.note(`The video is fine, but its storyboard could not be kept: ${error.message}`);
+    return undefined;
+  });
+  await recordReel(board, output, storyboard).catch((error: Error) => out.note(`The video is fine, but it could not be added to the library: ${error.message}`));
   return 0;
 }
 
-const renderProject = async (project: Project, values: Values, out: Output): Promise<number> =>
-  renderBoard(project, restyle(await applyPolicy(project, out, values.abstract), values), renderSettings(values), out);
+async function renderProject(project: Project, values: Values, out: Output): Promise<number> {
+  const settings = renderSettings(values);
+  const board = restyle(await applyPolicy(project, out, values.abstract), values);
+  checkNames(board, (await policyFor(project.cwd)).blocklist);
+  return renderBoard(project, board, settings, out);
+}
+
+/** Lists the versions of a storyboard, or what changed between two of them. */
+async function history(target: string | undefined, values: Values, out: Output): Promise<void> {
+  const name = nameOf(await findProject(target));
+  if (values.diff !== undefined) {
+    const [from, to, ...rest] = values.diff.split(",").map(Number);
+    if (!from || !to || rest.length > 0) throw new Error("--diff takes the numbers of two versions, such as 2,5");
+    const [before, after] = await Promise.all([projects().read(name, from), projects().read(name, to)]);
+    out.changes(compareBoards(before.board, after.board));
+    return;
+  }
+  const [versions, current] = await Promise.all([projects().list(name), projects().current(name)]);
+  if (versions.length === 0) {
+    out.note("This storyboard has no versions yet. One is saved when you plan, review, validate, or render it.");
+    return;
+  }
+  out.history(versions.map((version) => ({ ...version, isCurrent: version.number === current })));
+  if (current === undefined) out.note("The storyboard was edited since. That is kept too before anything replaces it.");
+}
+
+/**
+ * Finds the version that someone asks for by its number, or by a video.
+ * @throws when there is none.
+ */
+async function findVersion(wanted: string, target: string | undefined): Promise<{ project: string; version: number }> {
+  if (/^\d+$/.test(wanted)) {
+    const place = await findProject(target);
+    return { project: nameOf(place), version: Number(wanted) };
+  }
+  if (target) throw new Error("a video has only one storyboard, so give nothing after its path");
+  const reel = await new Catalog(home()).find(wanted);
+  if (!reel) throw new Error(`${wanted} is neither the number of a version nor a video in your library`);
+  if (!reel.storyboard) throw new Error("the storyboard of this video was not kept, as it was not rendered by Atogaki 0.6.0 or newer");
+  return reel.storyboard;
+}
+
+/** Makes an earlier version the storyboard again. */
+async function restore(wanted: string | undefined, target: string | undefined, out: Output): Promise<void> {
+  if (!wanted) throw new Error("name the version to go back to, from atogaki history, or a video");
+  const { project, version } = await findVersion(wanted, target);
+  const { file, invalid } = await projects().restore(project, version);
+  if (invalid) out.note(`The storyboard that was here before is not a valid one, so it was set aside: ${invalid}`);
+  out.done(`Version ${version} is the storyboard again.`);
+  out.line(file);
+}
 
 /** Adds videos made earlier to the library. */
 async function library(command: string | undefined, paths: string[], values: Values, out: Output): Promise<number> {
@@ -278,7 +369,7 @@ async function previewProject(project: Project, target: string | undefined, valu
   const size = oneOf("size", values.size, Size.options) ?? "16:9";
   const dir = join(project.dir, "preview");
   const write = async (current: Project) =>
-    compose(restyle(await applyPolicy(current, out, values.abstract), values), { size, dir, inPlace: true, ...(values.mute ? { mute: true } : {}) });
+    compose(restyle(await applyPolicy(current, out, values.abstract), values), { size, dir, inPlace: true, onNote: (text) => noteOnce(out, text), ...(values.mute ? { mute: true } : {}) });
   await write(project);
   let timer: NodeJS.Timeout | undefined;
   const watcher = watch(dirname(project.file), (_event, name) => {
@@ -312,7 +403,8 @@ async function pick(out: Output) {
 }
 
 /** Shows a storyboard that was just planned, and what the person should know about it. */
-function showPlan({ ref, policy }: Opened, { board, file }: Project, abstract: boolean | undefined, out: Output): void {
+function showPlan({ ref, policy }: Opened, { board, file, invalid }: Project & { invalid?: string }, abstract: boolean | undefined, out: Output): void {
+  if (invalid) noteOnce(out, `The storyboard that was here before is not a valid one, so it was set aside: ${invalid}`);
   if (board.mode === "abstract" && !abstract) noteOnce(out, `Abstract mode: ${policy.reason}`);
   if (policy.isLost && board.mode === "public") noteOnce(out, `The folder of this session is gone, so Atogaki could not check it for a policy: ${ref.cwd}`);
   out.storyboard(board);
@@ -488,13 +580,19 @@ async function run(args: string[]): Promise<number> {
     case "preview":
       return previewProject(await openProject(target), target, values, out);
     case "review":
-      return (await review(await applyPolicy(await openProject(target), out, values.abstract), out, values.approve)) ? 0 : 2;
+      return (await review(await applyPolicy(await openEdited(target, out), out, values.abstract), out, values.approve)) ? 0 : 2;
     case "render":
       return renderProject(await openProject(target), values, out);
+    case "history":
+      await history(target, values, out);
+      return 0;
+    case "restore":
+      await restore(target, positionals[2], out);
+      return 0;
     case "library":
       return library(target, positionals.slice(2), values, out);
     case "validate":
-      out.storyboard((await openProject(target)).board);
+      out.storyboard((await openEdited(target, out)).board);
       return 0;
     case "animations":
       out.animations(await listAnimations(positionals.slice(1)));

@@ -1,4 +1,4 @@
-import type { Step, Storyboard } from "@atogaki/schema/browser";
+import { seedsOf, type Step, type Storyboard } from "@atogaki/schema/browser";
 import { createRng } from "./rng.js";
 import type { Animation, Pack } from "./scene.js";
 
@@ -43,6 +43,9 @@ export function allowed(animation: Named, patterns: string[], all: Named[]): boo
  * ones written most specifically for the step, or for abstract mode when the
  * film is in it, and avoids repeats.
  *
+ * A step can name its animation itself. That goes before the list, but not
+ * before what the animation needs, nor before what abstract mode leaves out.
+ *
  * @param packs the main pack first, and the core pack last.
  * @param coreJoins whether the core pack is part of the pool from the start.
  */
@@ -50,11 +53,18 @@ export function selectAnimations(board: Storyboard, packs: Pack[], coreJoins = p
   const all = packs.flatMap((pack) => pack.animations);
   const patterns = board.animations ?? [];
   const hidden = board.mode === "abstract";
-  const usable = all.filter((item) => (item.abstract ?? hidden) === hidden && allowed(item, patterns, all));
+  const suited = all.filter((item) => (item.abstract ?? hidden) === hidden);
+  const usable = suited.filter((item) => allowed(item, patterns, all));
   const named = new Set(patterns.filter((pattern) => !pattern.startsWith("!")));
   const core = new Set(coreJoins ? [] : packs.at(-1)?.animations);
   const used: Animation[] = [];
+  const seeds = seedsOf(board.steps);
   return board.steps.map((step, index) => {
+    const pinned = suited.find((item) => item.id === step.animation && fits(item, step));
+    if (pinned) {
+      used.push(pinned);
+      return pinned;
+    }
     const matches = usable.filter((item) => fits(item, step));
     const first = matches.filter((item) => !core.has(item) || named.has(item.id));
     const wide = first.length > 0 ? first : matches;
@@ -67,7 +77,7 @@ export function selectAnimations(board: Storyboard, packs: Pack[], coreJoins = p
       const recent = used.findLast((other) => other.handles === item.handles) === item;
       return ((1 + 2 * Object.keys(item.when ?? {}).length + (item.abstract ? 3 : 0)) * (recent ? 0.05 : 1)) / 2 ** uses;
     });
-    let roll = createRng(board.seed, index)() * weights.reduce((sum, weight) => sum + weight, 0);
+    let roll = createRng(board.seed, seeds[index] as number)() * weights.reduce((sum, weight) => sum + weight, 0);
     const at = weights.findIndex((weight) => (roll -= weight) < 0);
     const picked = pool[at < 0 ? pool.length - 1 : at] as Animation;
     used.push(picked);

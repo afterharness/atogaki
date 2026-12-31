@@ -11,7 +11,7 @@ import { Packs as Browser } from "./packs.js";
 import { ago, Picker } from "./picker.js";
 import { clock, Progress } from "./progress.js";
 import { Setup } from "./setup.js";
-import { StoryboardView, TextView } from "./storyboard.js";
+import { ChangesView, HistoryView, StoryboardView, TextView } from "./storyboard.js";
 import { colors, oneLine, visible } from "./theme.js";
 
 /** Wider than any line, so that Ink leaves wrapping to the terminal, which copies wrapped lines as one. */
@@ -58,6 +58,8 @@ export const styled: Output = {
   help: (text) => print(<Help text={text} />, UNWRAPPED),
   storyboard: (board) => print(<StoryboardView board={board} width={width()} />),
   text: (board) => print(<TextView board={board} />),
+  history: (entries) => print(<HistoryView entries={entries} />),
+  changes: (changes) => print(<ChangesView changes={changes} />),
   added: (result) => print(<Added result={result} />, UNWRAPPED),
   published: (packs) => print(<Published packs={packs} />),
   packs: (packs) => print(<Packs packs={packs} />, UNWRAPPED),

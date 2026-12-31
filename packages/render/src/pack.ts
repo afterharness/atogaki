@@ -4,12 +4,13 @@ import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { listPacks, locatePack } from "@atogaki/packs";
-import { parsePackManifest, parseSounds, parseTheme, type Action, type Sounds } from "@atogaki/schema";
+import { parsePackManifest, parseSounds, parseTheme, type Action, type Sounds, type Storyboard } from "@atogaki/schema";
 import { allowed, THEMES, type Theme } from "@atogaki/stage";
 
 /** A pack found on disk. Its code has not been run, only located. */
 export interface PackRef {
   id: string;
+  version?: string;
   /** What it is, in the words of who made it. */
   description?: string;
   /** Browser entry point, bundled into the page. A pack of only a theme or sounds has none. */
@@ -103,10 +104,10 @@ export async function resolvePack(name: string, cwd = process.cwd()): Promise<Pa
     throw new Error(isPath(name) ? `there is no pack in ${dir}` : `pack "${name}" not found; if it is a published one, get it with: atogaki pack install ${name}`);
   }
   const manifest = await readPart(join(dir, "package.json"), (text) => {
-    const { name: called, description, atogaki } = JSON.parse(text) as { name?: unknown; description?: unknown; atogaki?: unknown };
+    const { name: called, version, description, atogaki } = JSON.parse(text) as { name?: unknown; version?: unknown; description?: unknown; atogaki?: unknown };
     if (typeof called !== "string" || called === "") throw new Error("a pack needs a name");
     if (atogaki === undefined) throw new Error(`${called} is not an Atogaki pack: there is no "atogaki" in it`);
-    return { name: called === CORE ? "core" : called, description, ...parsePackManifest(atogaki) };
+    return { name: called === CORE ? "core" : called, version, description, ...parsePackManifest(atogaki) };
   });
   const theme = manifest.theme ? await readPart(partOf(dir, manifest.theme), parseTheme) : undefined;
   const sounds = manifest.sounds ? await readPart(partOf(dir, manifest.sounds), parseSounds) : undefined;
@@ -114,6 +115,7 @@ export async function resolvePack(name: string, cwd = process.cwd()): Promise<Pa
     id: manifest.name,
     dir,
     animations: manifest.animations,
+    ...(typeof manifest.version === "string" ? { version: manifest.version } : {}),
     ...(typeof manifest.description === "string" ? { description: manifest.description } : {}),
     ...(manifest.entry ? { entry: partOf(dir, manifest.entry) } : {}),
     ...(theme ? { theme } : {}),
@@ -159,6 +161,23 @@ export function checkPatterns(patterns: string[], packs: PackRef[]): void {
     if (ids.some((id) => matches(id, bare))) continue;
     throw new Error(`no animation matches "${pattern}" in ${packs.map((pack) => pack.id).join(", ")}; see \`atogaki animations\``);
   }
+}
+
+/**
+ * Tells which animations that steps ask for will be passed over, as far as the
+ * manifests of the packs can tell. Whether an animation has enough time and
+ * something to show is only known once its code runs, in the page.
+ */
+export function pinProblems(board: Storyboard, packs: PackRef[]): string[] {
+  return board.steps.flatMap(({ id, action, animation }) => {
+    if (!animation) return [];
+    const actions = packs.flatMap((pack) => Object.entries(pack.animations).filter(([, names]) => names.some((name) => `${pack.id}/${name}` === animation)).map(([key]) => key));
+    if (actions.includes(action)) return [];
+    // A pack need not list its animations, and then its manifest says nothing about them.
+    if (packs.some((pack) => animation.startsWith(`${pack.id}/`) && Object.keys(pack.animations).length === 0)) return [];
+    const reason = actions.length > 0 ? `it is for ${actions.join(" and ")}, and this is ${action}` : `it is not in ${packs.map((pack) => pack.id).join(", ")}`;
+    return [`Step ${id} asks for the animation ${animation}, but ${reason}. Another one plays instead.`];
+  });
 }
 
 /**

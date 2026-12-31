@@ -271,6 +271,23 @@ exports[`lists the steps and the text of a storyboard, and how to approve it 4`]
 }
 `;
 
+exports[`lists versions, and what changed between two 1`] = `
+"  1  <time>  edited            27.2 s    core
+  2  <time>  edited from 1     26.7 s    core + night  ·  current
+"
+`;
+
+exports[`lists versions, and what changed between two 2`] = `
+{
+  "code": 0,
+  "err": "",
+  "out": "theme: none -> night
+-   3  search  rateLimit
+~   2  read    src/limiter.ts  src/api/router.ts  src/api/middleware/auth.ts  src/store/redis.t  ·  1.4 s -> 1.9 s
+",
+}
+`;
+
 exports[`lists what the library took in, and what it did not 1`] = `
 {
   "code": 0,
@@ -320,6 +337,10 @@ exports[`prints help, and errors on stderr 1`] = `
   atogaki preview [storyboard]  open the cut in a browser, reloading on edits
   atogaki review [storyboard]   list every string that will appear on screen
   atogaki render [storyboard]   write the video
+  atogaki history [storyboard]  list the versions of a storyboard; --diff compares two
+  atogaki restore <version>     go back to a version, and keep what is there now; add a
+                                storyboard to do it for another one than the last
+  atogaki restore <video>       go back to the storyboard of a video you rendered
   atogaki library add <path...> add videos made earlier; a path is a file or a folder
   atogaki validate [storyboard] check a storyboard edited by hand or by a model
   atogaki animations [pack...]  list the animations of these packs, or of all you have
@@ -374,6 +395,9 @@ Rendering
 
 Review
   --approve <code>              approve the text that "atogaki review" printed the code for
+
+History
+  --diff <number,number>        show what changed between two versions
 
 For update
   --check                       only tell whether there is a newer version

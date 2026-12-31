@@ -53,6 +53,21 @@ If the command is missing, or something it needs is, read [references/install.md
 
    Tell the user where the file is. It is also added to their library. Changing any text voids the approval: go back to step 3. Changing the look or the timing does not.
 
+## Change an earlier video, or go back
+
+Every plan, edit, and render of a storyboard is kept as a version. When the user wants to change a video they made, or an edit was a mistake:
+
+```sh
+atogaki restore reel.mp4                       # go back to the storyboard of a video
+atogaki history <storyboard>                   # list the versions
+atogaki history <storyboard> --diff 2,5        # what changed between two
+atogaki restore <number> <storyboard>          # go back to a version
+```
+
+`restore` prints the path of the storyboard on the last line, and keeps what was there before as a version. Then go on from step 2 above. Text that was approved before needs no new approval; if `render` asks for one, the user decides, as always. Videos rendered before Atogaki 0.6.0 have no storyboard to go back to.
+
+To keep the animation of a step while you change the steps around it, set `"animation"` on it, such as `"core/scan"`. `atogaki animations` lists them.
+
 ## Rules
 
 - Always pass a session to `plan`, and never run `atogaki` alone: that opens a menu.

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { parseStoryboard } from "@atogaki/schema";
-import { castBoard, checkTheme, compose, filePath, locate, resolvePack, resolveTheme, sampleBoards } from "@atogaki/render";
+import { castBoard, checkTheme, compose, filePath, locate, pinProblems, resolvePack, resolveTheme, sampleBoards } from "@atogaki/render";
 import { THEMES } from "@atogaki/stage";
 
 let root: string;
@@ -162,4 +162,14 @@ describe("the pack test", () => {
     pale.colors.good = "#333344";
     expect(checkTheme(pale)).toMatchObject([{ code: "pale_theme", severity: "error", message: expect.stringContaining("colors.good") }]);
   });
+});
+
+test("a step that asks for an animation it cannot have is pointed out", async () => {
+  const core = await resolvePack("core");
+  const { full } = sampleBoards("core");
+  const [read, edit] = [core.animations.read?.[0], core.animations.edit?.[0]];
+  const pin = (animation: string) => pinProblems({ ...full, steps: full.steps.map((step) => (step.action === "read" ? { ...step, animation } : step)).filter((step, index, all) => all.findIndex(({ action }) => action === step.action) === index) }, [core]);
+  expect(pin(`core/${read}`)).toEqual([]);
+  expect(pin(`core/${edit}`)).toEqual([expect.stringMatching(/it is for edit, and this is read/)]);
+  expect(pin("arcade/none")).toEqual([expect.stringMatching(/it is not in core/)]);
 });

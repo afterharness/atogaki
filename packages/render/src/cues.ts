@@ -1,4 +1,4 @@
-import { schedule, type Cue, type Sounds, type Step, type Storyboard } from "@atogaki/schema";
+import { schedule, seedsOf, type Cue, type Sounds, type Step, type Storyboard } from "@atogaki/schema";
 import { clamp, createRng, lineWeight, pieces, type Rng } from "@atogaki/stage";
 
 /** One sound at one moment. */
@@ -100,6 +100,7 @@ function turn(voices: string | string[], rng: Rng, last: string | undefined): st
  */
 export function hits(board: Storyboard, sounds: Sounds): Hit[] {
   const slots = schedule(board);
+  const seeds = seedsOf(board.steps);
   const known = new Set((board.repo ?? []).map((file) => file.path));
   const list = board.steps.flatMap((step, index) => {
     const { start, end } = slots[index] as { start: number; end: number };
@@ -107,7 +108,7 @@ export function hits(board: Storyboard, sounds: Sounds): Hit[] {
     for (const path of [...visited, ...(step.also ?? []).map((file) => file.path)]) known.add(path);
     return (sounds.cues[step.action] ?? []).flatMap((cue, nth): Hit[] => {
       if (!fits(cue, step)) return [];
-      const rng = createRng(board.seed, index, nth, 77);
+      const rng = createRng(board.seed, seeds[index] as number, nth, 77);
       const from = start + (end - start) * cue.from;
       const length = Math.max(0, end - start) * Math.max(0, cue.to - cue.from);
       const found: Hit[] = [];

@@ -5,7 +5,7 @@ import { capture, claudeCode, codex, opencode, pi, type Adapter, type SessionRef
 import { direct, sliceCommit, toAbstract, type DirectOptions } from "@atogaki/director";
 import type { Session, Storyboard } from "@atogaki/schema";
 import { git, policyFor, type Policy } from "./policy.js";
-import { saveProject, type Project } from "./store.js";
+import { saveProject } from "./store.js";
 
 /** Every harness Atogaki can read, in the order they are listed. */
 export const ADAPTERS: Adapter[] = [claudeCode, codex, opencode, pi];
@@ -110,7 +110,7 @@ export const draft = ({ session, commit }: Work, options: Omit<DirectOptions, "c
  * Directs a piece of work, and saves the storyboard.
  * @param restyle last changes to the storyboard, before anything is hidden.
  */
-export async function planWork({ ref, policy }: Opened, work: Work, options: Omit<DirectOptions, "commit"> = {}, restyle = (board: Storyboard) => board): Promise<Project> {
+export async function planWork({ ref, policy }: Opened, work: Work, options: Omit<DirectOptions, "commit"> = {}, restyle = (board: Storyboard) => board): ReturnType<typeof saveProject> {
   const abstract = options.abstract || policy.level === "abstract";
   const board = restyle(draft(work, { ...options, abstract }));
   return saveProject(work.name, work.session, abstract ? toAbstract(board) : board, ref.cwd);

@@ -5,7 +5,7 @@ import { FRAMES, type Casting, type FilmData } from "@atogaki/stage";
 import { build } from "esbuild";
 import { fence } from "./fence.js";
 import { hits } from "./cues.js";
-import { checkPatterns, filePath, packageDir, resolvePack, resolveTheme } from "./pack.js";
+import { checkPatterns, filePath, packageDir, pinProblems, resolvePack, resolveTheme } from "./pack.js";
 import { loadRecordings } from "./recordings.js";
 import { mix, wav } from "./synth.js";
 
@@ -26,6 +26,8 @@ export interface ComposeOptions {
   mute?: boolean;
   /** Overwrite files in place, so a preview that is watching them survives. */
   inPlace?: boolean;
+  /** Told about parts of the storyboard that are passed over. */
+  onNote?: (text: string) => void;
 }
 
 /**
@@ -74,6 +76,7 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
 
   const packs = [...new Map([pack, ...joining].filter((item) => item.entry && item.entry !== core.entry).map((item) => [item.entry, item])).values(), core];
   checkPatterns(board.animations ?? [], packs);
+  for (const problem of pinProblems(board, packs)) options.onNote?.(problem);
   // The core stays last, where it fills gaps, unless it was asked for, or the main pack has no code.
   const isCore = !pack.entry || pack.entry === core.entry;
   const imports = packs.map((item, index) => `import pack${index} from ${JSON.stringify(item.entry)};`);

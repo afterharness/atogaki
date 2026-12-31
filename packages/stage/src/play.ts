@@ -1,5 +1,5 @@
 /// <reference types="gsap" preserve="true" />
-import type { Step } from "@atogaki/schema/browser";
+import { seedsOf, type Step } from "@atogaki/schema/browser";
 import { credit } from "./credit.js";
 import { crewStrip } from "./crew.js";
 import { castSteps } from "./cast.js";
@@ -75,6 +75,8 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
     : { board: data.board, chosen: selectAnimations(data.board, packs, coreJoins) };
   const film = pure(id, () => new Film({ ...data, board }, world, id));
 
+  const seeds = seedsOf(board.steps);
+
   const shotsAt = (t: number, scene: Scene): { animation: Animation; shot: Shot }[] =>
     board.steps.flatMap((step: Step, index) => {
       const animation = chosen[index];
@@ -95,7 +97,7 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
         age: t - start,
         seconds: end - start,
         step, data: step.data, agent, visits, scene: own || abstract !== scene.abstract ? { ...scene, abstract, ...(own ? { board: own } : {}) } : scene, frame: scene.frame, theme: scene.theme,
-        rng: createRng(board.seed, index, 7),
+        rng: createRng(board.seed, seeds[index] as number, 7),
       } as Shot;
       return [{ animation, shot }];
     });

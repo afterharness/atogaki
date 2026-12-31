@@ -1,5 +1,5 @@
 import type { DiffLine } from "./event.js";
-import type { Storyboard } from "./storyboard.js";
+import type { Step, Storyboard } from "./storyboard.js";
 
 export type * from "./event.js";
 export type * from "./storyboard.js";
@@ -76,3 +76,28 @@ export function schedule(board: Storyboard): Slot[] {
 /** Total running time in seconds. */
 export const duration = (board: Storyboard): number =>
   Math.round(Math.max(...schedule(board).map((slot) => slot.end)) * 1000) / 1000;
+
+/** A number from a text (FNV-1a), the same everywhere. */
+function hash(text: string): number {
+  let mix = 0x811c9dc5;
+  for (let index = 0; index < text.length; index++) mix = Math.imul(mix ^ text.charCodeAt(index), 0x01000193) >>> 0;
+  return mix;
+}
+
+/**
+ * The number for each step that seeds every random choice about it. It comes
+ * from the step's id and not from its place, so that the other steps keep
+ * theirs when one is deleted or moved. The steps of a new storyboard are
+ * called `s1`, `s2`, and so on, and get the numbers of their places, from 0.
+ * Steps that were copied by hand can share an id, but not a number.
+ */
+export function seedsOf(steps: Pick<Step, "id">[]): number[] {
+  const seen = new Map<string, number>();
+  return steps.map(({ id }) => {
+    const repeats = seen.get(id) ?? 0;
+    seen.set(id, repeats + 1);
+    if (repeats > 0) return hash(`${id}#${repeats}`);
+    const number = /^s(\d+)$/.exec(id)?.[1];
+    return number === undefined ? hash(id) : Number(number) - 1;
+  });
+}

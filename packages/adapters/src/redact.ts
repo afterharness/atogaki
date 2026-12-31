@@ -65,13 +65,9 @@ function redactRandom(text: string): string {
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/**
- * Builds a function that removes secrets and private names from text.
- *
- * Line breaks are always preserved, so output and diffs keep their shape.
- */
-export function redactor(options: RedactOptions = {}): (text: string) => string {
-  const blocked = (options.blocklist ?? [])
+/** Patterns for the names of a blocklist, the longest first, as one may be a part of another. */
+function blockedPatterns(blocklist: string[] = []): RegExp[] {
+  return blocklist
     .map((entry) => entry.trim())
     .filter((entry) => entry.length > 1)
     .sort((a, b) => b.length - a.length)
@@ -80,6 +76,28 @@ export function redactor(options: RedactOptions = {}): (text: string) => string 
       const tail = /\w$/.test(entry) ? "(?![A-Za-z0-9])" : "";
       return new RegExp(edge(entry[0]) + escape(entry) + tail, "gi");
     });
+}
+
+/** What redaction leaves in place of text. */
+const PLACEHOLDER = /\[(?:name|email|key|token|secret|private host|connection string)\]/g;
+
+/**
+ * Whether a text still has a name of the blocklist in it. Names can be added
+ * after a text was redacted. The words that redaction itself put there do not
+ * count, even if one of them is on the list.
+ */
+export function hasBlockedName(text: string, blocklist: string[]): boolean {
+  const own = text.replace(PLACEHOLDER, " ");
+  return blockedPatterns(blocklist).some((pattern) => pattern.test(own));
+}
+
+/**
+ * Builds a function that removes secrets and private names from text.
+ *
+ * Line breaks are always preserved, so output and diffs keep their shape.
+ */
+export function redactor(options: RedactOptions = {}): (text: string) => string {
+  const blocked = blockedPatterns(options.blocklist);
   const home = options.home ? new RegExp(`${escape(options.home)}(?=/|\\b|$)`, "g") : null;
   return (text) => {
     let clean = text;

@@ -1,66 +1,103 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, resolve } from "node:path";
-import { home } from "@atogaki/library";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { home, Projects, type Version } from "@atogaki/library";
 import { formatSession, onScreenText, parseStoryboard, type Session, type Storyboard } from "@atogaki/schema";
 
-/** A storyboard on disk and where its session came from. */
-export interface Project {
+/** Where a storyboard is, whether or not it is a valid one. */
+export interface Place {
   /** Path of `storyboard.json`. */
   file: string;
-  /** Scratch folder for compositions. */
+  /** Folder for its versions, and for compositions. */
   dir: string;
-  board: Storyboard;
   /** Directory the session ran in; decides the policy at render time too. */
   cwd: string | undefined;
 }
 
+/** A storyboard on disk and where its session came from. */
+export interface Project extends Place {
+  board: Storyboard;
+}
+
 const readText = (path: string) => readFile(path, "utf8").catch(() => null);
+
+/** The versions of all storyboards. */
+export const projects = () => new Projects(home());
+
+/** The name that a storyboard's versions are kept under. */
+export const nameOf = ({ dir }: Place): string => basename(dir);
 
 /**
  * Saves a planned session under `~/.atogaki/sessions` and makes it the current
- * one, so that `preview` and `render` need no argument.
+ * one, so that `preview` and `render` need no argument. A storyboard that is
+ * there already becomes a version first, with what was edited by hand.
+ * @returns the project, and where the earlier storyboard went if it was not a
+ * valid one.
+ * @throws when the earlier storyboard cannot be kept. It is still there then.
  */
-export async function saveProject(name: string, session: Session, board: Storyboard, cwd: string | undefined): Promise<Project> {
-  const dir = join(home(), "sessions", name.replace(/[^\w.-]/g, "_"));
+export async function saveProject(name: string, session: Session, board: Storyboard, cwd: string | undefined): Promise<Project & { invalid?: string }> {
+  const project = name.replace(/[^\w.-]/g, "_");
+  const dir = projects().dir(project);
   await mkdir(dir, { recursive: true });
+  const { invalid } = await projects().keep(project);
   const file = join(dir, "storyboard.json");
   await writeFile(join(dir, "session.jsonl"), formatSession(session));
   await writeFile(file, JSON.stringify(board, null, 2) + "\n");
   await writeFile(join(dir, "source.json"), JSON.stringify({ cwd: cwd ?? null }) + "\n");
   await writeFile(join(home(), "current"), dir);
-  return { file, dir, board, cwd };
+  await projects().save(project, board, "planned");
+  return { file, dir, board, cwd, ...(invalid ? { invalid } : {}) };
 }
 
 /**
- * Opens a storyboard by path, by saved session name, or the current one.
- * @throws when there is none, or it is not valid.
+ * Finds a storyboard by path, by saved session name, or the current one,
+ * without reading what is in it.
+ * @throws when there is none.
  */
-export async function openProject(target: string | undefined, cwd = process.cwd()): Promise<Project> {
+export async function findProject(target: string | undefined, cwd = process.cwd()): Promise<Place> {
+  const sessions = resolve(home(), "sessions");
   const candidates: string[] = [];
   if (target) {
     candidates.push(isAbsolute(target) ? target : resolve(cwd, target));
-    candidates.push(join(home(), "sessions", target, "storyboard.json"));
+    candidates.push(join(sessions, target, "storyboard.json"));
   } else {
     const current = await readText(join(home(), "current"));
     if (!current) throw new Error("nothing planned yet; run `atogaki plan` first");
-    candidates.push(join(current.trim(), "storyboard.json"));
+    candidates.push(resolve(current.trim(), "storyboard.json"));
   }
   for (const file of candidates) {
-    const text = await readText(file);
-    if (text === null) continue;
     const folder = dirname(file);
+    // One that was deleted can be brought back, as long as its versions are there.
+    const isKept = folder.startsWith(sessions) && existsSync(join(folder, "versions"));
+    if ((await readText(file)) === null && !isKept) continue;
     const source = await readText(join(folder, "source.json"));
-    const isSaved = source !== null && folder.startsWith(join(home(), "sessions"));
+    const isSaved = source !== null && folder.startsWith(sessions);
     const key = createHash("sha256").update(file).digest("hex").slice(0, 12);
     return {
       file,
-      dir: isSaved ? folder : join(home(), "sessions", `file-${key}`),
-      board: parse(text, file),
+      dir: isSaved ? folder : join(sessions, `file-${key}`),
       cwd: isSaved ? ((JSON.parse(source) as { cwd: string | null }).cwd ?? undefined) : folder,
     };
   }
   throw new Error(`no storyboard at ${candidates[0]}`);
+}
+
+/**
+ * Opens a storyboard, found as `findProject` does.
+ * @throws when there is none, or it is not valid.
+ */
+export async function openProject(target: string | undefined, cwd = process.cwd()): Promise<Project> {
+  const place = await findProject(target, cwd);
+  const text = await readText(place.file);
+  if (text === null) throw new Error(`no storyboard at ${place.file}; see its versions with: atogaki history ${nameOf(place)}`);
+  return { ...place, board: parse(text, place.file) };
+}
+
+/** Saves the storyboard as it was opened, if it was edited since the last version. */
+export async function keepEdits(project: Project): Promise<Version> {
+  if (dirname(project.file) !== project.dir) await projects().linkOutside(nameOf(project), project.file);
+  return projects().save(nameOf(project), project.board, "edited");
 }
 
 /** @throws naming the file and what is wrong with it. */

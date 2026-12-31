@@ -1,5 +1,6 @@
+import { basename } from "node:path";
 import type { SessionRef } from "@atogaki/adapters";
-import type { ImportResult } from "@atogaki/library";
+import type { Changes, ImportResult, StepChange, Unreadable, Version } from "@atogaki/library";
 import type { LocalPack } from "@atogaki/packs";
 import type { PackCheck } from "@atogaki/render";
 import type { PackListing, Storyboard } from "@atogaki/schema";
@@ -29,6 +30,26 @@ export interface Rendered {
   took: number;
 }
 
+/** A line in the history of a storyboard. */
+export type HistoryEntry = Unreadable | (Version & {
+  /** The storyboard is like this right now. */
+  isCurrent: boolean;
+});
+
+/** What a storyboard looks like, in the names of its packs and theme. Those of one's own are paths, whose last part says enough. */
+export const lookOf = ({ pack, with: joining = [], theme }: Storyboard): string =>
+  [pack, ...joining, ...(theme ? [theme] : [])].map((name) => basename(name)).join(" + ");
+
+/** What changed about a step that both storyboards have. Empty for one that was added or removed. */
+export const inWords = ({ seconds, spotlight, animation, moved, reworded }: StepChange): string =>
+  [
+    seconds ? `${seconds[0]} s -> ${seconds[1]} s` : "",
+    spotlight === undefined ? "" : spotlight ? "now the spotlight" : "no longer the spotlight",
+    animation === undefined ? "" : animation === null ? "any animation" : `plays ${animation}`,
+    moved ? "moved" : "",
+    reworded ? "other text" : "",
+  ].filter(Boolean).join(", ");
+
 /**
  * Everything the commands have to say to whoever runs them. The commands
  * themselves never write to the terminal, so that what they do is the same
@@ -49,6 +70,9 @@ export interface Output {
   storyboard(board: Storyboard): void;
   /** Every string that a video will show. None may be left out or cut. */
   text(board: Storyboard): void;
+  /** The versions of a storyboard, oldest first. */
+  history(entries: HistoryEntry[]): void;
+  changes(changes: Changes): void;
   added(result: ImportResult): void;
   published(packs: FoundPack[]): void;
   packs(packs: LocalPack[]): void;
