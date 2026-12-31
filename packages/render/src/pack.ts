@@ -10,6 +10,7 @@ import { allowed, THEMES, type Theme } from "@atogaki/stage";
 /** A pack found on disk. Its code has not been run, only located. */
 export interface PackRef {
   id: string;
+  version?: string;
   /** What it is, in the words of who made it. */
   description?: string;
   /** Browser entry point, bundled into the page. A pack of only a theme or sounds has none. */
@@ -103,10 +104,10 @@ export async function resolvePack(name: string, cwd = process.cwd()): Promise<Pa
     throw new Error(isPath(name) ? `there is no pack in ${dir}` : `pack "${name}" not found; if it is a published one, get it with: atogaki pack install ${name}`);
   }
   const manifest = await readPart(join(dir, "package.json"), (text) => {
-    const { name: called, description, atogaki } = JSON.parse(text) as { name?: unknown; description?: unknown; atogaki?: unknown };
+    const { name: called, version, description, atogaki } = JSON.parse(text) as { name?: unknown; version?: unknown; description?: unknown; atogaki?: unknown };
     if (typeof called !== "string" || called === "") throw new Error("a pack needs a name");
     if (atogaki === undefined) throw new Error(`${called} is not an Atogaki pack: there is no "atogaki" in it`);
-    return { name: called === CORE ? "core" : called, description, ...parsePackManifest(atogaki) };
+    return { name: called === CORE ? "core" : called, version, description, ...parsePackManifest(atogaki) };
   });
   const theme = manifest.theme ? await readPart(partOf(dir, manifest.theme), parseTheme) : undefined;
   const sounds = manifest.sounds ? await readPart(partOf(dir, manifest.sounds), parseSounds) : undefined;
@@ -114,6 +115,7 @@ export async function resolvePack(name: string, cwd = process.cwd()): Promise<Pa
     id: manifest.name,
     dir,
     animations: manifest.animations,
+    ...(typeof manifest.version === "string" ? { version: manifest.version } : {}),
     ...(typeof manifest.description === "string" ? { description: manifest.description } : {}),
     ...(manifest.entry ? { entry: partOf(dir, manifest.entry) } : {}),
     ...(theme ? { theme } : {}),

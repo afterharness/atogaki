@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { formatSession, type Session, type SessionEvent } from "@atogaki/schema";
-import { redactor, redactSession } from "../src/redact.js";
+import { hasBlockedName, redactor, redactSession } from "../src/redact.js";
 
 const clean = redactor({ home: "/Users/sam", blocklist: ["Acme Corp", "zephyr"] });
 
@@ -90,4 +90,11 @@ test("no planted secret survives in any field of any event kind", () => {
     const text = formatSession(redactSession(session, { blocklist: ["zephyr"] }));
     expect(text).not.toContain(secret);
   }
+});
+
+test("finds names that were put on the blocklist after a text was redacted, but not its own words", () => {
+  expect(hasBlockedName("fix the Falcon login", ["falcon"])).toBe(true);
+  expect(hasBlockedName("fix the falconry login", ["falcon"])).toBe(false);
+  expect(hasBlockedName("ask [name] for the [private host]", ["name", "private host"])).toBe(false);
+  expect(hasBlockedName("anything", [])).toBe(false);
 });

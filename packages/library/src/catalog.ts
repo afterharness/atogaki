@@ -9,6 +9,18 @@ import { Reel, ReelPatch, type Publication, type ReelView } from "./reel.js";
 /** Contents of `library.json`. */
 const Library = z.object({ v: z.literal(1), reels: z.array(Reel) });
 
+/** What a newer Atogaki wrote to the library that this one does not know. */
+interface Unknown {
+  /** Fields next to the list of reels. */
+  library: Record<string, unknown>;
+  /** Fields of reels by id, each with the reel that they belong to. */
+  reels: Map<string, { reel: Reel; fields: Record<string, unknown> }>;
+}
+
+/** The parts of an object that a format does not have. */
+const beyond = (value: unknown, shape: object): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([key]) => !(key in shape)));
+
 /** Age in milliseconds after which a lock was surely left behind by a crash. Changes take far less. */
 const LOCK_STALE = 5_000;
 
@@ -75,13 +87,18 @@ export class Catalog {
    * @throws when the library exists but cannot be read or understood.
    */
   async list(): Promise<Reel[]> {
-    const reels = await this.#read();
+    const { reels } = await this.#read();
     return reels.sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
   }
 
   async get(id: string): Promise<Reel | null> {
     if (!isId(id)) return null;
-    return (await this.#read()).find((reel) => reel.id === id) ?? null;
+    return (await this.#read()).reels.find((reel) => reel.id === id) ?? null;
+  }
+
+  /** The reel of a video, by the path it was rendered to. */
+  async find(file: string): Promise<Reel | null> {
+    return this.get(idOf(resolve(file)));
   }
 
   /**
@@ -198,14 +215,15 @@ export class Catalog {
   /**
    * The reels on disk, in the order they are stored.
    * @throws naming the file when it is broken. It is never treated as empty,
-   * since the next change would then wipe it.
+   * since the next change would then wipe it. Fields that are not known here
+   * come separately, so that they are saved again but never shown to anyone.
    */
-  async #read(): Promise<Reel[]> {
+  async #read(): Promise<{ reels: Reel[]; unknown: Unknown }> {
     const text = await readFile(this.#file, "utf8").catch((error: NodeJS.ErrnoException) => {
       if (error.code === "ENOENT") return null;
       throw error;
     });
-    if (text === null) return [];
+    if (text === null) return { reels: [], unknown: { library: {}, reels: new Map() } };
     let value: unknown;
     try {
       value = JSON.parse(text);
@@ -214,7 +232,15 @@ export class Catalog {
     }
     const library = Library.safeParse(value);
     if (!library.success) throw new Error(`${this.#file} is not a valid library\n${z.prettifyError(library.error)}`);
-    return library.data.reels;
+    const { reels } = library.data;
+    const raw = (value as { reels: unknown[] }).reels;
+    return {
+      reels,
+      unknown: {
+        library: beyond(value, Library.shape),
+        reels: new Map(reels.map((reel, index) => [reel.id, { reel, fields: beyond(raw[index], Reel.shape) }])),
+      },
+    };
   }
 
   /**
@@ -226,8 +252,9 @@ export class Catalog {
     const turn = this.#queue.then(async () => {
       for (;;) {
         const outcome = await this.#locked(async (isMine) => {
-          const { reels, result } = await change(await this.#read());
-          return reels && !(await this.#save(reels, isMine)) ? LOST : result;
+          const { reels: current, unknown } = await this.#read();
+          const { reels, result } = await change(current);
+          return reels && !(await this.#save(reels, unknown, isMine)) ? LOST : result;
         });
         if (outcome !== LOST) return outcome as T;
       }
@@ -237,13 +264,18 @@ export class Catalog {
   }
 
   /**
-   * Replaces the library in one step.
+   * Replaces the library in one step. Unknown fields of a reel are saved with
+   * it, unless it was rendered anew, as they were about the earlier video.
    * @returns false, with nothing changed, when the lock is no longer ours.
    */
-  async #save(reels: Reel[], isMine: () => Promise<boolean>): Promise<boolean> {
+  async #save(reels: Reel[], unknown: Unknown, isMine: () => Promise<boolean>): Promise<boolean> {
+    const whole = reels.map((reel) => {
+      const known = unknown.reels.get(reel.id);
+      return known && isSameVideo(known.reel, reel) ? { ...reel, ...known.fields } : reel;
+    });
     const draft = `${this.#file}.${randomUUID()}.tmp`;
     try {
-      await writeFile(draft, JSON.stringify({ v: 1, reels }, null, 2) + "\n");
+      await writeFile(draft, JSON.stringify({ v: 1, ...unknown.library, reels: whole }, null, 2) + "\n");
       if (!(await isMine())) return false;
       await rename(draft, this.#file);
       return true;
@@ -287,8 +319,8 @@ export class Catalog {
   }
 }
 
-/** Prepares a reel for the web app, which learns the name of the file but not where it is. */
+/** Prepares a reel for the web app, which learns the name of the file but not where it is, and not which session it shows. */
 export async function toView(reel: Reel): Promise<ReelView> {
-  const { file, ...rest } = reel;
-  return { ...rest, name: basename(file), missing: !(await isFile(file)) };
+  const { file, storyboard, ...rest } = reel;
+  return { ...rest, name: basename(file), missing: !(await isFile(file)), versioned: storyboard !== undefined };
 }

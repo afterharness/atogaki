@@ -174,6 +174,17 @@ export class Projects {
     await writeFile(join(this.dir(project), "source.json"), JSON.stringify({ file }) + "\n");
   }
 
+  /** The number of the version that is the same as the working copy. Undefined when that was edited since, is broken, or is gone. */
+  async current(project: string): Promise<number | undefined> {
+    const text = await readIfThere((await this.workingCopy(project)).file);
+    try {
+      const board = parseStoryboard(text ?? "");
+      return (await this.list(project)).filter(isReadable).findLast((version) => isDeepStrictEqual(version.board, board))?.number;
+    } catch {
+      return undefined;
+    }
+  }
+
   /**
    * Makes sure that nothing is lost when the working copy is replaced.
    * @throws when it cannot be kept. It must not be replaced then.

@@ -224,6 +224,59 @@ describe("versions", () => {
     expect(await new Projects(join(root, "home")).workingCopy(outside as string)).toEqual({ file, isOutside: true });
   });
 
+  it("are listed, compared, and brought back by number", async () => {
+    await run("plan", session);
+    edit((board) => void board.steps.splice(1, 1));
+    expect((await run("history")).text).toMatch(/1 .* planned .*\n.*edited since/);
+    await run("validate");
+    expect((await run("history")).text).toMatch(/1 .* planned .*\n +2 .* edited from 1 .* current\n$/);
+    expect((await run("history", "--diff", "1,2")).text).toMatch(/^- +2 /);
+    expect((await run("history", "--diff", "1,1")).text).toBe("No changes.\n");
+    expect(await run("history", "--diff", "1")).toMatchObject({ code: 1, text: expect.stringContaining("two versions") });
+
+    expect(await run("restore", "1")).toMatchObject({ code: 0, text: expect.stringContaining(storyboard()) });
+    expect((await versions()).map(({ reason, from }) => [reason, from])).toEqual([["planned", undefined], ["edited", 1], ["restored", 1]]);
+    expect((await versions())[2]!.board).toEqual((await versions())[0]!.board);
+    expect(await run("restore", "9")).toMatchObject({ code: 1, text: expect.stringContaining("no version 9") });
+    expect((await run("restore")).code).toBe(1);
+  });
+
+  it("bring back a storyboard that is broken or was deleted", async () => {
+    await run("plan", session);
+    writeFileSync(storyboard(), "{ oops");
+    expect((await run("restore", "1")).text).toContain("storyboard.invalid.json");
+    rmSync(storyboard());
+    expect(await run("validate")).toMatchObject({ code: 1, text: expect.stringContaining("atogaki history") });
+    expect((await run("restore", "1", "fixture-claude")).code).toBe(0);
+    expect((await run("validate")).code).toBe(0);
+  });
+
+  it("are found by the video that was rendered from them", async () => {
+    await run("plan", session);
+    const [planned] = await versions();
+    const video = join(root, "reel.mp4");
+    execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=160x90:rate=10:duration=1", "-pix_fmt", "yuv420p", video]);
+    const reel = await recordReel(planned!.board, video, { project: "fixture-claude", version: 1 });
+    expect(reel.packs).toEqual([{ name: "core", version: expect.stringMatching(/^\d+\.\d+\.\d+$/) }]);
+    await run("plan", session, "--cut", "teaser");
+    expect((await run("restore", video)).code).toBe(0);
+    expect(JSON.parse(readFileSync(storyboard(), "utf8"))).toEqual(planned!.board);
+    await recordReel(planned!.board, video);
+    expect(await run("restore", video)).toMatchObject({ code: 1, text: expect.stringContaining("was not kept") });
+    expect(await run("restore", join(root, "other.mp4"))).toMatchObject({ code: 1, text: expect.stringContaining("nor a video") });
+  });
+
+  it("cannot be rendered with a name that is on the blocklist by now", async () => {
+    await run("plan", session);
+    edit((board) => void (board.steps[0]!.action === "prompt" && (board.steps[0]!.data.text = "Codename Heron")));
+    userConfig({ blocklist: ["heron", "Claude Code"] });
+    const { code, text } = await run("render", "--out", join(root, "reel.mp4"));
+    expect(code).toBe(1);
+    expect(text).toContain("s1 prompt");
+    expect(text.toLowerCase()).not.toContain("heron");
+    expect((await run("render", "--abstract", "--out", join(root, "reel.mp4"))).code).toBe(2);
+  });
+
   it("leave a broken storyboard next to the new one", async () => {
     await run("plan", session);
     writeFileSync(storyboard(), "{ oops");

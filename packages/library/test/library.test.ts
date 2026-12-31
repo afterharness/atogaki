@@ -66,6 +66,32 @@ describe("catalog", () => {
     expect((await catalog.get(old.id))?.published).toBeUndefined();
   });
 
+  it("keeps fields of a newer version when it saves, but never hands them out", async () => {
+    await catalog.add(reel("/v/a.mp4"));
+    const other = await catalog.add(reel("/v/b.mp4"));
+    const library = JSON.parse(readFileSync(libraryFile(), "utf8")) as { reels: Record<string, unknown>[] };
+    writeFileSync(libraryFile(), JSON.stringify({ ...library, later: 1, reels: library.reels.map((item) => ({ ...item, secret: "x" })) }));
+    const saved = () => JSON.parse(readFileSync(libraryFile(), "utf8")) as { later?: number; reels: { file: string; secret?: string }[] };
+
+    expect(JSON.stringify(await Promise.all((await catalog.list()).map(toView)))).not.toContain("secret");
+    expect(await catalog.update(other.id, { title: "New" })).not.toHaveProperty("secret");
+    expect(saved().later).toBe(1);
+    expect(saved().reels.map(({ secret }) => secret)).toEqual(["x", "x"]);
+    // They were about the earlier video.
+    await catalog.add(reel("/v/a.mp4", { created: "2026-02-01T00:00:00.000Z" }));
+    expect(Object.fromEntries(saved().reels.map(({ file, secret }) => [file, secret]))).toEqual({ "/v/a.mp4": undefined, "/v/b.mp4": "x" });
+  });
+
+  it("finds a reel by its video, and tells the web app only that its storyboard was kept", async () => {
+    const added = await catalog.add(reel("/v/a.mp4", { storyboard: { project: "session-id", version: 2 } }));
+    expect(await catalog.find("/v/../v/a.mp4")).toEqual(added);
+    expect(await catalog.find("/v/b.mp4")).toBeNull();
+    const view = await toView(added);
+    expect(view.versioned).toBe(true);
+    expect(JSON.stringify(view)).not.toContain("session-id");
+    expect((await toView(await catalog.add(reel("/v/b.mp4")))).versioned).toBe(false);
+  });
+
   it("is empty without a file and lists newest first", async () => {
     expect(await catalog.list()).toEqual([]);
     await catalog.add(reel("/v/new.mp4", { created: "2026-03-01T00:00:00Z" }));

@@ -13,7 +13,8 @@ import { Packs } from "../src/ui/packs.js";
 import { ago, matching, Picker } from "../src/ui/picker.js";
 import { clock, Progress } from "../src/ui/progress.js";
 import { Setup } from "../src/ui/setup.js";
-import { StoryboardView, TextView } from "../src/ui/storyboard.js";
+import { compareBoards } from "@atogaki/library";
+import { ChangesView, HistoryView, StoryboardView, TextView } from "../src/ui/storyboard.js";
 import { isLight, oneLine, visible } from "../src/ui/theme.js";
 
 const KEYS = { up: "\x1b[A", end: "\x1b[F", down: "\x1b[B", right: "\x1b[C", left: "\x1b[D", tab: "\t", enter: "\r", escape: "\x1b", stop: "\x03", backspace: "\x7f" };
@@ -391,5 +392,24 @@ describe("colors", () => {
       vi.resetModules();
     }
     expect([undefined, "15;0", "0;15", "0;default;7"].map((setting) => isLight(setting ?? ""))).toEqual([false, false, true, true]);
+  });
+});
+
+describe("the history", () => {
+  it("has a line for every version and change, and never more than the window is wide", () => {
+    const board = sampleBoards("core").full;
+    const other = { ...board, pack: "/my/packs/dusk", steps: board.steps.slice(1).map((step) => ({ ...step, seconds: step.seconds + 1 })) };
+    const version = { v: 1 as const, created: "2026-01-01T10:00:00.000Z", isCurrent: false, board };
+    const entries = [{ ...version, number: 1, reason: "planned" as const }, { number: 2, problem: "it is\nbroken" }, { ...version, number: 3, reason: "edited" as const, from: 1, isCurrent: true, board: other }];
+    const changes = compareBoards(board, other);
+    for (const columns of [50, 100]) {
+      const linesOf = (node: ReactNode) => stripVTControlCharacters(renderToString(node, { columns })).trim().split("\n");
+      const lines = linesOf(<HistoryView entries={entries} />);
+      expect(lines).toHaveLength(3);
+      if (columns === 100) expect(lines[2]).toMatch(/3 .* edited from 1 .* dusk .*current/);
+      const list = linesOf(<ChangesView changes={changes} />);
+      expect(list).toHaveLength(changes.steps.length + 1);
+      for (const line of [...lines, ...list]) expect(line.length).toBeLessThanOrEqual(columns);
+    }
   });
 });

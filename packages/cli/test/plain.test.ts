@@ -114,3 +114,16 @@ it("lists what the library took in, and what it did not", async () => {
   expect(await run("library", "add", file, join(root, "nothing.mp4"))).toMatchSnapshot();
   expect(await run("library", "add", file)).toMatchSnapshot();
 });
+
+it("lists versions, and what changed between two", async () => {
+  const file = board();
+  await run("validate", file);
+  const changed = sampleBoards("core").full;
+  changed.steps[1]!.seconds += 0.5;
+  changed.steps.splice(2, 1);
+  writeFileSync(file, JSON.stringify({ ...changed, theme: "night" }));
+  await run("validate", file);
+  const { out } = await run("history", file);
+  expect(out.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "<time>")).toMatchSnapshot();
+  expect(await run("history", file, "--diff", "1,2")).toMatchSnapshot();
+});

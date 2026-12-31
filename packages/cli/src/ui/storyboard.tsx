@@ -1,7 +1,8 @@
+import { detail, type Changes } from "@atogaki/library";
 import { duration, onScreenText, schedule, type Step, type Storyboard } from "@atogaki/schema";
 import { Box, Text } from "ink";
 import type { ReactNode } from "react";
-import { detail } from "../library.js";
+import { inWords, lookOf, type HistoryEntry } from "../output.js";
 import { Bad, Facts, Good } from "./parts.js";
 import { colors, oneLine, visible } from "./theme.js";
 
@@ -115,3 +116,41 @@ export function TextView({ board }: { board: Storyboard }) {
     </Box>
   );
 }
+
+/** The versions of a storyboard, one to a line, with the newest at the bottom, next to the prompt. */
+export const HistoryView = ({ entries }: { entries: HistoryEntry[] }) => (
+  <Box flexDirection="column" marginY={1}>
+    {entries.map((entry) => (
+      <Box key={entry.number}>
+        <Box width={5} flexShrink={0} justifyContent="flex-end" paddingRight={1}><Text bold color={colors.blue}>{entry.number}</Text></Box>
+        {"problem" in entry ? <Text color={colors.amber} wrap="truncate-end">cannot be read: {oneLine(entry.problem)}</Text> : (
+          <>
+            <Box width={23} flexShrink={0}><Text color={colors.soft}>{new Date(entry.created).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</Text></Box>
+            <Box width={18} flexShrink={0}><Text>{entry.reason}{entry.from ? <Text color={colors.soft}> from {entry.from}</Text> : null}</Text></Box>
+            <Text wrap="truncate-end"><Facts>{[`${duration(entry.board)} s`, oneLine(lookOf(entry.board)), entry.isCurrent ? <Text color={colors.green}>current</Text> : null]}</Facts></Text>
+          </>
+        )}
+      </Box>
+    ))}
+  </Box>
+);
+
+const SIGNS = { added: ["+", colors.green], removed: ["−", colors.amber], changed: ["~", colors.blue] } as const;
+
+/** What is different between two versions, with the whole film first and then its steps. */
+export const ChangesView = ({ changes: { steps, film } }: { changes: Changes }) => (
+  <Box flexDirection="column" marginY={1}>
+    {film.map(({ part, from, to }) => (
+      <Text key={part} wrap="truncate-end">{part}  <Text color={colors.soft}>{oneLine(from ?? "none")} →</Text> {oneLine(to ?? "none")}</Text>
+    ))}
+    {steps.map((step, index) => (
+      <Box key={index}>
+        <Box width={3} flexShrink={0}><Text color={SIGNS[step.kind][1]}>{SIGNS[step.kind][0]}</Text></Box>
+        <Box width={4} flexShrink={0}><Text color={colors.soft}>{step.place}</Text></Box>
+        <Box width={8} flexShrink={0}><Text>{step.action}</Text></Box>
+        <Text wrap="truncate-end">{inWords(step) ? <Text color={colors.blue}>{inWords(step)}  </Text> : null}{oneLine(step.text)}</Text>
+      </Box>
+    ))}
+    {steps.length + film.length === 0 ? <Text>No changes.</Text> : null}
+  </Box>
+);

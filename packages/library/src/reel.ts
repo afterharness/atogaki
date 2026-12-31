@@ -24,9 +24,9 @@ export type Publication = z.infer<typeof Publication>;
 /**
  * A rendered video in the library.
  *
- * Everything about the storyboard is copied in when the reel is rendered,
- * since the storyboard may be edited or planned again afterwards. Videos that
- * were imported have no storyboard, so those parts are null or empty.
+ * What a list of reels shows of the storyboard is copied in when the reel is
+ * rendered, and `storyboard` names the saved version that has all of it.
+ * Videos that were imported have no storyboard, so those parts are null or empty.
  */
 export const Reel = z.object({
   id: z.string().regex(/^[a-z0-9]{12}$/),
@@ -52,6 +52,14 @@ export const Reel = z.object({
   beats: z.array(Beat),
   favorite: z.boolean(),
   tags: z.array(z.string().min(1).max(40)).max(20),
+  storyboard: z
+    .object({ project: z.string(), version: z.number().int().positive() })
+    .optional()
+    .describe("The saved version that it was rendered from. Missing for reels from before versions were kept"),
+  packs: z
+    .array(z.object({ name: z.string(), version: z.string() }))
+    .optional()
+    .describe("The versions of the packs it was drawn with, as far as those have one"),
   published: z.array(Publication).optional().describe("Uploads of exactly this video. A new render starts without any"),
 });
 export type Reel = z.infer<typeof Reel>;
@@ -60,10 +68,15 @@ export type Reel = z.infer<typeof Reel>;
 export const ReelPatch = Reel.pick({ title: true, pack: true, favorite: true, tags: true }).partial().strict();
 export type ReelPatch = z.infer<typeof ReelPatch>;
 
-/** A reel as the web app sees it. The path stays on the server's side except for its last part. */
-export type ReelView = Omit<Reel, "file"> & {
+/**
+ * A reel as the web app sees it. The path stays on the server's side except
+ * for its last part, and so does the storyboard, which is named after a session.
+ */
+export type ReelView = Omit<Reel, "file" | "storyboard"> & {
   /** Name of the file, without its folder. */
   name: string;
   /** The video was moved or deleted outside of Atogaki. */
   missing: boolean;
+  /** The storyboard it was rendered from was kept. */
+  versioned: boolean;
 };

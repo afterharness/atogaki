@@ -1,7 +1,7 @@
 import { createInterface } from "node:readline/promises";
+import { detail } from "@atogaki/library";
 import { duration, onScreenText, schedule } from "@atogaki/schema";
-import { detail } from "./library.js";
-import type { Output } from "./output.js";
+import { inWords, lookOf, type Output } from "./output.js";
 
 const say = (text = "") => void process.stdout.write(`${text}\n`);
 
@@ -39,6 +39,24 @@ export const plain: Output = {
   text(board) {
     say(`Everything "${board.title}" will show:`);
     for (const { step, text } of onScreenText(board)) say(`  ${step.padEnd(12)} ${text}`);
+  },
+
+  history(entries) {
+    for (const entry of entries) {
+      const number = String(entry.number).padStart(3);
+      if ("problem" in entry) say(`${number}  cannot be read: ${entry.problem.split("\n")[0]}`);
+      else say(`${number}  ${entry.created}  ${`${entry.reason}${entry.from ? ` from ${entry.from}` : ""}`.padEnd(16)}  ${`${duration(entry.board)} s`.padEnd(9)} ${lookOf(entry.board)}${entry.isCurrent ? "  ·  current" : ""}`);
+    }
+  },
+
+  changes({ steps, film }) {
+    const signs = { added: "+", removed: "-", changed: "~" };
+    for (const { part, from, to } of film) say(`${part}: ${from ?? "none"} -> ${to ?? "none"}`);
+    for (const step of steps) {
+      const words = inWords(step);
+      say(`${signs[step.kind]} ${String(step.place).padStart(3)}  ${step.action.padEnd(7)} ${step.text.slice(0, 80)}${words ? `  ·  ${words}` : ""}`);
+    }
+    if (steps.length + film.length === 0) say("No changes.");
   },
 
   added({ added, skipped }) {

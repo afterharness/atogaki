@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { home, Projects, type Version } from "@atogaki/library";
@@ -66,8 +67,10 @@ export async function findProject(target: string | undefined, cwd = process.cwd(
     candidates.push(resolve(current.trim(), "storyboard.json"));
   }
   for (const file of candidates) {
-    if ((await readText(file)) === null) continue;
     const folder = dirname(file);
+    // One that was deleted can be brought back, as long as its versions are there.
+    const isKept = folder.startsWith(sessions) && existsSync(join(folder, "versions"));
+    if ((await readText(file)) === null && !isKept) continue;
     const source = await readText(join(folder, "source.json"));
     const isSaved = source !== null && folder.startsWith(sessions);
     const key = createHash("sha256").update(file).digest("hex").slice(0, 12);
@@ -86,7 +89,9 @@ export async function findProject(target: string | undefined, cwd = process.cwd(
  */
 export async function openProject(target: string | undefined, cwd = process.cwd()): Promise<Project> {
   const place = await findProject(target, cwd);
-  return { ...place, board: parse(await readFile(place.file, "utf8"), place.file) };
+  const text = await readText(place.file);
+  if (text === null) throw new Error(`no storyboard at ${place.file}; see its versions with: atogaki history ${nameOf(place)}`);
+  return { ...place, board: parse(text, place.file) };
 }
 
 /** Saves the storyboard as it was opened, if it was edited since the last version. */

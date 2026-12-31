@@ -1,30 +1,7 @@
 import { createHash } from "node:crypto";
-import { Catalog, home, importReels, probe, type Reel } from "@atogaki/library";
+import { Catalog, detail, home, importReels, probe, type Reel } from "@atogaki/library";
 import { resolvePack, resolveTheme } from "@atogaki/render";
-import { onScreenText, schedule, type Step, type Storyboard } from "@atogaki/schema";
-
-/** What a step does, in the words of the transcript. */
-export function detail(step: Step): string {
-  switch (step.action) {
-    case "prompt":
-    case "commit":
-      return "text" in step.data ? step.data.text : step.data.subject;
-    case "read":
-      return step.data.paths.join("  ");
-    case "search":
-      return step.data.query;
-    case "edit":
-      return `${step.data.path}  +${step.data.added} −${step.data.removed}`;
-    case "run":
-      return `${step.data.ok ? "✓" : "✗"} ${step.data.command}`;
-    case "web":
-      return step.data.host;
-    case "spawn":
-      return step.data.agents.map((agent) => agent.name).join(", ");
-    case "end":
-      return `${step.data.files} files  +${step.data.added} −${step.data.removed}`;
-  }
-}
+import { onScreenText, schedule, type Storyboard } from "@atogaki/schema";
 
 /**
  * Fingerprint of the work a storyboard shows, whatever its look or timing.
@@ -45,11 +22,13 @@ function workOf(board: Storyboard): string {
  * already hidden, so the library never holds more than the video shows. Packs
  * and themes go in by name, since the paths of folders are nobody's business
  * when the library is shown to others.
+ * @param storyboard the saved version that holds this storyboard.
  */
-export async function recordReel(board: Storyboard, file: string): Promise<Reel> {
+export async function recordReel(board: Storyboard, file: string, storyboard?: Reel["storyboard"]): Promise<Reel> {
   const slots = schedule(board);
   const [pack, joining] = await Promise.all([resolvePack(board.pack), Promise.all((board.with ?? []).map((name) => resolvePack(name)))]);
   const theme = board.theme ? (await resolveTheme(board.theme, [pack, ...joining])).theme.id : null;
+  const packs = [pack, ...joining].flatMap(({ id, version }) => (version ? [{ name: id, version }] : []));
   return new Catalog(home()).add({
     ...(await probe(file)),
     title: board.title.slice(0, 200) || "Untitled",
@@ -73,6 +52,8 @@ export async function recordReel(board: Storyboard, file: string): Promise<Reel>
       text: detail(step),
       ...(step.spotlight ? { spotlight: true } : {}),
     })),
+    packs,
+    ...(storyboard ? { storyboard } : {}),
   });
 }
 
