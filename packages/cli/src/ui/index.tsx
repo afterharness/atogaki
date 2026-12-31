@@ -5,8 +5,9 @@ import type { ReactNode } from "react";
 import { Cancelled, type Output } from "../output.js";
 import { summary, type Answers } from "../setup.js";
 import { Confirm } from "./confirm.js";
-import { Added, Animations, Check, Help, Packs, Published } from "./lists.js";
+import { Added, Animations, Available, Check, Help, Packs, Published } from "./lists.js";
 import { Bad, Facts, Good } from "./parts.js";
+import { Packs as Browser } from "./packs.js";
 import { ago, Picker } from "./picker.js";
 import { clock, Progress } from "./progress.js";
 import { Setup } from "./setup.js";
@@ -60,6 +61,7 @@ export const styled: Output = {
   added: (result) => print(<Added result={result} />, UNWRAPPED),
   published: (packs) => print(<Published packs={packs} />),
   packs: (packs) => print(<Packs packs={packs} />, UNWRAPPED),
+  available: (packs) => print(<Available packs={packs} />),
   animations: (packs) => print(<Animations packs={packs} />),
   check: (check) => print(<Check check={check} />),
   checked(errors, warnings) {
@@ -89,10 +91,15 @@ export const styled: Output = {
   },
 
   async choose(sessions) {
-    const ref = await ask<SessionRef | null>((answer) => <Picker sessions={sessions} onDone={answer} />);
+    const ref = await ask<SessionRef | "packs" | null>((answer) => <Picker sessions={sessions} onDone={answer} />);
     if (!ref) throw new Cancelled();
+    if (ref === "packs") return ref;
     print(<Text wrap="truncate-end"><Good /> {oneLine(ref.title ?? ref.id)}<Text color={colors.soft}>  {harnessName(ref.harness)}, {ago(ref.updated)}</Text></Text>);
     return ref;
+  },
+
+  async browse(local, source) {
+    if (await ask<boolean>((done) => <Browser local={local} source={source} onDone={done} />)) throw new Cancelled();
   },
 
   async setup(session, choices, start) {

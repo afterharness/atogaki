@@ -12,6 +12,8 @@ export interface LocalPack {
   dir: string;
   /** Whether the person installed it, or it came with Atogaki. */
   from: "installed" | "included";
+  /** What it says about itself, if anything. */
+  description?: string;
 }
 
 /** Where installed packs are, each in a folder with its name. */
@@ -45,7 +47,8 @@ async function packIn(dir: string, name: string, from: LocalPack["from"]): Promi
   const text = await readFile(join(dir, "package.json"), "utf8").catch(() => null);
   if (text === null) return null;
   try {
-    return { name, version: String((JSON.parse(text) as { version?: unknown }).version ?? "0.0.0"), dir, from };
+    const { version, description } = JSON.parse(text) as { version?: unknown; description?: unknown };
+    return { name, version: String(version ?? "0.0.0"), dir, from, ...(typeof description === "string" ? { description } : {}) };
   } catch {
     return null;
   }

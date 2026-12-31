@@ -30,11 +30,42 @@ export async function searchPacks(words: string[], out: Output): Promise<void> {
   out.next("Get one with", "atogaki pack install <name>");
 }
 
-async function installListed(pack: PackListing, out: Output): Promise<void> {
+/** Downloads and installs a published pack. @throws when it does not work here. */
+async function fetchListed(pack: PackListing, signal?: AbortSignal): Promise<LocalPack> {
   const problem = apiProblem(pack.api);
   if (problem) throw new Error(`${pack.name} cannot be installed: ${problem}`);
-  const { name, version } = await install(await download(pack), pack);
-  out.done(`Installed ${name} ${version} by ${pack.author}, ${kilobytes(pack.bytes)}`);
+  return install(await download(pack, signal), pack);
+}
+
+const installedText = ({ name, version, author, bytes }: PackListing) => `Installed ${name} ${version} by ${author}, ${kilobytes(bytes)}`;
+
+async function installListed(pack: PackListing, out: Output): Promise<void> {
+  await fetchListed(pack);
+  out.done(installedText(pack));
+}
+
+/**
+ * Lets the person look through the packs on this computer and the published
+ * ones, and install some. What they installed is told once the list is gone.
+ * Whatever is still being downloaded then is given up on, as Atogaki could not
+ * end before it otherwise.
+ */
+export async function browsePacks(out: Output): Promise<void> {
+  const closed = new AbortController();
+  const got: PackListing[] = [];
+  try {
+    await out.browse(await listPacks(), {
+      published: () => readIndex(closed.signal),
+      async install(pack) {
+        const local = await fetchListed(pack, closed.signal);
+        got.push(pack);
+        return local;
+      },
+    });
+  } finally {
+    closed.abort();
+    for (const pack of got) out.done(installedText(pack));
+  }
 }
 
 /** Installs published packs by name, and archives by their path. */
@@ -58,9 +89,29 @@ export async function installPacks(names: string[], out: Output): Promise<void> 
   out.next("Use it with", `atogaki plan latest --pack ${last}`);
 }
 
-/** Lists the packs on this computer, and where they are, as their code is there to read and change. */
+/** How long the list of packs on this computer waits for the published ones, in milliseconds. */
+const BRIEF = 5_000;
+
+/**
+ * Lists the packs on this computer, and where they are, as their code is there
+ * to read and change. After them come the published ones that are not here
+ * yet. Without a network there is only a note in their place, since what is on
+ * this computer is the answer either way.
+ */
 export async function printPacks(out: Output): Promise<void> {
-  out.packs(await listPacks());
+  const local = await listPacks();
+  out.packs(local);
+  let packs: PackListing[];
+  try {
+    packs = await readIndex(AbortSignal.timeout(BRIEF));
+  } catch (error) {
+    out.note(`The packs that you could install are not shown: ${(error as Error).message}`);
+    return;
+  }
+  const others = packs.filter(({ name }) => !local.some((pack) => pack.name === name));
+  if (others.length === 0) return;
+  out.available(others);
+  out.next("Get one with", "atogaki pack install <name>");
 }
 
 /** Installs the newer versions of these packs, or of all there are. */

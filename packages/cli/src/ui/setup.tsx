@@ -1,7 +1,8 @@
 import { Box, Text, useInput, useWindowSize } from "ink";
 import { useMemo, useState } from "react";
-import { destinationHelp, outline, rowsOf, type Answers, type Choices, type Row } from "../setup.js";
+import { destinationHelp, outline, rowsOf, type Answers, type Choices, type Option, type Row } from "../setup.js";
 import { Brand, Keys } from "./parts.js";
+import { SearchLine, useSearch, windowOf } from "./search.js";
 import { colors, oneLine, visible } from "./theme.js";
 
 /** Lines around the rows: the title, the session, the help, the keys, and the space between them. */
@@ -9,9 +10,6 @@ const AROUND = 10;
 
 /** Width of the names of the rows, with the mark in front. */
 const LABEL = 15;
-
-/** The part of a list that fits, with the chosen line in the middle where possible. */
-const windowOf = (at: number, count: number, height: number) => Math.max(0, Math.min(at - Math.floor(height / 2), count - height));
 
 /** The last row. It is no question, so it is not among the others. */
 const DONE = "done";
@@ -25,6 +23,12 @@ interface Props {
   /** Gets the answers, "back" to choose another session, or null when the person stops Atogaki. */
   onDone: (answers: Answers | "back" | null) => void;
 }
+
+/** What is searched in a list of options. */
+const textOf = ({ label, help }: Option) => `${label} ${help}`;
+
+/** The options while there is no list of them, always the same so that nothing is searched again. */
+const NONE: Option[] = [];
 
 /** What a row says while another one is chosen. */
 function valueOf(row: Row): string {
@@ -42,7 +46,7 @@ function Active({ row, room }: { row: Row; room: number }) {
       </Text>
     );
   }
-  if (row.kind === "list") return <Text wrap="truncate-end" color={colors.blue}>{oneLine(row.summary)}<Text color={colors.soft}>  space to choose</Text></Text>;
+  if (row.kind === "list" || row.many) return <Text wrap="truncate-end" color={colors.blue}>{oneLine(valueOf(row))}<Text color={colors.soft}>  space to choose</Text></Text>;
   const labels = row.options.map(({ label }) => oneLine(label));
   if (labels.reduce((sum, label) => sum + label.length + 4, 0) <= room) {
     return (
@@ -86,6 +90,22 @@ function Checklist({ row, at, height }: { row: Row & { kind: "list" }; at: numbe
   );
 }
 
+/** Options to choose one of, with what each is about, in place of the form for as long as it takes. */
+function Options({ all, shown, height }: { all: Option[]; shown: { item: Option; isChosen: boolean }[]; height: number }) {
+  const width = Math.min(26, Math.max(...all.map(({ label }) => oneLine(label).length)) + 2);
+  return (
+    <Box flexDirection="column" height={Math.min(height, all.length)}>
+      {shown.length === 0 ? <Text color={colors.soft}>Nothing matches that.</Text> : null}
+      {shown.map(({ item: { label, help }, isChosen }, index) => (
+        <Box key={index} gap={2}>
+          <Box width={width} flexShrink={0}><Text wrap="truncate-end" bold={isChosen} color={isChosen ? colors.blue : undefined}>{isChosen ? "›" : " "} {oneLine(label)}</Text></Box>
+          <Text wrap="truncate-end" color={colors.soft}>{oneLine(help)}</Text>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 /**
  * Every question about a video on one screen. All have an answer from the
  * start, so a person can go through them with Enter, change only what they
@@ -102,11 +122,13 @@ export function Setup({ session, choices, start, onDone }: Props) {
   const at = Math.max(0, ids.indexOf(id));
   const row = rows[at];
   const list = open !== null && row?.kind === "list" ? row : undefined;
+  const many = open !== null && row?.kind === "choice" && row.many ? row : undefined;
   const inList = list ? Math.min(open ?? 0, list.items.length - 1) : 0;
 
   const roomy = lines > rows.length + 1 + 3 + AROUND;
   const height = Math.max(3, Math.min(rows.length + 1, lines - AROUND));
   const first = windowOf(at, ids.length, height);
+  const search = useSearch(many?.options ?? NONE, textOf, height);
 
   /** Answers the chosen question, from what the answers are by now, since fast typing can be ahead of the screen. */
   const answer = (to: (current: Row) => Partial<Answers> | undefined) =>
@@ -122,6 +144,16 @@ export function Setup({ session, choices, start, onDone }: Props) {
 
   useInput((input, key) => {
     if (key.ctrl && input === "c") return onDone(null);
+    if (many) {
+      const { chosen } = search;
+      if (key.escape && search.filter) search.reset();
+      else if (key.escape) setOpen(null);
+      else if (key.return && chosen) {
+        answer(() => chosen.change);
+        setOpen(null);
+      } else search.press(input, key);
+      return;
+    }
     if (list) {
       const go = (to: number) => setOpen(Math.max(0, Math.min(list.items.length - 1, to)));
       if (key.escape || key.return || key.leftArrow) setOpen(null);
@@ -148,30 +180,38 @@ export function Setup({ session, choices, start, onDone }: Props) {
       return;
     }
     if (key.escape) return onDone("back");
-    if (row?.kind === "choice" && (key.leftArrow || key.rightArrow || input === " ")) turn(key.leftArrow ? -1 : 1);
+    if (row?.kind === "choice" && row.many) {
+      if (!key.rightArrow && input !== " ") return;
+      search.reset(row.at);
+      setOpen(row.at);
+    } else if (row?.kind === "choice" && (key.leftArrow || key.rightArrow || input === " ")) turn(key.leftArrow ? -1 : 1);
     else if (row?.kind === "list" && row.items.length > 0 && (key.rightArrow || input === " ")) setOpen(0);
   });
 
   const doing = (): [string, string][] => {
+    if (many) return [["↑↓", "move"], ["enter", "choose"], ["esc", search.filter ? "clear" : "back"]];
     if (list) return [["↑↓", "move"], ["space", "on or off"], ["enter", "done"]];
     const leave: [string, string] = ["esc", row?.kind === "text" && row.text ? "clear" : "back"];
     if (!row) return [["enter", "continue"], ["↑↓", "move"], leave];
     const act: Record<Row["kind"], [string, string]> = { choice: ["←→", "change"], text: ["type", "to change"], list: ["space", "choose"] };
-    return [["↑↓", "move"], act[row.kind], ["enter", "next"], ["tab", "finish"], leave];
+    return [["↑↓", "move"], row.kind === "choice" && row.many ? act.list : act[row.kind], ["enter", "next"], ["tab", "finish"], leave];
   };
 
-  const title = list ? list.label : "What should the video be like?";
-  const help = row ? (row.kind === "choice" ? row.options[row.at]?.help ?? "" : row.help) : `Next, you see its steps and approve its text. ${destinationHelp(answers, outline(answers, choices).title)}`;
+  const title = (list ?? many)?.label ?? "What should the video be like?";
+  const help = many ? search.chosen?.help ?? "" : row ? (row.kind === "choice" ? row.options[row.at]?.help ?? "" : row.help) : `Next, you see its steps and approve its text. ${destinationHelp(answers, outline(answers, choices).title)}`;
   return (
     <Box flexDirection="column">
       <Box>
         <Box flexGrow={1} flexBasis={0}><Brand>{title}</Brand></Box>
-        <Box flexShrink={0} marginLeft={2}><Text color={colors.soft}>{list ? `${inList + 1} of ${list.items.length}` : roomy ? "" : `${at + 1} of ${ids.length}`}</Text></Box>
+        <Box flexShrink={0} marginLeft={2}><Text color={colors.soft}>{many ? "" : list ? `${inList + 1} of ${list.items.length}` : roomy ? "" : `${at + 1} of ${ids.length}`}</Text></Box>
       </Box>
-      <Box marginTop={1}><Text wrap="truncate-end" color={colors.soft}>  {oneLine(session)}</Text></Box>
+      <Box marginTop={1} flexDirection="column">
+        {many ? <SearchLine filter={search.filter}>{`${search.filter ? `${search.found.length} of ` : ""}${many.options.length}`}</SearchLine> : <Text wrap="truncate-end" color={colors.soft}>  {oneLine(session)}</Text>}
+      </Box>
       <Box flexDirection="column" marginTop={1}>
+        {many ? <Options all={many.options} shown={search.shown} height={height} /> : null}
         {list ? <Checklist row={list} at={inList} height={height} /> : null}
-        {list ? null : ids.slice(first, first + height).map((name, index) => {
+        {list || many ? null : ids.slice(first, first + height).map((name, index) => {
           const item = rows[first + index];
           const chosen = name === ids[at];
           const gap = roomy && first + index > 0 && item?.group !== rows[first + index - 1]?.group ? 1 : 0;

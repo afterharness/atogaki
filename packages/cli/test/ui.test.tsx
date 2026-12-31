@@ -4,17 +4,19 @@ import { render, renderToString } from "ink";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SessionRef } from "@atogaki/adapters";
+import type { LocalPack } from "@atogaki/packs";
 import { sampleBoards } from "@atogaki/render";
-import { onScreenText } from "@atogaki/schema";
+import { onScreenText, type PackListing } from "@atogaki/schema";
 import { Confirm } from "../src/ui/confirm.js";
 import { answers, choices } from "./setup.js";
+import { Packs } from "../src/ui/packs.js";
 import { ago, matching, Picker } from "../src/ui/picker.js";
 import { clock, Progress } from "../src/ui/progress.js";
 import { Setup } from "../src/ui/setup.js";
 import { StoryboardView, TextView } from "../src/ui/storyboard.js";
 import { isLight, oneLine, visible } from "../src/ui/theme.js";
 
-const KEYS = { up: "\x1b[A", down: "\x1b[B", right: "\x1b[C", left: "\x1b[D", tab: "\t", enter: "\r", escape: "\x1b", stop: "\x03", backspace: "\x7f" };
+const KEYS = { up: "\x1b[A", end: "\x1b[F", down: "\x1b[B", right: "\x1b[C", left: "\x1b[D", tab: "\t", enter: "\r", escape: "\x1b", stop: "\x03", backspace: "\x7f" };
 
 const open: (() => void)[] = [];
 afterEach(() => open.splice(0).forEach((close) => close()));
@@ -94,6 +96,12 @@ describe("the session picker", () => {
     }
   });
 
+  it("leads to the packs with tab, whatever was typed", async () => {
+    const onDone = vi.fn();
+    await show(<Picker sessions={sessions} onDone={onDone} />).type("p", KEYS.tab);
+    expect(onDone.mock.calls).toEqual([["packs"]]);
+  });
+
   it("fits in a small window", () => {
     for (const [columns, rows] of [[40, 12], [60, 16], [200, 60]] as const) {
       const lines = show(<Picker sessions={sessions} onDone={() => {}} />, { columns, rows }).text().trimEnd().split("\n");
@@ -108,6 +116,85 @@ describe("the session picker", () => {
     expect(matching(sessions, "ID-39")).toEqual([sessions[39]]);
     const now = Date.UTC(2026, 5, 15);
     expect([10_000, 5 * 60_000, 3 * hour, 50 * hour].map((age) => ago(now - age, now))).toEqual(["just now", "5 min ago", "3 h ago", "2 d ago"]);
+  });
+});
+
+describe("the packs", () => {
+  const local: LocalPack[] = [
+    { name: "arcade", version: "1.0.0", dir: "/a", from: "included", description: "A side scrolling game" },
+    { name: "mine", version: "1.0.0", dir: "/m", from: "installed" },
+  ];
+  const listing = (name: string, version = "1.0.0"): PackListing => ({
+    name, version, api: 1, description: `All about ${name}`, author: "Sam", license: "MIT", theme: true, sounds: false, animations: { run: ["a", "b"] },
+    sha256: "0".repeat(64), bytes: 1000, archive: "https://example.com/a.tgz", source: "https://example.com",
+  });
+  const browser = (published: () => Promise<PackListing[]>, window = {}) => {
+    const onDone = vi.fn();
+    const install = vi.fn(async ({ name, version }: PackListing): Promise<LocalPack> => ({ name, version, dir: "/new", from: "installed" }));
+    return { onDone, install, screen: show(<Packs local={local} source={{ published, install }} onDone={onDone} />, window) };
+  };
+
+  it("are those of this computer first, and then the published ones, with what can be done with each", async () => {
+    const { screen, install } = browser(async () => [listing("arcade", "1.1.0"), listing("graph")]);
+    expect(screen.text()).toContain("looking for more…");
+    await screen.type();
+    expect(screen.text()).toMatch(/› arcade .* update *\n +mine +installed *\n +graph +All about graph +available/);
+    expect(screen.text()).toContain("1.0.0, and 1.1.0 is published · by Sam · MIT · 2 animations · colors");
+    await screen.type(KEYS.down);
+    expect(screen.text()).not.toContain("enter");
+    await screen.type(KEYS.enter);
+    expect(install).not.toHaveBeenCalled();
+    await screen.type(..."graph");
+    expect(screen.text()).toContain("enter install");
+    await screen.type(KEYS.enter);
+    expect(install.mock.calls).toEqual([[listing("graph")]]);
+    expect(screen.text()).toMatch(/› graph .* installed/);
+    expect(screen.text()).toContain("✓ Installed graph 1.0.0");
+    await screen.type(KEYS.enter);
+    expect(install).toHaveBeenCalledOnce();
+  });
+
+  it("are still there without a network, and after an installation that fails", async () => {
+    const offline = browser(async () => { throw new Error("could not reach example.com"); });
+    await offline.screen.type();
+    expect(offline.screen.text()).toContain("› arcade");
+    expect(offline.screen.text()).toContain("! Only the packs on this computer are shown: could not reach example.com");
+    const { screen, install } = browser(async () => [listing("graph")]);
+    install.mockRejectedValue(new Error("the archive is damaged"));
+    await screen.type(KEYS.end, KEYS.enter);
+    expect(screen.text()).toContain("! the archive is damaged");
+    expect(screen.text()).toMatch(/› graph .* available/);
+  });
+
+  it("are left with escape, but not in the middle of an installation, and Ctrl+C always stops", async () => {
+    const { screen, install, onDone } = browser(async () => [listing("graph")]);
+    let finish = () => {};
+    install.mockImplementation(({ name, version }) => new Promise((done) => (finish = () => done({ name, version, dir: "/new", from: "installed" }))));
+    await screen.type(KEYS.end, KEYS.enter, KEYS.escape);
+    expect(screen.text()).toContain("Installing graph…");
+    expect(onDone).not.toHaveBeenCalled();
+    finish();
+    await screen.type();
+    await screen.type(KEYS.escape);
+    expect(onDone.mock.calls).toEqual([[false]]);
+    const other = browser(() => new Promise(() => {}));
+    await other.screen.type(KEYS.stop);
+    expect(other.onDone.mock.calls).toEqual([[true]]);
+  });
+
+  it("fit in a small window", async () => {
+    const long = "could not reach afterharness.github.io: getaddrinfo ENOTFOUND afterharness.github.io";
+    for (const [columns, rows] of [[40, 15], [80, 24], [200, 60]] as const) {
+      const many = Array.from({ length: 50 }, (_, index) => listing(`a-pack-with-a-long-name-${index}`));
+      for (const published of [async () => many, async () => { throw new Error(long); }]) {
+        const { screen } = browser(published, { columns, rows });
+        await screen.type(KEYS.end);
+        const lines = screen.text().trimEnd().split("\n");
+        expect(lines.length, `${columns} × ${rows}`).toBeLessThan(rows);
+        expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(columns);
+        expect(screen.text()).toContain("›");
+      }
+    }
   });
 });
 
@@ -133,12 +220,54 @@ describe("the form", () => {
   it("changes choices with the arrow keys, around the ends too", async () => {
     const { screen, onDone } = await form();
     await screen.type(KEYS.right);
-    await goTo(screen, "World");
-    await screen.type(KEYS.right);
     await goTo(screen, "Shape");
     await screen.type(KEYS.left);
     await screen.type(KEYS.tab, KEYS.enter);
-    expect(onDone).toHaveBeenCalledWith(answers({ abstract: true, pack: "arcade", size: "1:1" }));
+    expect(onDone).toHaveBeenCalledWith(answers({ abstract: true, size: "1:1" }));
+  });
+
+  it("has a list to search for the world and the colors, which starts at the one of now", async () => {
+    const { screen, onDone } = await form({}, { pack: "arcade" });
+    await goTo(screen, "World");
+    expect(screen.text()).toMatch(/› World +arcade  space to choose/);
+    await screen.type(" ");
+    expect(screen.text()).toMatch(/› arcade +A side scrolling game/);
+    await screen.type(..."floor plan");
+    expect(screen.text()).toContain("1 of 4");
+    expect(screen.text()).not.toContain("arcade");
+    await screen.type(KEYS.enter);
+    expect(screen.text()).toMatch(/› World +blueprint/);
+    await goTo(screen, "Colors");
+    await screen.type(KEYS.right, KEYS.down, KEYS.down, KEYS.enter, KEYS.tab, KEYS.enter);
+    expect(onDone.mock.calls).toEqual([[answers({ pack: "blueprint", theme: "night" })]]);
+  });
+
+  it("keeps the world when its list is left with escape, which clears the filter first", async () => {
+    const { screen, onDone } = await form();
+    await goTo(screen, "World");
+    await screen.type(" ", ..."zq", KEYS.enter);
+    expect(screen.text()).toContain("Nothing matches that.");
+    await screen.type(KEYS.escape);
+    await screen.type(KEYS.down);
+    expect(screen.text()).toContain("› arcade");
+    await screen.type(KEYS.escape);
+    expect(screen.text()).toMatch(/› World +core/);
+    await screen.type(KEYS.tab, KEYS.enter);
+    expect(onDone.mock.calls).toEqual([[answers()]]);
+  });
+
+  it("fits any number of packs in a small window", async () => {
+    const all = await choices();
+    const packs = [...all.packs, ...Array.from({ length: 60 }, (_, index) => ({ name: `pack-${index}`, ref: { ...all.packs[1]!.ref, id: `pack-${index}` } }))];
+    for (const [columns, rows] of [[40, 14], [80, 24]] as const) {
+      const screen = show(<Setup session="Fix the limiter" choices={{ ...all, packs }} start={answers()} onDone={() => {}} />, { columns, rows });
+      await goTo(screen, "World");
+      await screen.type(" ", ...Array(40).fill(KEYS.down));
+      const lines = screen.text().trimEnd().split("\n");
+      expect(lines.length).toBeLessThan(rows);
+      expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(columns);
+      expect(screen.text()).toContain("› pack-36");
+    }
   });
 
   it("takes text on the rows that want it, however fast it comes, and clears it with escape before it leaves", async () => {
@@ -167,7 +296,7 @@ describe("the form", () => {
   });
 
   it("stops with Ctrl+C, from a list too", async () => {
-    for (const label of ["Text", "Animations"]) {
+    for (const label of ["Text", "World", "Animations"]) {
       const { screen, onDone } = await form();
       await goTo(screen, label);
       await screen.type(" ", KEYS.stop);

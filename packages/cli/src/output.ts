@@ -12,6 +12,14 @@ export interface FoundPack {
   have: LocalPack["from"] | undefined;
 }
 
+/** Where a list of packs gets those from that are not on this computer. */
+export interface PackSource {
+  /** @throws when the published list cannot be had. */
+  published(): Promise<PackListing[]>;
+  /** @throws when the pack cannot be had, or does not work here. Nothing is changed then. */
+  install(pack: PackListing): Promise<LocalPack>;
+}
+
 /** A video that was just written. */
 export interface Rendered {
   file: string;
@@ -44,6 +52,8 @@ export interface Output {
   added(result: ImportResult): void;
   published(packs: FoundPack[]): void;
   packs(packs: LocalPack[]): void;
+  /** Published packs that are not on this computer, to go below those that are. */
+  available(packs: PackListing[]): void;
   animations(packs: { pack: string; animations: Record<string, string[]> }[]): void;
   /** The result of one check of a pack, without repeats. */
   check(check: PackCheck): void;
@@ -51,8 +61,10 @@ export interface Output {
   rendered(video: Rendered): void;
   /** Shows progress while `work` runs. `work` reports it from 0 to 100. */
   progress<T>(work: (report: (percent: number) => void) => Promise<T>): Promise<T>;
-  /** Lets the person choose a session. @throws `Cancelled` when they leave instead. */
-  choose(sessions: SessionRef[]): Promise<SessionRef>;
+  /** Lets the person choose a session, or "packs" to look at those first. @throws `Cancelled` when they leave instead. */
+  choose(sessions: SessionRef[]): Promise<SessionRef | "packs">;
+  /** Lets the person look through all packs, and install some. @throws `Cancelled` when they stop Atogaki instead of closing the list. */
+  browse(local: LocalPack[], source: PackSource): Promise<void>;
   /**
    * Lets the person decide everything about the video of a session.
    * @param start the first answers, from the command line and the saved style.

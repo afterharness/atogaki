@@ -13,7 +13,7 @@ A pack brings a world, a set of animations for each kind of action, and sounds.
 | `blueprint` | A floor plan |
 | `terminal` | An editor with a file tree, tabs, and a shell |
 
-`--pack`, `--with`, and `--theme` take any pack that `atogaki pack list` shows, or the path of a folder.
+`--pack`, `--with`, and `--theme` take `core`, any pack that `atogaki pack list` shows as included or installed, or the path of a folder. Those that it shows as available have to be installed first.
 
 ### Get more packs
 
