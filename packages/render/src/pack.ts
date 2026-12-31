@@ -4,12 +4,14 @@ import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { listPacks, locatePack } from "@atogaki/packs";
-import { parsePackManifest, parseSounds, parseTheme, type Sounds } from "@atogaki/schema";
-import { THEMES, type Theme } from "@atogaki/stage";
+import { parsePackManifest, parseSounds, parseTheme, type Action, type Sounds } from "@atogaki/schema";
+import { allowed, THEMES, type Theme } from "@atogaki/stage";
 
 /** A pack found on disk. Its code has not been run, only located. */
 export interface PackRef {
   id: string;
+  /** What it is, in the words of who made it. */
+  description?: string;
   /** Browser entry point, bundled into the page. A pack of only a theme or sounds has none. */
   entry?: string;
   /** Folder that its fonts and recordings are resolved from. */
@@ -101,10 +103,10 @@ export async function resolvePack(name: string, cwd = process.cwd()): Promise<Pa
     throw new Error(isPath(name) ? `there is no pack in ${dir}` : `pack "${name}" not found; if it is a published one, get it with: atogaki pack install ${name}`);
   }
   const manifest = await readPart(join(dir, "package.json"), (text) => {
-    const { name: called, atogaki } = JSON.parse(text) as { name?: unknown; atogaki?: unknown };
+    const { name: called, description, atogaki } = JSON.parse(text) as { name?: unknown; description?: unknown; atogaki?: unknown };
     if (typeof called !== "string" || called === "") throw new Error("a pack needs a name");
     if (atogaki === undefined) throw new Error(`${called} is not an Atogaki pack: there is no "atogaki" in it`);
-    return { name: called === CORE ? "core" : called, ...parsePackManifest(atogaki) };
+    return { name: called === CORE ? "core" : called, description, ...parsePackManifest(atogaki) };
   });
   const theme = manifest.theme ? await readPart(partOf(dir, manifest.theme), parseTheme) : undefined;
   const sounds = manifest.sounds ? await readPart(partOf(dir, manifest.sounds), parseSounds) : undefined;
@@ -112,6 +114,7 @@ export async function resolvePack(name: string, cwd = process.cwd()): Promise<Pa
     id: manifest.name,
     dir,
     animations: manifest.animations,
+    ...(typeof manifest.description === "string" ? { description: manifest.description } : {}),
     ...(manifest.entry ? { entry: partOf(dir, manifest.entry) } : {}),
     ...(theme ? { theme } : {}),
     ...(sounds ? { sounds } : {}),
@@ -125,6 +128,19 @@ export const packNames = async (): Promise<string[]> => ["core", ...(await listP
 export async function listAnimations(names: string[], cwd?: string): Promise<{ pack: string; animations: Record<string, string[]> }[]> {
   const refs = await Promise.all((names.length > 0 ? names : await packNames()).map((name) => resolvePack(name, cwd)));
   return refs.map(({ id, animations }) => ({ pack: id, animations }));
+}
+
+/** An animation of a pack in use, and whether a storyboard's patterns let it play. */
+export interface Playable {
+  id: string;
+  action: Action;
+  plays: boolean;
+}
+
+/** Every animation of these packs, by the same rules that the film goes by. */
+export function playable(patterns: string[], packs: PackRef[]): Playable[] {
+  const all = packs.flatMap((pack) => Object.entries(pack.animations).flatMap(([action, names]) => names.map((name) => ({ id: `${pack.id}/${name}`, handles: action as Action }))));
+  return all.map((item) => ({ id: item.id, action: item.handles, plays: allowed(item, patterns, all) }));
 }
 
 /** Whether an animation is one that a pattern means: its id, or `pack/*`. */
