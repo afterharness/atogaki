@@ -1,22 +1,22 @@
 import { watch } from "node:fs";
-import { readFile, rm } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { hasBlockedName } from "@atogaki/adapters";
-import { toAbstract } from "@atogaki/director";
-import { Catalog, compareBoards, home, type Reel } from "@atogaki/library";
+import { Catalog, compareBoards, home } from "@atogaki/library";
 import { listPacks } from "@atogaki/packs";
-import { checkPack, checkPatterns, compose, listAnimations, locate, preview, render } from "@atogaki/render";
-import { Cut, duration, harnessName, onScreenText, Size, type Storyboard } from "@atogaki/schema";
-import { addToLibrary, recordReel } from "./library.js";
+import { checkPack, checkPatterns, compose, listAnimations, preview } from "@atogaki/render";
+import { Cut, Size, type Storyboard } from "@atogaki/schema";
+import { addToLibrary } from "./library.js";
+import { mcp } from "./mcp/index.js";
 import { examples, guide, newPack } from "./new-pack.js";
 import { Cancelled, isInteractive, openOutput, type Output } from "./output.js";
 import { browsePacks, installPacks, printPacks, removePacks, searchPacks, updatePacks, writePack } from "./packs.js";
-import { policyFor, savedStyle, type Style } from "./policy.js";
+import { savedStyle, type Style } from "./policy.js";
 import { allSessions, commitWork, findSession, openSession, planWork, wholeSession, type Opened } from "./sessions.js";
-import { destination, fileName, findChoices, findPacks, findTheme, formatOf, outline, planOf, styleOf, workOf, type Answers, type Format } from "./setup.js";
-import { approve, findProject, isApproved, keepEdits, nameOf, openProject, projects, textHash, type Project } from "./store.js";
+import { destination, findChoices, findPacks, findTheme, formatOf, outline, planOf, styleOf, workOf, type Answers } from "./setup.js";
+import { approve, findProject, isApproved, nameOf, openProject, projects, textHash, type Project } from "./store.js";
 import { update } from "./update.js";
+import { applyPolicy, checkNames, openEdited, planNotes, renderVideo, restyle, type Note, type RenderSettings } from "./video.js";
 
 const HELP = `atogaki: turn a coding agent session into a short video
 
@@ -45,6 +45,13 @@ Packs
                                 the published ones that you could install
   atogaki pack update [name]    get newer versions of these packs, or of all you have
   atogaki pack remove <name>    delete an installed pack
+
+Tools for coding agents, which are an add-on
+  atogaki mcp install           download the add-on, an MCP server that lets an agent
+                                make videos, once you have approved their text;
+                                nothing uses it until you add it to your agent
+  atogaki mcp                   the server itself, which the agent starts
+  atogaki mcp remove            delete the add-on
 
 Making packs
   atogaki pack new <folder>     start a pack of your own: an animation and a theme
@@ -125,10 +132,10 @@ type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>["values"
 const noted = new Set<string>();
 
 /** For notes about a storyboard, which one command may open several times. */
-function noteOnce(out: Output, text: string): void {
+const noteOnce = (out: Output): Note => (text) => {
   if (!noted.has(text)) out.note(text);
   noted.add(text);
-}
+};
 
 /** Parses a flag against a fixed list of values. */
 function oneOf<T extends string>(name: string, value: string | undefined, allowed: readonly T[]): T | undefined {
@@ -147,20 +154,13 @@ function numberOf(name: string, value: string | undefined): number | undefined {
 /** Splits a flag that takes several values, repeated or joined by commas. */
 const listOf = (values: string[] | undefined) => (values ?? []).flatMap((value) => value.split(",")).map((value) => value.trim()).filter(Boolean);
 
-/**
- * Applies the style flags on top of what the storyboard says. Paths become
- * absolute, because a storyboard is often rendered from another folder.
- */
-function restyle<T extends Partial<Style>>(board: T, values: Values): T {
-  const [joining, animations] = [listOf(values.with).map((name) => locate(name)), listOf(values.animations)];
-  return {
-    ...board,
-    ...(values.pack ? { pack: locate(values.pack) } : {}),
-    ...(values.theme ? { theme: locate(values.theme) } : {}),
-    ...(joining.length ? { with: joining } : {}),
-    ...(animations.length ? { animations } : {}),
-  };
-}
+/** The look that the options ask for. */
+const styleFlags = (values: Values): Partial<Style> => ({
+  ...(values.pack ? { pack: values.pack } : {}),
+  ...(values.theme ? { theme: values.theme } : {}),
+  with: listOf(values.with),
+  animations: listOf(values.animations),
+});
 
 function planOptions(values: Values) {
   const cut = oneOf("cut", values.cut, Cut.options);
@@ -171,27 +171,6 @@ function planOptions(values: Values) {
     ...(values.title ? { title: values.title } : {}),
     ...(values.abstract ? { abstract: true } : {}),
   };
-}
-
-/**
- * Applies the repo's current policy to a storyboard about to be shown. This
- * runs again at render time because the storyboard may have been edited, or
- * the policy changed, since it was planned.
- */
-async function applyPolicy(project: Project, out: Output, abstract = false): Promise<Storyboard> {
-  const policy = await policyFor(project.cwd);
-  if (policy.level === "deny") throw new Error(`videos are not allowed here: ${policy.reason}`);
-  const mustHide = abstract || policy.level === "abstract" || project.board.mode === "abstract";
-  if (!abstract && policy.level === "abstract") noteOnce(out, `Abstract mode: ${policy.reason}`);
-  else if (!abstract && mustHide) noteOnce(out, "This storyboard was planned in abstract mode, so its text is gone. To show the text, plan the session again.");
-  return mustHide ? toAbstract(project.board) : project.board;
-}
-
-/** Opens a storyboard and saves what was edited in it. Checking a storyboard still works when that does not. */
-async function openEdited(target: string | undefined, out: Output): Promise<Project> {
-  const project = await openProject(target);
-  await keepEdits(project).catch((error: Error) => noteOnce(out, `This storyboard could not be added to its history: ${error.message}`));
-  return project;
 }
 
 /** Shows all text and records approval. Returns whether it was given. */
@@ -217,18 +196,6 @@ async function review(board: Storyboard, out: Output, code?: string): Promise<bo
   return true;
 }
 
-/** How to render, once the options or the form have said so. */
-interface RenderSettings {
-  size: Size;
-  format: Format;
-  /** Named after the title when it is left out. */
-  output?: string | undefined;
-  fps?: number | undefined;
-  mute?: boolean | undefined;
-  draft?: boolean | undefined;
-  docker?: boolean | undefined;
-}
-
 /** @throws when an option has a value that it cannot have. */
 function renderSettings(values: Values): RenderSettings {
   const format = values.out === undefined ? "mp4" : formatOf(values.out);
@@ -244,70 +211,20 @@ function renderSettings(values: Values): RenderSettings {
   };
 }
 
-/** Saves a storyboard as it was drawn, and what it was drawn from. */
-async function keepRendered(project: Project, board: Storyboard): Promise<Reel["storyboard"]> {
-  const { number: from } = await keepEdits(project);
-  const { number: version } = await projects().save(nameOf(project), board, "rendered", from);
-  return { project: nameOf(project), version };
-}
-
-/**
- * Makes sure that no name on the blocklist gets into a video. Redaction takes
- * them out when a session is planned, but a name can be added to the list
- * after that, and older versions of a storyboard can be brought back.
- * @throws naming the step, though not the name.
- */
-function checkNames(board: Storyboard, blocklist: string[]): void {
-  // The credit always names the harness, whatever is on the list.
-  const own = onScreenText(board).filter(({ text }) => text !== harnessName(board.source.harness));
-  const found = own.find(({ text }) => hasBlockedName(text, blocklist));
-  if (found) throw new Error(`a name on your blocklist is in this storyboard, at ${found.step}; plan the session again, which leaves it out, or take it out yourself`);
-}
-
 /** Renders a storyboard as it is, once its text is approved. */
 async function renderBoard(project: Project, board: Storyboard, settings: RenderSettings, out: Output): Promise<number> {
   if (!(await isApproved(board)) && !(await review(board, out))) {
     out.note("Nothing rendered: the text on screen has to be approved first.");
     return 2;
   }
-  const { size, format, fps } = settings;
-  const output = settings.output ?? resolve(fileName(board.title, size, format));
-  const dir = join(project.dir, `composition-${process.pid}`);
-  await compose(board, {
-    size,
-    dir,
-    onNote: (text) => noteOnce(out, text),
-    ...(fps ? { fps } : {}),
-    ...(settings.mute || format === "gif" ? { mute: true } : {}),
-  });
-  const started = performance.now();
-  try {
-    await out.progress((onProgress) =>
-      render(dir, {
-        output,
-        format,
-        ...(fps ? { fps } : {}),
-        ...(settings.draft ? { quality: "draft" as const } : {}),
-        ...(settings.docker ? { docker: true } : {}),
-        onProgress,
-      }),
-    );
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
-  out.rendered({ file: output, seconds: duration(board), took: performance.now() - started });
-  const storyboard = await keepRendered(project, board).catch((error: Error) => {
-    out.note(`The video is fine, but its storyboard could not be kept: ${error.message}`);
-    return undefined;
-  });
-  await recordReel(board, output, storyboard).catch((error: Error) => out.note(`The video is fine, but it could not be added to the library: ${error.message}`));
+  await renderVideo(project, board, settings, { note: noteOnce(out), progress: out.progress, rendered: out.rendered });
   return 0;
 }
 
 async function renderProject(project: Project, values: Values, out: Output): Promise<number> {
   const settings = renderSettings(values);
-  const board = restyle(await applyPolicy(project, out, values.abstract), values);
-  checkNames(board, (await policyFor(project.cwd)).blocklist);
+  const board = restyle(await applyPolicy(project, noteOnce(out), values.abstract), styleFlags(values));
+  await checkNames(board, project.cwd);
   return renderBoard(project, board, settings, out);
 }
 
@@ -369,7 +286,7 @@ async function previewProject(project: Project, target: string | undefined, valu
   const size = oneOf("size", values.size, Size.options) ?? "16:9";
   const dir = join(project.dir, "preview");
   const write = async (current: Project) =>
-    compose(restyle(await applyPolicy(current, out, values.abstract), values), { size, dir, inPlace: true, onNote: (text) => noteOnce(out, text), ...(values.mute ? { mute: true } : {}) });
+    compose(restyle(await applyPolicy(current, noteOnce(out), values.abstract), styleFlags(values)), { size, dir, inPlace: true, onNote: noteOnce(out), ...(values.mute ? { mute: true } : {}) });
   await write(project);
   let timer: NodeJS.Timeout | undefined;
   const watcher = watch(dirname(project.file), (_event, name) => {
@@ -403,12 +320,10 @@ async function pick(out: Output) {
 }
 
 /** Shows a storyboard that was just planned, and what the person should know about it. */
-function showPlan({ ref, policy }: Opened, { board, file, invalid }: Project & { invalid?: string }, abstract: boolean | undefined, out: Output): void {
-  if (invalid) noteOnce(out, `The storyboard that was here before is not a valid one, so it was set aside: ${invalid}`);
-  if (board.mode === "abstract" && !abstract) noteOnce(out, `Abstract mode: ${policy.reason}`);
-  if (policy.isLost && board.mode === "public") noteOnce(out, `The folder of this session is gone, so Atogaki could not check it for a policy: ${ref.cwd}`);
-  out.storyboard(board);
-  out.line(file);
+function showPlan(opened: Opened, project: Project & { invalid?: string }, abstract: boolean | undefined, out: Output): void {
+  planNotes(opened, project, abstract).forEach(noteOnce(out));
+  out.storyboard(project.board);
+  out.line(project.file);
 }
 
 async function plan(target: string | undefined, values: Values, out: Output): Promise<void> {
@@ -417,7 +332,7 @@ async function plan(target: string | undefined, values: Values, out: Output): Pr
   const style = await savedStyle();
   const opened = await openSession(ref);
   const work = values.commit ? await commitWork(opened, values.commit) : wholeSession(opened);
-  showPlan(opened, await planWork(opened, work, options, (board) => restyle({ ...board, ...style }, values)), values.abstract, out);
+  showPlan(opened, await planWork(opened, work, options, (board) => restyle({ ...board, ...style }, styleFlags(values))), values.abstract, out);
 }
 
 /** The first answers of the form: what the options say, then the saved style, and then what is usual. */
@@ -450,10 +365,10 @@ function firstAnswers(values: Values, style: Partial<Style>, theme: string | nul
  * can be wrong with them comes to light before the first question.
  */
 async function make(values: Values, out: Output): Promise<number> {
-  const style = restyle({ pack: "core", ...(await savedStyle()) }, values);
+  const style = restyle({ pack: "core", ...(await savedStyle()) }, styleFlags(values));
   const working = async () => {
     const { packs, broken } = await findPacks(style);
-    for (const { name, reason } of broken) noteOnce(out, `Left out the pack ${name}, as it does not work: ${reason}`);
+    for (const { name, reason } of broken) noteOnce(out)(`Left out the pack ${name}, as it does not work: ${reason}`);
     return packs;
   };
   const packs = await working();
@@ -471,7 +386,7 @@ async function make(values: Values, out: Output): Promise<number> {
     const { title } = outline(answers, choices);
     const project = await planWork(opened, workOf(answers, choices), planOf(answers), (board) => ({ ...board, ...styleOf(answers, choices) }));
     showPlan(opened, project, answers.abstract, out);
-    return renderBoard(project, await applyPolicy(project, out, answers.abstract), {
+    return renderBoard(project, await applyPolicy(project, noteOnce(out), answers.abstract), {
       ...answers,
       output: destination(answers, title),
       fps: answers.fps ?? undefined,
@@ -580,7 +495,7 @@ async function run(args: string[]): Promise<number> {
     case "preview":
       return previewProject(await openProject(target), target, values, out);
     case "review":
-      return (await review(await applyPolicy(await openEdited(target, out), out, values.abstract), out, values.approve)) ? 0 : 2;
+      return (await review(await applyPolicy(await openEdited(target, noteOnce(out)), noteOnce(out), values.abstract), out, values.approve)) ? 0 : 2;
     case "render":
       return renderProject(await openProject(target), values, out);
     case "history":
@@ -592,13 +507,16 @@ async function run(args: string[]): Promise<number> {
     case "library":
       return library(target, positionals.slice(2), values, out);
     case "validate":
-      out.storyboard((await openEdited(target, out)).board);
+      out.storyboard((await openEdited(target, noteOnce(out))).board);
       return 0;
     case "animations":
       out.animations(await listAnimations(positionals.slice(1)));
       return 0;
     case "pack":
       return pack(target, positionals.slice(2), values, out);
+    case "mcp":
+      await mcp(target, await version(), out);
+      return 0;
     case "update":
       if (target) throw new Error("update always gets the latest version; for another one, see https://atogaki.dev/install/#update");
       await update({ version: await version(), check: values.check, force: values.force }, out.line);

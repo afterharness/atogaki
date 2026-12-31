@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
-import { resolve } from "node:path";
-import { stat } from "node:fs/promises";
+import { relative, resolve, sep } from "node:path";
+import { realpath, stat } from "node:fs/promises";
 import { capture, claudeCode, codex, opencode, pi, type Adapter, type SessionRef } from "@atogaki/adapters";
 import { direct, sliceCommit, toAbstract, type DirectOptions } from "@atogaki/director";
 import type { Session, Storyboard } from "@atogaki/schema";
@@ -14,6 +14,21 @@ export const ADAPTERS: Adapter[] = [claudeCode, codex, opencode, pi];
 export async function allSessions(): Promise<SessionRef[]> {
   const lists = await Promise.all(ADAPTERS.map((adapter) => adapter.list().catch(() => [])));
   return lists.flat().sort((a, b) => b.updated - a.updated);
+}
+
+/**
+ * Sessions that ran in a folder or below it, newest first. The home folder and
+ * those above it hold everything else, so there only the folder itself counts:
+ * asking for sessions there must not turn up those of every project.
+ */
+export async function sessionsIn(folder: string): Promise<SessionRef[]> {
+  const root = await realpath(folder).catch(() => resolve(folder));
+  const isInside = (path: string, parent: string) => {
+    const way = relative(parent, path);
+    return way !== ".." && !way.startsWith(`..${sep}`);
+  };
+  const isBroad = isInside(homedir(), root);
+  return (await allSessions()).filter(({ cwd }) => cwd !== undefined && [root, resolve(folder)].some((parent) => (isBroad ? cwd === parent : isInside(cwd, parent))));
 }
 
 /**

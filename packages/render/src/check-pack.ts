@@ -6,7 +6,7 @@ import { included } from "@atogaki/packs";
 import { schedule, Size, type Storyboard } from "@atogaki/schema";
 import { contrast, type Theme } from "@atogaki/stage";
 import { compose, type ComposeOptions } from "./compose.js";
-import { audit, highlights, sheet, snapshot, type Finding } from "./engine.js";
+import { audit, highlights, pictures, sheet, type Finding } from "./engine.js";
 import { checkPatterns, resolvePack, type PackRef } from "./pack.js";
 import { castBoard, sampleBoards } from "./samples.js";
 
@@ -45,16 +45,6 @@ export function checkTheme({ colors }: Theme): Finding[] {
     const ratio = contrast(colors.panel, colors[name]);
     return ratio >= READABLE ? [] : [error("pale_theme", `colors.${name} has a contrast of ${ratio.toFixed(1)} on colors.panel, and text needs ${READABLE}`)];
   });
-}
-
-/** Takes pictures and returns them by the second they show. */
-async function pictures(dir: string, at: number[]): Promise<{ folder: string; files: Map<number, string> }> {
-  const folder = await snapshot(dir, at);
-  const files = (await readdir(folder)).flatMap((name) => {
-    const second = /^frame-\d+-at-([\d.]+)s\.png$/.exec(name)?.[1];
-    return second ? [[Number(second), join(folder, name)] as const] : [];
-  });
-  return { folder, files: new Map(files) };
 }
 
 /**

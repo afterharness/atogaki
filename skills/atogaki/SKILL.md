@@ -18,9 +18,15 @@ If the command is missing, or something it needs is, read [references/install.md
 | A video or a GIF | This page |
 | Another look, shape, or length, a pack by someone else, or to keep a look for later | [references/looks.md](references/looks.md) |
 | A theme, animation, scene, or sounds of their own | [references/making-packs.md](references/making-packs.md) first, then the parts of [references/pack-api.md](references/pack-api.md) that it names |
-| To install or update Atogaki, or to get past an error | [references/install.md](references/install.md) |
+| To install or update Atogaki or its MCP add-on, or to get past an error | [references/install.md](references/install.md) |
 
 `atogaki --help` lists every option. The documentation for people is at <https://atogaki.dev>; give the user a link to it when they want to read more.
+
+## If you have Atogaki's own tools
+
+Some users have added Atogaki's MCP server to their agent. If you have its tools, such as `plan_video` and `edit_storyboard`, use them instead of the commands on this page, and do not edit the storyboard file. They keep to the rules below by themselves: `request_approval` has the user approve the text, and `render_video` refuses anything else. The commands are still there for what has no tool, such as making packs.
+
+Without the tools, the commands below do the same. Do not suggest the add-on to users who did not ask about it.
 
 ## Make a video
 

@@ -153,7 +153,7 @@ export const formatOf = (file: string): Format | undefined => ENDING.exec(file)?
  * looked after, a name that ends in a slash is a folder, and a missing ending
  * is added.
  */
-export function destination({ file, size, format }: Answers, title: string): string {
+export function destination({ file, size, format }: Pick<Answers, "file" | "size" | "format">, title: string): string {
   const typed = file.trim().replace(/^~(?=\/|$)/, homedir());
   if (!typed || typed.endsWith("/")) return resolve(typed, fileName(title, size, format));
   return resolve(ENDING.test(typed) ? typed : `${typed}.${format}`);

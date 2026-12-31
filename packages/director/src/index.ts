@@ -6,3 +6,4 @@ export { direct, choose, plainTitle, LONGEST, TIERS, type DirectOptions } from "
 export { creditModels, modelName } from "./credit.js";
 export { toAbstract, BLOCK } from "./abstract.js";
 export { gather } from "./moments.js";
+export { applyEdits, sentencesOf, type Edit } from "./edit.js";

@@ -1,12 +1,13 @@
 {
   "name": "atogaki",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "license": "MIT",
   "private": true,
   "type": "module",
   "files": [
     "dist",
     "bin",
+    "addon",
     "commands"
   ],
   "dependencies": {
@@ -25,6 +26,8 @@
     "atogaki": "bin/atogaki.js"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@types/react": "^19.3.4"
   }
 }

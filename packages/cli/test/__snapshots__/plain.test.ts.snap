@@ -357,6 +357,13 @@ Packs
   atogaki pack update [name]    get newer versions of these packs, or of all you have
   atogaki pack remove <name>    delete an installed pack
 
+Tools for coding agents, which are an add-on
+  atogaki mcp install           download the add-on, an MCP server that lets an agent
+                                make videos, once you have approved their text;
+                                nothing uses it until you add it to your agent
+  atogaki mcp                   the server itself, which the agent starts
+  atogaki mcp remove            delete the add-on
+
 Making packs
   atogaki pack new <folder>     start a pack of your own: an animation and a theme
   atogaki pack test [pack]      test a pack; pack is a name or a folder
