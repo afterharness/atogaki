@@ -285,7 +285,7 @@ Use these fields to show how a file changes. All values range from 0 to 1 except
 
 `scene.phase.age` is the number of seconds since the phase began, to fade into it: `easeOut(scene.phase.age / 0.5)`. An animation finds the phase of its own step in `step.phase`.
 
-Storyboards planned before Atogaki 0.6.3 have no phases, and neither does the time before the first step that has one. Always check for it, as in `scene.phase?.name === "verify"`, and never write the name of a phase on screen.
+Storyboards planned before Atogaki 0.7.0 have no phases, and neither does the time before the first step that has one. Always check for it, as in `scene.phase?.name === "verify"`, and never write the name of a phase on screen.
 
 ### How agents move
 
