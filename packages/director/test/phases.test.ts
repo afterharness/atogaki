@@ -105,6 +105,14 @@ describe("films by act", () => {
     expect(steps.filter((step) => step.spotlight).map((step) => step.data)).toMatchObject([{ path: "src/export.ts" }]);
   });
 
+  test("a request with no work after it is not in the film for the sake of its act", () => {
+    const chat = Array.from({ length: 6 }, (_, index) => [prompt(`And what do you think about idea ${index}?`), { kind: "say", text: "Sure." } as const]).flat();
+    const work = Array.from({ length: 60 }, (_, index) => edit(`src/f${index}.ts`, 30, 2));
+    const { steps } = direct(sessionOf([prompt("Rewrite all of these files"), ...work, run("npm test", true), ...chat]));
+    expect(steps.filter((step) => step.action === "prompt").length).toBeLessThanOrEqual(2);
+    expect(steps.some((step) => step.action === "run")).toBe(true);
+  });
+
   test("a teaser keeps the turning point when other requests were hard too", () => {
     const task = (index: number) => [prompt(`Please fix part ${index} of the program`), edit(`src/p${index}.ts`, 20, 2), run("npm test", false), edit(`src/q${index}.ts`, 20, 2), run("npm test", true)];
     const hardest = [prompt("Please fix the last part as well"), edit("src/z.ts"), run("npm test", false), edit("src/z.ts"), run("npm test", false), edit("src/y.ts"), run("npm test", true)];

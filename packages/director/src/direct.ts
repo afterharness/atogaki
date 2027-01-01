@@ -49,7 +49,7 @@ const TURN = 30;
 /** Share of the time in which the most important acts get a step each, before all moments compete for the rest. */
 const COVERAGE = 0.5;
 
-/** What a step is worth more when it is the first one from its act. */
+/** What a step is worth more when it is the first one from its act. Not for prompts: what an act shows is the work. */
 const FRESH = 12;
 
 /** Share of the steps each kind of action should get when a session has plenty of all. */
@@ -142,6 +142,7 @@ export function choose(moments: Moment[], acts: Act[], seconds: number, inTurn =
   };
   const byAct = new Map<number, Moment[]>();
   for (const moment of moments) {
+    if (moment.action === "prompt" && !inTurn) continue;
     const own = byAct.get(actOf(moment)) ?? [];
     own.push(moment);
     byAct.set(actOf(moment), own);
@@ -170,7 +171,7 @@ export function choose(moments: Moment[], acts: Act[], seconds: number, inTurn =
       const act = actOf(moment);
       const inAct = shares.of(act);
       const near = Math.max(0, inAct - ((weights.get(act) ?? 0) / allWeight) * chosen.length) + Math.max(0, stretches.of(stretch(moment)) - inAct / 10);
-      const fresh = !inTurn && inAct === 0 ? FRESH : 0;
+      const fresh = !inTurn && inAct === 0 && moment.action !== "prompt" ? FRESH : 0;
       const again = path(moment) ? paths.of(path(moment)) : 0;
       const ahead = moment.agent === "main" || behind === Infinity ? 0 : agents.of(moment.agent) - behind;
       const before = inTurn || moment.action === "run" ? chosen.reduce<Moment | undefined>((last, other) => (other.at < moment.at && other.at > (last?.at ?? -1) ? other : last), undefined) : undefined;
@@ -194,8 +195,10 @@ export function choose(moments: Moment[], acts: Act[], seconds: number, inTurn =
     chosen.push(best);
     pool.delete(best);
     actions.add(best.action);
-    shares.add(actOf(best));
-    stretches.add(stretch(best));
+    if (best.action !== "prompt" || inTurn) {
+      shares.add(actOf(best));
+      stretches.add(stretch(best));
+    }
     paths.add(path(best));
     agents.add(best.agent);
     waiting.add(best.agent, -1);
