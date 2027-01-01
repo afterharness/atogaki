@@ -95,7 +95,7 @@ A pack brings a world and a set of animations for each kind of action.
 | `blueprint` | A floor plan. Files are rooms, filled in line by line |
 | `terminal` | An editor with a file tree, tabs, and a shell. Subagents get their own windows |
 
-While several subagents are at work, every pack keeps an overview of all of them on screen: what each one is doing, how many lines it has changed, and whether it is done. The film itself still follows one or two at a time, so that their code can be read.
+While several subagents are at work, every pack keeps an overview of all of them on screen: how many lines each has changed, whether it is done, and, where there is room, what it is doing. The film itself follows one of them at a time, or two side by side when there are only two, so that their code can be read.
 
 Every pack has its own sounds. The city has mallets, wind, and thunder, the platform game has the beeps of an old console, the floor plan has pencil strokes and a rubber stamp, and the editor has keystrokes and scans. `--mute` leaves them out.
 

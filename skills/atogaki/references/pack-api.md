@@ -279,6 +279,8 @@ When several subagents are active, the stage shows their progress in a strip at 
 - `room(frame, count)` says how many pixels it needs at the top of the frame. Panels, tags, and the camera keep clear of them.
 - `draw(g, scene, crew)` shows `crew.members`: what each is doing now, everything it has done, and the lines it has changed.
 
+A film follows up to six subagents, and some of them can join later than others. With three or more, its steps play one at a time. In a square frame, the cells of `crewStrip` are then only 46 pixels high instead of 84, with the lines added at the right end, so keep your backing clear of that.
+
 Use `member.color` to match each entry to its agent, which has the same `color`. Give `crewStrip` another backing for its cells, or build your own strip from `crewCells`, `crewEntry`, `crewSign`, and `crewTrack`.
 
 ### Examples
@@ -434,7 +436,7 @@ By default, `pack test` checks the current folder.
 
 ### What it does
 
-The test plays five invented sessions through your pack, in both frame shapes. One plays each of your animations once, whatever its conditions, and with hidden text if it is only for abstract mode. Another has every action and several agents. The other three have almost no data, only hidden text, and a short failure. It also tries your pack in the themes `dawn` and `night`, and your theme on the worlds that come with Atogaki. Two films are drawn again in another order, to catch frames that depend on each other.
+The test plays six invented sessions through your pack, in both frame shapes. One plays each of your animations once, whatever its conditions, and with hidden text if it is only for abstract mode. Another has every action and several agents. The other four have almost no data, only hidden text, a team of six subagents, and a short failure. It also tries your pack in the themes `dawn` and `night`, and your theme on the worlds that come with Atogaki. Two films are drawn again in another order, to catch frames that depend on each other.
 
 The summary counts errors and warnings. Any error sets the exit status to 1. A `render` with a pack that throws fails too, instead of leaving you with a broken video.
 
