@@ -81,6 +81,7 @@ export function planNotes({ ref, policy }: Opened, { board, invalid }: Project &
     ...(invalid ? [`The storyboard that was here before is not a valid one, so it was set aside: ${invalid}`] : []),
     ...(board.mode === "abstract" && !abstract ? [`Abstract mode: ${policy.reason}`] : []),
     ...(policy.isLost && board.mode === "public" ? [`The folder of this session is gone, so Atogaki could not check it for a policy: ${ref.cwd}`] : []),
+    ...(ref.cwd === undefined && board.mode === "public" ? ["This session does not say which folder it ran in, so Atogaki could not check it for a policy"] : []),
   ];
 }
 
