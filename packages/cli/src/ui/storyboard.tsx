@@ -1,3 +1,4 @@
+import { openOf } from "@atogaki/director";
 import { detail, type Changes } from "@atogaki/library";
 import { duration, onScreenText, schedule, type Step, type Storyboard } from "@atogaki/schema";
 import { Box, Text } from "ink";
@@ -76,6 +77,14 @@ export function StoryboardView({ board, width }: { board: Storyboard; width: num
       <Facts>{[board.tier, `score ${board.score}`, `${duration(board)} s`, board.mode === "abstract" ? <Text color={colors.amber}>abstract</Text> : board.mode]}</Facts>
       <Strip board={board} width={width} />
       <Box flexDirection="column" marginTop={1}>
+        {board.open ? (
+          <Box>
+            <Box width={6} flexShrink={0} justifyContent="flex-end"><Text color={colors.soft}>0.0</Text></Box>
+            <Box width={4} flexShrink={0} />
+            <Box width={10} flexShrink={0}><Text color={colors.amber}>open</Text></Box>
+            <Text wrap="truncate-end">{oneLine(openOf(board))}</Text>
+          </Box>
+        ) : null}
         {board.steps.map((step, index) => (
           <Box key={step.id}>
             <Box width={6} flexShrink={0} justifyContent="flex-end"><Text color={colors.soft}>{(slots[index]?.start ?? 0).toFixed(1)}</Text></Box>

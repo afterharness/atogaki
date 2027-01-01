@@ -168,6 +168,9 @@ export function mix(hits: Hit[], sounds: Sounds, seconds: number, recordings: Re
   return [left, right];
 }
 
+/** Plays one soundtrack over another of the same length. */
+export const over = (a: Stereo, b: Stereo): Stereo => a.map((channel, side) => channel.map((x, i) => limit(x + ((b[side] as Float32Array)[i] as number)))) as Stereo;
+
 /** Writes sound as a WAV file with 16 bits per sample. */
 export function wav([left, right]: Stereo): Buffer {
   const size = left.length * 4;

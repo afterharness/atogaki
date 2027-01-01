@@ -211,7 +211,7 @@ describe("the form", () => {
   };
 
   it("gives the first answers back when nothing is changed, by Enter on every row or straight from the end", async () => {
-    for (const keys of [Array(17).fill(KEYS.enter), [KEYS.tab, KEYS.enter], [KEYS.up, KEYS.enter]] as string[][]) {
+    for (const keys of [Array(18).fill(KEYS.enter), [KEYS.tab, KEYS.enter], [KEYS.up, KEYS.enter]] as string[][]) {
       const { screen, onDone } = await form();
       await screen.type(...keys);
       expect(onDone.mock.calls).toEqual([[answers()]]);
@@ -294,6 +294,16 @@ describe("the form", () => {
     await goTo(screen, "Animations");
     await screen.type(" ", KEYS.down, " ", KEYS.enter, KEYS.tab, KEYS.enter);
     expect(onDone).toHaveBeenCalledWith(answers({ joining: ["blueprint"], animations: [expect.stringMatching(/^!core\//)] }));
+  });
+
+  it("has a list of cold opens, each with what it looks like", async () => {
+    const { screen, onDone } = await form();
+    await goTo(screen, "Cold open");
+    expect(screen.text()).toMatch(/› Cold open +off/);
+    await screen.type(" ");
+    expect(screen.text()).toMatch(/core\/canyon +Low through the streets/);
+    await screen.type(..."ascent", KEYS.enter, KEYS.tab, KEYS.enter);
+    expect(onDone.mock.calls).toEqual([[answers({ open: "core/ascent" })]]);
   });
 
   it("stops with Ctrl+C, from a list too", async () => {

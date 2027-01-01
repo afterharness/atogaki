@@ -6,12 +6,16 @@ import { castSteps } from "./cast.js";
 import { Film, type FilmData } from "./film.js";
 import { inspect, report, reportFailure } from "./inspect.js";
 import { clamp, part } from "./math.js";
+import { hold, momentAt, openingShot } from "./opening.js";
 import { createRng } from "./rng.js";
-import { safeBottom, type AgentState, type Animation, type Brush, type FileState, type Pack, type Scene, type Shot, type World } from "./scene.js";
+import { safeBottom, type AgentState, type Animation, type Brush, type FileState, type Lens, type Opening, type Pack, type Point, type Scene, type Shot, type World } from "./scene.js";
 import { selectAnimations } from "./select.js";
 
 /** Seconds an animation may linger after its step, over the start of the next. */
 const TAIL = 0.35;
+
+/** Seconds by which the time that the renderer asks for can be off. */
+const SLACK = 0.0005;
 
 /**
  * Runs a pack's code with `Math.random` and the clock disabled, so an
@@ -52,9 +56,9 @@ function compareLists(packs: Pack[], listed: NonNullable<FilmData["strict"]>): v
       report(`the id of the pack is "${pack.id}", but its package.json is named "${name}"; they have to be the same`);
       continue;
     }
-    const real = pack.animations.map((item) => `${item.handles} ${item.id}`);
+    const real = [...pack.animations.map((item) => `${item.handles} ${item.id}`), ...(pack.openings ?? []).map((item) => `open ${item.id}`)];
     const said = Object.entries(listed[name] ?? {}).flatMap(([action, names]) => names.map((name) => `${action} ${pack.id}/${name}`));
-    for (const item of real) if (!said.includes(item)) report(`"${item}" is missing from atogaki.animations in the package.json of ${pack.id}`);
+    for (const item of real) if (!said.includes(item)) report(`"${item}" is missing from ${item.startsWith("open ") ? "atogaki.openings" : "atogaki.animations"} in the package.json of ${pack.id}`);
     for (const item of said) if (!real.includes(item)) report(`package.json of ${pack.id} lists "${item}", which does not exist`);
   }
 }
@@ -118,18 +122,24 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
     }
   };
 
-  return (t) => {
+  /**
+   * Draws the film at one moment. What a cold open does to it comes on top:
+   * its shaking and its darkness, a lens over the whole picture, and whether
+   * the animations of the film stay away.
+   */
+  const drawFilm = (t: number, over?: { shake: number; dark: number; lens: Lens & { at: Point }; alone: boolean }): void => {
     const calm = film.at(t);
     const { width, height } = calm.frame;
-    let shake = 0;
-    let dark = 0;
-    for (const { animation, shot } of shotsAt(t, calm)) {
+    const playing = (scene: Scene) => (over?.alone ? [] : shotsAt(t, scene));
+    let shake = over?.shake ?? 0;
+    let dark = over?.dark ?? 0;
+    for (const { animation, shot } of playing(calm)) {
       const effect = pure(animation.id, () => animation.affect?.(shot));
       shake = Math.max(shake, effect?.shake ?? 0);
       dark = Math.max(dark, effect?.dark ?? 0);
     }
     const scene = shake || dark ? film.at(t, { shake: { x: Math.sin(t * 71) * shake, y: Math.cos(t * 89) * shake }, dark }) : calm;
-    const shots = shotsAt(t, scene);
+    const shots = playing(scene);
     // Names of files that are read may cross the code of an edit, so the code goes on top.
     const reads = ({ animation }: (typeof shots)[number]) => animation.handles === "read";
     const ordered = [...shots.filter(reads), ...shots.filter((item) => !reads(item))];
@@ -153,6 +163,8 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
     g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
     g.save();
+    if (over) hold(g, calm.frame, over.lens);
+    g.save();
     pure(id, () => world.backdrop(g, scene));
     g.restore();
     inWorld(() => world.ground?.(g, scene));
@@ -171,7 +183,47 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
       g.restore();
     }
     play(false);
-    credits(scene);
+    if (!over) credits(scene);
+    g.restore();
+  };
+
+  const openings = (data.openings ?? []).flatMap(({ id: name, step, seconds }) => {
+    const opening = packs.flatMap((pack) => pack.openings ?? []).find((item) => item.id === name);
+    if (!opening) report(`there is no opening "${name}"`);
+    return [{ opening, seconds, index: Math.max(0, board.steps.findIndex((item) => item.id === step)) }];
+  });
+  let copy: OffscreenCanvas | undefined;
+
+  /** The frame as it is now, for an opening to cut up. Every frame makes it anew, so nothing is left of the one before. */
+  const pictureOf = (): CanvasImageSource => {
+    const { width, height } = g.canvas;
+    copy ??= new OffscreenCanvas(width, height);
+    copy.getContext("2d", { alpha: false })?.drawImage(g.canvas, 0, 0);
+    return copy;
+  };
+
+  const drawOpening = (opening: Opening | undefined, index: number, p: number, seconds: number): void => {
+    const moment = momentAt(film.slots[index] as { start: number; end: number }, p);
+    const step = board.steps[index] as Step;
+    const shotOf = (scene: Scene) => openingShot(step, scene, p, seconds, board.seed);
+    const calm = shotOf(film.at(moment));
+    const { shake = 0, dark = 0, lens = {} } = (opening && pure(opening.id, () => opening.affect?.(calm))) ?? {};
+    drawFilm(moment, { shake, dark, lens: { at: calm.at, ...lens }, alone: opening?.alone ?? false });
+    if (!opening) return;
+    let picture: CanvasImageSource | undefined;
+    const shot = { ...shotOf(dark ? film.at(moment, { shake: { x: 0, y: 0 }, dark }) : calm.scene), get picture() { return (picture ??= pictureOf()); } };
+    g.save();
+    pure(opening.id, () => opening.draw(g, shot));
+    g.restore();
+  };
+
+  return (t) => {
+    let left = t;
+    for (const { opening, index, seconds } of openings) {
+      if (left < seconds - SLACK) return drawOpening(opening, index, clamp(left / seconds), seconds);
+      left -= seconds;
+    }
+    drawFilm(openings.length > 0 ? Math.max(0, left) : t);
   };
 }
 

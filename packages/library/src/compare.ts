@@ -47,7 +47,7 @@ export interface StepChange {
 
 /** A part of the whole film that is different. */
 export interface FilmChange {
-  part: "title" | "cut" | "mode" | "pack" | "with" | "animations" | "theme" | "seed";
+  part: "title" | "cut" | "mode" | "pack" | "with" | "animations" | "theme" | "open" | "seed";
   /** Null for one that was not set. */
   from: string | null;
   to: string | null;
@@ -58,10 +58,13 @@ export interface Changes {
   film: FilmChange[];
 }
 
-const PARTS: FilmChange["part"][] = ["title", "cut", "mode", "pack", "with", "animations", "theme", "seed"];
+const PARTS: FilmChange["part"][] = ["title", "cut", "mode", "pack", "with", "animations", "theme", "open", "seed"];
 
 /** A pack or theme of one's own is a path, and its last part says enough. */
 const short = (value: unknown): string => (typeof value === "string" && isAbsolute(value) ? basename(value) : String(value));
+
+/** A part as it is compared. The moment of a cold open follows from the steps, so that only the choice counts. */
+const partOf = (board: Storyboard, part: FilmChange["part"]): unknown => (part === "open" ? board.open && (board.open.animation ?? "any") : board[part]);
 
 const show = (value: unknown): string | null => (value === undefined ? null : Array.isArray(value) ? value.map(short).join(", ") : short(value));
 
@@ -130,7 +133,7 @@ export function compareBoards(before: Storyboard, after: Storyboard): Changes {
     return Object.keys(changed).length > 0 ? [{ ...describe("changed", step, index), ...changed }] : [];
   });
   const film = PARTS.flatMap((part): FilmChange[] =>
-    isDeepStrictEqual(before[part], after[part]) ? [] : [{ part, from: show(before[part]), to: show(after[part]) }]);
+    isDeepStrictEqual(partOf(before, part), partOf(after, part)) ? [] : [{ part, from: show(partOf(before, part)), to: show(partOf(after, part)) }]);
   return { steps: [...removed, ...rest], film };
 }
 
@@ -146,6 +149,6 @@ export function summarize({ steps, film }: Changes): string {
   const given = counts.filter(([count]) => count > 0).map(([count, what], index) => `${count}${index === 0 ? (count === 1 ? " step" : " steps") : ""} ${what}`);
   if (steps.some(({ spotlight }) => spotlight !== undefined)) given.push("other spotlight");
   if (steps.some(({ animation }) => animation !== undefined)) given.push("other animations");
-  if (film.length > 0) given.push(`other ${film.map(({ part }) => (part === "with" ? "joining packs" : part)).join(", ")}`);
+  if (film.length > 0) given.push(`other ${film.map(({ part }) => (part === "with" ? "joining packs" : part === "open" ? "cold open" : part)).join(", ")}`);
   return given.join(", ");
 }

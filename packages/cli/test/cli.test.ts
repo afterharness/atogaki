@@ -343,6 +343,8 @@ describe("saved style", () => {
     expect(await savedStyle()).toEqual({ pack: "arcade", animations: ["!arcade/boss"] });
     userConfig({ style: { pack: "./mine", with: ["arcade", "../other"], theme: "night" } });
     expect(await savedStyle()).toEqual({ pack: join(root, "home", "mine"), with: ["arcade", join(root, "other")], theme: "night" });
+    userConfig({ style: { open: "any" } });
+    expect(await savedStyle()).toEqual({ open: "any" });
     userConfig({ style: { animations: "core/scan" } });
     await expect(savedStyle()).rejects.toThrow('"style" is not valid');
     userConfig({ style: { animation: [] } });

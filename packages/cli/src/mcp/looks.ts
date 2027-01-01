@@ -1,4 +1,5 @@
-import { checkPatterns, playable, type PackRef } from "@atogaki/render";
+import { ANY_OPEN, NO_OPEN } from "@atogaki/director";
+import { checkPatterns, openingIds, playable, type PackRef } from "@atogaki/render";
 import type { Storyboard } from "@atogaki/schema";
 import type { Style } from "../policy.js";
 import { findPacks, type NamedPack } from "../setup.js";
@@ -15,6 +16,7 @@ export async function findLooks() {
       ...(ref.description ? { description: ref.description } : {}),
       has_theme: ref.theme !== undefined,
       animations: Object.fromEntries(Object.entries(ref.animations).map(([action, names]) => [action, names.map((animation) => `${ref.id}/${animation}`)])),
+      openings: Object.fromEntries(Object.entries(ref.openings).map(([opening, what]) => [`${ref.id}/${opening}`, what])),
     })),
     themes: [...THEMES, ...packs.filter(({ name, ref }) => ref.theme && !THEMES.includes(name)).map(({ name }) => name)],
     notes: broken.map(({ name, reason }) => `The pack ${name} does not work: ${reason}`),
@@ -31,9 +33,10 @@ export async function findLooks() {
  *
  * @param before the look that is being changed.
  * @param pinned ids of the steps whose animation was just named.
+ * @param open the cold open that was just asked for, if any was.
  * @throws saying what is not there.
  */
-export async function checkLook(board: Storyboard, before: Partial<Style>, pinned: string[] = []): Promise<void> {
+export async function checkLook(board: Storyboard, before: Partial<Omit<Style, "open">>, pinned: string[] = [], open?: string): Promise<void> {
   const { packs: shelf } = await findPacks({});
   const own = [before.pack, ...(before.with ?? [])];
   const asked = [board.pack, ...(board.with ?? [])];
@@ -45,6 +48,8 @@ export async function checkLook(board: Storyboard, before: Partial<Style>, pinne
   const themes = [...THEMES, ...shelf.filter(({ ref }) => ref.theme).map(({ name }) => name), ...refs.flatMap(({ theme }) => theme?.id ?? [])];
   if (board.theme && board.theme !== before.theme && !themes.includes(board.theme)) throw new Error(`there is no theme "${board.theme}"; there are ${[...new Set(themes)].join(", ")}`);
   checkPatterns(board.animations ?? [], refs.filter(hasAnimations));
+  const openings = refs.flatMap(openingIds);
+  if (open !== undefined && open !== ANY_OPEN && open !== NO_OPEN && !openings.includes(open)) throw new Error(`the packs of this video have no cold open "${open}"; there are ${openings.join(", ")}`);
   const all = playable([], refs);
   for (const { id, action, animation } of board.steps) {
     if (!animation || !pinned.includes(id) || all.some((item) => item.id === animation && item.action === action)) continue;

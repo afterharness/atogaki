@@ -143,8 +143,8 @@ export async function render(dir: string, options: RenderOptions): Promise<strin
 /** The moment of a step when its animation has the most to show, in seconds. */
 export const highlight = ({ start, end }: Slot): number => Number((start + (end - start) * 0.65).toFixed(3));
 
-/** That moment of every step. Steps that play side by side can share one. */
-export const highlights = (board: Storyboard): number[] => [...new Set(schedule(board).map(highlight))];
+/** That moment of every step, and of the cold open. Steps that play side by side can share one. */
+export const highlights = (board: Storyboard): number[] => [...new Set([...(board.open ? [{ start: 0, end: board.open.seconds }] : []), ...schedule(board)].map(highlight))];
 
 /** One problem found while auditing a rendered page. */
 export interface Finding {

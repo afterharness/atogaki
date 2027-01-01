@@ -6,6 +6,7 @@
 
 - [Write a pack](#write-a-pack)
 - [Animations](#animations)
+- [Cold opens](#cold-opens)
 - [Worlds](#worlds)
 - [Themes](#themes)
 - [Sounds](#sounds)
@@ -20,6 +21,7 @@ A pack is a folder with any combination of these parts.
 | --- | --- | --- |
 | [Theme](#themes) | Colors and fonts | None, one JSON file |
 | [Animations](#animations) | Visual effects for actions such as a file read | One function each |
+| [Cold opens](#cold-opens) | A striking second before the film begins | One function each |
 | [World](#worlds) | Scene layout and agent movement | A few functions |
 | [Sounds](#sounds) | Sound effects and timing | None, one JSON file |
 
@@ -55,7 +57,7 @@ Declare the pack's contents in the `atogaki` field of `package.json`.
   "version": "0.1.0",
   "type": "module",
   "atogaki": {
-    "api": 3,
+    "api": 4,
     "entry": "index.js",
     "theme": "theme.json",
     "animations": { "run": ["shockwave"] }
@@ -65,11 +67,12 @@ Declare the pack's contents in the `atogaki` field of `package.json`.
 
 | Field | |
 | --- | --- |
-| `api` | The version of the pack API that it was made for, which is 3. An older Atogaki then asks for an update, instead of drawing something broken. Packs made for versions 1 and 2 still work |
+| `api` | The version of the pack API that it was made for, which is 4. An older Atogaki then asks for an update, instead of drawing something broken. Packs made for versions 1 to 3 still work |
 | `entry` | The module with the world and the animations |
 | `theme` | The JSON file with the colors and fonts |
 | `sounds` | The JSON file with the sounds |
 | `animations` | The names of your animations, by action |
+| `openings` | The names of your cold opens, each with a few words on what it looks like |
 
 Include at least one of `entry`, `theme`, or `sounds`. A theme needs only the following manifest.
 
@@ -226,6 +229,63 @@ All of these come from `@atogaki/stage`.
 **Use theme colors.** Read `theme.colors` and `scene.scenery` instead of using fixed colors, so your animation adapts to each theme.
 
 **Stay in your part of the frame.** When two agents edit at once, `scene.board` is the part that yours gets. `diff`, `panel`, and `besideFile` go by it already. If you place a panel yourself, check for it. `codeLane(frame, scene.inset, lane, of)` says which parts all of them get, for effects that have to keep clear of the others.
+
+## Cold opens
+
+A cold open is a little over a second of something striking before the first prompt, to make people want to see the rest. Most are a scene from the world of the pack that the film itself does not have, such as the door of a vault as it opens. Others are about a moment of the film. People [ask for one](https://atogaki.dev/looks/#cold-opens), as films have none by themselves. A pack without any gets those of the city.
+
+This one cuts the picture into strips that slide back into place:
+
+```js
+import { defineOpening, definePack, easeOut, headline } from "@atogaki/stage";
+
+const strips = defineOpening({
+  id: "my-pack/strips",
+  alone: true,
+  draw(g, shot) {
+    const { p, frame, picture, rng } = shot;
+    const high = frame.height / 12;
+    for (let y = 0; y < frame.height; y += high) {
+      const away = rng.between(-400, 400) * (1 - easeOut(p));
+      g.drawImage(picture, 0, y, frame.width, high, away, y, frame.width, high);
+    }
+    headline(g, shot, { shade: "#000000" });
+  },
+  affect: ({ p }) => ({ shake: 16 * (1 - p), lens: { zoom: 1.2 + 0.1 * p } }),
+});
+
+export default definePack({ id: "my-pack", name: "My pack", animations: [], openings: [strips] });
+```
+
+List it in the manifest with a few words on what it looks like, which people see when they choose one: `"openings": { "strips": "The picture falls into strips" }`.
+
+Before `draw`, the stage draws a later moment of the film, in slow motion: a failure that the film gets past, the turning point, or the result. Your opening goes on top, and can cover all of it. Then comes a hard cut to the first prompt, so there is nothing to fade out.
+
+| In the shot | |
+| --- | --- |
+| `p`, `age`, `seconds` | As in an [animation](#drawing) |
+| `words` | What to write in large: the error, the name of the file, or the lines that changed |
+| `note` | What goes below it in small, such as the command that failed. It can be empty |
+| `kind` | `failure`, `change`, or `result` |
+| `tone` | The color that goes with it |
+| `at` | Where it happens on screen |
+| `picture` | The film underneath, to draw parts of it somewhere else |
+| `step` | The step that is shown, with its data |
+| `scene`, `frame`, `theme`, `rng` | As in an animation |
+
+`headline(g, shot, options)` writes the words as large as they fit, with the note below them. `fitText` only finds the size and the lines, for words that you draw in your own way. In [abstract mode](#abstract-mode), both work with hidden text, as long as you draw it with `write`.
+
+`vignette(g, frame, at, color, strength)` lets the edges of the frame sink into the dark, which keeps the eye in one place.
+
+`affect` can shake the camera and darken the scene, as in an animation. It can also hold a `lens` over the whole picture, which works in every world: `zoom` closes in, on the place of the moment or on `at`, and `turn` tilts it, in radians. With `alone: true`, the animation of the step stays away, and only the world is underneath.
+
+### What makes a good one
+
+- **Show one thing, and let it happen.** A last pin that is lifted into place says more in a second than three effects do. Build up to something, and cut right after it.
+- **Start with the best frame.** The first frame is the cover of the video wherever it is shared, so begin in the middle of the action.
+- **Do without words if you can.** An error message means little to people who do not know the code. If you use the words of the moment, have them readable in the first frame, and expect anything from three long lines to one short name.
+- **Do not flash more than three times a second.** Faster flashes can cause seizures.
+- **Add no words of your own**, as everywhere else. What `words` and `note` say is part of the text that people approve.
 
 ## Worlds
 
@@ -446,6 +506,8 @@ Cues follow actions, not animations. If you write several animations for the sam
 
 A sound that repeats exactly gets tiring fast. Give the cue several voices, shift the pitch with `climb`, and space out hits with `every`. Text that starts with a space is most of the text, so a quiet voice for `space` makes the typing nearly silent. Leave `space` out unless spaces should sound different.
 
+The sounds of a [cold open](#cold-opens) are under `openings`, by its name: `"openings": { "strips": [{ "voice": "buzz" }] }`. Its cues work like the others, with `when` about the step that is shown. They are heard with that opening, also in a film of another pack.
+
 `bed` is one quiet voice under the whole film: `"bed": { "voice": "wind", "gain": 0.5 }`.
 
 The full format is in [`sounds.schema.json`](https://github.com/afterharness/atogaki/blob/main/packages/schema/json/sounds.schema.json). These packs are complete examples: [core](https://github.com/afterharness/atogaki/blob/main/packages/pack-core/sounds.json), [arcade](https://github.com/afterharness/atogaki-packs/blob/main/packs/arcade/sounds.json), [blueprint](https://github.com/afterharness/atogaki-packs/blob/main/packs/blueprint/sounds.json), and [terminal](https://github.com/afterharness/atogaki-packs/blob/main/packs/terminal/sounds.json).
@@ -456,7 +518,7 @@ The full format is in [`sounds.schema.json`](https://github.com/afterharness/ato
 atogaki pack test ./my-pack --stills pictures
 ```
 
-For quick feedback, test one animation in one frame shape. This takes seconds.
+For quick feedback, test one animation or cold open in one frame shape. This takes seconds.
 
 ```sh
 atogaki pack test ./my-pack --animations my-pack/shockwave --size 1:1 --stills pictures
@@ -466,13 +528,13 @@ By default, `pack test` checks the current folder.
 
 ### What it does
 
-The test plays six invented sessions through your pack, in all three [frame shapes](#frame-shapes). One plays each of your animations once, whatever its conditions, and with hidden text if it is only for abstract mode. Another has every action and several agents. The other four have almost no data, only hidden text, a team of six subagents, and a short failure. It also tries your pack in the themes `dawn` and `night`, and your theme on the worlds that come with Atogaki. Two films are drawn again in another order, to catch frames that depend on each other.
+The test plays your [cold opens](#cold-opens) with every kind of moment, and then six invented sessions, in all three [frame shapes](#frame-shapes). One plays each of your animations once, whatever its conditions, and with hidden text if it is only for abstract mode. Another has every action and several agents. The other four have almost no data, only hidden text, a team of six subagents, and a short failure. It also tries your pack in the themes `dawn` and `night`, and your theme on the worlds that come with Atogaki. Two films are drawn again in another order, to catch frames that depend on each other.
 
 The summary counts errors and warnings. Any error sets the exit status to 1. A `render` with a pack that throws fails too, instead of leaving you with a broken video.
 
 ### Look at the pictures
 
-An invisible animation can pass the test. Use `--stills` to save contact sheets of the full video and of each animation. An animation's sheet shows it at 10%, 25%, 40%, 55%, 70%, and 90%.
+An invisible animation can pass the test. Use `--stills` to save contact sheets of the full video and of each animation. An animation's sheet shows it at 10%, 25%, 40%, 55%, 70%, and 90%. That of a cold open has a failure, a change, and a result, each at 0%, 20%, 50%, and 85%.
 
 - Can you recognize the action by the third frame?
 - Is the effect visible in at least three of the six frames?
@@ -480,6 +542,7 @@ An invisible animation can pass the test. Use `--stills` to save contact sheets 
 - In the square and upright versions, does the effect fit inside the frame and stay clear of the code?
 - In the upright version, is everything to read in the [safe part](#frame-shapes)?
 - Can you distinguish a failure from a successful run?
+- Would the first frame of a cold open make you want to watch the video?
 
 Finally, render a real session and watch it with sound to check the timing.
 
@@ -491,7 +554,7 @@ Finally, render a real session and watch it with sound to check the timing.
 | `my-pack/shockwave failed: …` | Fix the exception in the animation before rendering |
 | `never plays` | Check that the action supplies the fields and values required by `when` and `needs` |
 | `hardly ever plays` | Lower `min` |
-| `is missing from atogaki.animations` | Add it to the list in `package.json` |
+| `is missing from atogaki.animations`, or `atogaki.openings` | Add it to the list in `package.json` |
 | `the id of the pack is …` | Use the same name in `package.json` and `definePack` |
 | `pale_theme`, `hard to read` | Increase the contrast against `panel` |
 | `text is … px` | Use at least 20 px for labels and 24 px for key text |

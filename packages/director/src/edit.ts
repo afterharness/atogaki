@@ -1,5 +1,6 @@
 import { duration, type Step, type StepOf, type Storyboard } from "@atogaki/schema";
 import { LONGEST } from "./direct.js";
+import { momentOf, withOpen } from "./open.js";
 import { CHECKS } from "./scope.js";
 
 /**
@@ -17,8 +18,8 @@ export type Edit =
   | { kind: "set_animation"; step: string; animation: string | null }
   /** Removes whole sentences from a prompt, by their numbers in `sentencesOf`, from 1. */
   | { kind: "cut_sentences"; step: string; sentences: number[] }
-  /** Parts that are left out stay as they are. No theme means the pack's own, and an empty list means none. */
-  | { kind: "set_look"; pack?: string | undefined; theme?: string | null | undefined; with?: string[] | undefined; animations?: string[] | undefined; seed?: number | undefined };
+  /** Parts that are left out stay as they are. No theme means the pack's own, and an empty list means none. `open` is "any", the id of an opening, or "none". */
+  | { kind: "set_look"; pack?: string | undefined; theme?: string | null | undefined; with?: string[] | undefined; animations?: string[] | undefined; seed?: number | undefined; open?: string | undefined };
 
 /**
  * Splits a text into its sentences, which joined together are the text again.
@@ -62,7 +63,7 @@ function dropStrangers(steps: Step[]): Step[] {
   });
 }
 
-function setLook(board: Storyboard, { pack, theme, with: joining, animations, seed }: Extract<Edit, { kind: "set_look" }>): Storyboard {
+function setLook(board: Storyboard, { pack, theme, with: joining, animations, seed, open }: Extract<Edit, { kind: "set_look" }>): Storyboard {
   const next = { ...board, ...(pack === undefined ? {} : { pack }), ...(seed === undefined ? {} : { seed }) };
   if (theme === null) delete next.theme;
   else if (theme !== undefined) next.theme = theme;
@@ -70,7 +71,7 @@ function setLook(board: Storyboard, { pack, theme, with: joining, animations, se
   else if (joining) next.with = joining;
   if (animations?.length === 0) delete next.animations;
   else if (animations) next.animations = animations;
-  return next;
+  return open === undefined ? next : withOpen(next, open);
 }
 
 function cutSentences(step: Step, numbers: number[]): Step {
@@ -142,6 +143,8 @@ export function applyEdits(board: Storyboard, edits: Edit[]): Storyboard {
     if (stays(failure.id) && !stays(fix.id) && !excused.has(fix.id)) throw new Error(`${fix.id} fixed the failure in ${failure.id}, which would now seem to pass by itself; remove ${failure.id} too, or keep ${fix.id}`);
   }
   next = { ...next, steps: dropStrangers(next.steps) };
+  // A cold open whose moment is gone shows the best one that is left.
+  if (next.open && !stays(next.open.step)) next = { ...next, open: { ...next.open, step: momentOf(next.steps).id } };
   const seconds = duration(next);
   if (seconds > LONGEST && seconds > duration(board)) throw new Error(`the video would take ${seconds} seconds, and ${LONGEST} is the most`);
   return next;

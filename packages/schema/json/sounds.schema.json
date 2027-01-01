@@ -387,6 +387,159 @@
           "additionalProperties": false
         }
       }
+    },
+    "openings": {
+      "description": "Cues for cold opens, by the name of the opening. Conditions are about the step that it shows",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "voice": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "A voice, or several that take turns"
+            },
+            "when": {
+              "description": "Values the step's data must have; a list allows any of its values",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            },
+            "spotlight": {
+              "description": "Only for the turning point, or only for all other steps",
+              "type": "boolean"
+            },
+            "from": {
+              "default": 0,
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "to": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "follow": {
+              "description": "text: the typing of the prompt, command, query, or code. paths: each file visited. also: other files that change. output: each line. agents: each one that starts. files: every file so far. pace: an even beat, for as long as the cue lasts",
+              "type": "string",
+              "enum": [
+                "text",
+                "paths",
+                "also",
+                "output",
+                "agents",
+                "files",
+                "pace"
+              ]
+            },
+            "pace": {
+              "default": 0.8,
+              "description": "Seconds between two beats of `follow: pace`, stretched a little to come out even",
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            },
+            "into": {
+              "default": 0,
+              "description": "How far into each path, agent, or whatever it follows the voice starts",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "stretch": {
+              "default": false,
+              "description": "Hold the voice from `from` to `to`, or for as long as each path takes",
+              "type": "boolean"
+            },
+            "every": {
+              "default": 0.06,
+              "description": "Least seconds between two hits of this cue",
+              "type": "number",
+              "minimum": 0.02,
+              "maximum": 2
+            },
+            "space": {
+              "description": "Voice for spaces in followed text",
+              "type": "string"
+            },
+            "enter": {
+              "description": "Voice for the end of a line in followed text",
+              "type": "string"
+            },
+            "erase": {
+              "description": "Voice for a removed line in followed text",
+              "type": "string"
+            },
+            "climb": {
+              "description": "Semitones for one hit after another, starting over at the end",
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -48,
+                "maximum": 48
+              }
+            },
+            "gain": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "pan": {
+              "default": 0,
+              "description": "−1 is left, 1 is right",
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "voice"
+          ],
+          "additionalProperties": false
+        }
+      }
     }
   },
   "required": [

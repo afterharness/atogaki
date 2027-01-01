@@ -180,6 +180,18 @@ describe("a storyboard", () => {
     expect(readFileSync(storyboard("mine"), "utf8")).toBe(before);
   });
 
+  it("opens cold only when asked to, which needs no new approval", async () => {
+    expect(planned.look.open).toBe("none");
+    await approve((await openProject(storyboard("mine"))).board);
+    const { data, text } = await edit([{ kind: "set_look", open: "core/ascent" }]);
+    expect(data).toMatchObject({ approved: true, look: { open: "core/ascent" }, open: { seconds: 1.3 } });
+    expect(data.seconds).toBeCloseTo(planned.seconds + 1.3);
+    expect(text).toContain("plays core/ascent");
+    expect((await edit([{ kind: "set_look", open: "core/nothing" }], 2)).text).toContain("core/power-cut");
+    expect((await edit([{ kind: "set_look", open: "none" }], 2)).data).toMatchObject({ look: { open: "none" }, seconds: planned.seconds });
+    expect((await call("plan_video", { session: "latest", look: { open: "any" } })).data.look.open).toBe("any");
+  });
+
   it("is never edited over what a person changed meanwhile, nor by two calls at once", async () => {
     byHand((board) => (board.steps[0]!.seconds = 4.44));
     const refused = await edit([{ kind: "set_look", seed: 5 }]);
@@ -209,17 +221,18 @@ describe("a storyboard", () => {
     policy(repo, { policy: "abstract" });
     const { data, text } = await call("get_storyboard", { project: "mine" });
     expect(text).not.toContain("heron");
-    const edited = await edit([{ kind: "set_seconds", step: data.steps[1]!.id, seconds: 3 }], data.version);
+    const edited = await edit([{ kind: "set_seconds", step: data.steps[1]!.id, seconds: 3 }, { kind: "set_look", open: "any" }], data.version);
     expect(edited.text).not.toContain("heron");
     const { board } = await openProject(storyboard("mine"));
     expect(board).toMatchObject({ mode: "public" });
     expect(board.steps[1]).toMatchObject({ id: "heron-step", seconds: 3 });
+    expect(board.steps.map(({ id }) => id)).toContain(board.open?.step);
     expect((await edit([{ kind: "cut_sentences", step: data.steps[0]!.id, sentences: [1] }], edited.data.version)).text).toContain("hidden");
   });
 });
 
 it("list_looks names packs, themes, and animations", async () => {
   const { data } = await call<{ packs: { name: string; animations: Record<string, string[]> }[]; themes: string[] }>("list_looks");
-  expect(data.packs[0]).toMatchObject({ name: "core", animations: { read: expect.arrayContaining(["core/scan"]) } });
+  expect(data.packs[0]).toMatchObject({ name: "core", animations: { read: expect.arrayContaining(["core/scan"]) }, openings: { "core/ascent": expect.any(String) } });
   expect(data.themes).toEqual(expect.arrayContaining(["dawn", "night"]));
 });

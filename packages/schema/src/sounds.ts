@@ -76,9 +76,10 @@ export const Sounds = z
     bed: z.strictObject({ voice: z.string(), gain: z.number().min(0).max(4).default(1) }).optional().describe("Plays under the whole film"),
     voices: z.record(z.string(), Voice),
     cues: z.partialRecord(z.enum(ACTIONS as [Action, ...Action[]]), z.array(Cue)),
+    openings: z.record(z.string(), z.array(Cue)).optional().describe("Cues for cold opens, by the name of the opening. Conditions are about the step that it shows"),
   })
-  .superRefine(({ bed, voices, cues }, context) => {
-    const used = Object.values(cues).flat().flatMap((cue) => [cue.voice, cue.space, cue.enter, cue.erase].flat());
+  .superRefine(({ bed, voices, cues, openings }, context) => {
+    const used = [...Object.values(cues), ...Object.values(openings ?? {})].flat().flatMap((cue) => [cue.voice, cue.space, cue.enter, cue.erase].flat());
     for (const name of new Set([bed?.voice, ...used])) {
       if (name !== undefined && !Object.hasOwn(voices, name)) context.addIssue({ code: "custom", message: `there is no voice "${name}"` });
     }

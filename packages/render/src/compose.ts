@@ -1,13 +1,13 @@
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
-import { duration, type Size, type Storyboard } from "@atogaki/schema";
+import { duration, leadOf, openedStep, type Size, type Sounds, type Storyboard } from "@atogaki/schema";
 import { FRAMES, type Casting, type FilmData } from "@atogaki/stage";
 import { build } from "esbuild";
 import { fence } from "./fence.js";
-import { hits } from "./cues.js";
-import { checkPatterns, filePath, packageDir, pinProblems, resolvePack, resolveTheme } from "./pack.js";
+import { hits, openingHits, type Hit } from "./cues.js";
+import { castOf, checkPatterns, filePath, openingOf, openingProblems, packageDir, pinProblems, resolvePack, resolveTheme, type PackRef } from "./pack.js";
 import { loadRecordings } from "./recordings.js";
-import { mix, wav } from "./synth.js";
+import { mix, over, wav, type Stereo } from "./synth.js";
 
 export interface ComposeOptions {
   size: Size;
@@ -19,6 +19,8 @@ export interface ComposeOptions {
   strict?: boolean;
   /** Play certain animations instead of choosing some. */
   cast?: Casting;
+  /** Play these cold opens after each other, instead of the one that the storyboard has. */
+  openings?: FilmData["openings"];
   theme?: string;
   fps?: number;
   cwd?: string;
@@ -48,6 +50,21 @@ const GUARD = `window.navigation?.addEventListener("navigate",(e)=>{if(new URL(e
 window.open=()=>null;
 for(const name of ["RTCPeerConnection","webkitRTCPeerConnection","WebTransport"])delete window[name];`;
 
+/** The sounds of a film, with those of its cold open, which can be from another pack. */
+async function soundtrack(board: Storyboard, voiced: PackRef, opening: ReturnType<typeof openingOf>): Promise<Stereo | undefined> {
+  const seconds = duration(board);
+  const play = async (ref: PackRef, find: (sounds: Sounds) => Hit[], isAlone: boolean) => {
+    if (!ref.sounds) return undefined;
+    const { bed, ...voices } = ref.sounds;
+    return mix(find(ref.sounds), isAlone ? voices : ref.sounds, seconds, await loadRecordings(ref.sounds, ref));
+  };
+  const first = (sounds: Sounds) => (opening ? openingHits(board, sounds, opening.id.slice(opening.pack.id.length + 1)) : []);
+  const isOwn = opening?.pack.dir === voiced.dir;
+  const film = await play(voiced, (sounds) => [...hits(board, sounds), ...(isOwn ? first(sounds) : [])], false);
+  const guest = opening && !isOwn ? await play(opening.pack, first, true) : undefined;
+  return film && guest ? over(film, guest) : film;
+}
+
 /**
  * Writes a self-contained HyperFrames project for a storyboard: one page, the
  * bundled packs, GSAP, fonts, and the soundtrack. Nothing in it points at the network.
@@ -74,15 +91,16 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
   );
   await cp(join(packageDir("gsap"), "dist", "gsap.min.js"), join(assets, "gsap.min.js"));
 
-  const packs = [...new Map([pack, ...joining].filter((item) => item.entry && item.entry !== core.entry).map((item) => [item.entry, item])).values(), core];
+  const cast = castOf(pack, joining, core);
+  const { packs, coreJoins } = cast;
   checkPatterns(board.animations ?? [], packs);
-  for (const problem of pinProblems(board, packs)) options.onNote?.(problem);
-  // The core stays last, where it fills gaps, unless it was asked for, or the main pack has no code.
-  const isCore = !pack.entry || pack.entry === core.entry;
+  for (const problem of [...pinProblems(board, packs), ...openingProblems(board, cast)]) options.onNote?.(problem);
+  const opening = openingOf(board, cast);
+  const openings = options.openings ?? (opening ? [{ id: opening.id, step: openedStep(board).id, seconds: leadOf(board) }] : []);
   const imports = packs.map((item, index) => `import pack${index} from ${JSON.stringify(item.entry)};`);
   await build({
     stdin: {
-      contents: `import { play } from "@atogaki/stage";\n${imports.join("\n")}\nplay([${packs.map((_, index) => `pack${index}`)}], ${isCore});`,
+      contents: `import { play } from "@atogaki/stage";\n${imports.join("\n")}\nplay([${packs.map((_, index) => `pack${index}`)}], ${coreJoins});`,
       resolveDir: import.meta.dirname,
     },
     bundle: true,
@@ -101,12 +119,13 @@ export async function compose(board: Storyboard, options: ComposeOptions): Promi
     size,
     theme,
     ...(options.cast ? { cast: options.cast } : {}),
-    ...(options.strict ? { strict: Object.fromEntries(packs.map((item) => [item.id, item.animations])) } : {}),
+    ...(options.strict ? { strict: Object.fromEntries(packs.map((item) => [item.id, { ...item.animations, open: Object.keys(item.openings) }])) } : {}),
+    ...(openings.length > 0 ? { openings } : {}),
   };
-  const voiced = pack.sounds ? pack : core;
-  const sounds = options.mute ? undefined : voiced.sounds;
-  if (sounds) await writeFile(join(assets, "sound.wav"), wav(mix(hits(board, sounds), sounds, duration(board), await loadRecordings(sounds, voiced))));
-  const audio = sounds ? `<audio id="sound" src="assets/sound.wav" data-start="0" data-duration="${duration(board)}" data-volume="1"></audio>` : "";
+  const seconds = duration(board) + (options.openings ?? []).reduce((sum, item) => sum + item.seconds, 0);
+  const sound = options.mute ? undefined : await soundtrack(board, pack.sounds ? pack : core, opening);
+  if (sound) await writeFile(join(assets, "sound.wav"), wav(sound));
+  const audio = sound ? `<audio id="sound" src="assets/sound.wav" data-start="0" data-duration="${seconds}" data-volume="1"></audio>` : "";
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
   await writeFile(
     join(dir, "index.html"),
@@ -124,7 +143,7 @@ body{overflow:hidden;background:${theme.start.sky}}
 #scene{display:block}</style>
 </head>
 <body style="width:${frame.width}px;height:${frame.height}px">
-<div id="root" data-composition-id="main" data-start="0" data-duration="${duration(board)}" data-width="${frame.width}" data-height="${frame.height}" data-fps="${options.fps ?? 30}"><canvas id="scene" width="${frame.width}" height="${frame.height}"></canvas>${audio}</div>
+<div id="root" data-composition-id="main" data-start="0" data-duration="${seconds}" data-width="${frame.width}" data-height="${frame.height}" data-fps="${options.fps ?? 30}"><canvas id="scene" width="${frame.width}" height="${frame.height}"></canvas>${audio}</div>
 <script src="assets/gsap.min.js"></script>
 <script>window.__timelines = window.__timelines || {};</script>
 <script type="application/json" id="film-data">${json}</script>

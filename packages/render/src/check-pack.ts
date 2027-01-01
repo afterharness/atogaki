@@ -7,8 +7,8 @@ import { schedule, Size, type Storyboard } from "@atogaki/schema";
 import { contrast, type Theme } from "@atogaki/stage";
 import { compose, type ComposeOptions } from "./compose.js";
 import { audit, highlights, pictures, sheet, type Finding } from "./engine.js";
-import { checkPatterns, resolvePack, type PackRef } from "./pack.js";
-import { castBoard, sampleBoards } from "./samples.js";
+import { checkPatterns, matches, openingIds, resolvePack, type PackRef } from "./pack.js";
+import { castBoard, MOMENTS, openingReel, sampleBoards } from "./samples.js";
 
 /** Outcome of one check on a pack. */
 export interface PackCheck {
@@ -20,7 +20,7 @@ export interface PackCheck {
 export interface CheckOptions {
   cwd?: string;
   sizes?: Size[];
-  /** Check only these animations, by id or `pack/*`, and leave out the rest of the test. */
+  /** Check only these animations and cold opens, by id or `pack/*`, and leave out the rest of the test. */
   animations?: string[];
   /** Folder for pictures of the pack at work, since no test can tell whether it looks good. */
   stills?: string;
@@ -30,6 +30,9 @@ export interface CheckOptions {
 
 /** Shares of an animation at which to take a picture. It should be readable by the third. */
 const POSES = [0.1, 0.25, 0.4, 0.55, 0.7, 0.9];
+
+/** The same for a cold open, beginning with the first frame, which is the cover of the video. */
+const OPENING_POSES = [0, 0.2, 0.5, 0.85];
 
 /** Least contrast between a panel and the text on it, as WCAG asks for. */
 const READABLE = 4.5;
@@ -52,9 +55,8 @@ export function checkTheme({ colors }: Theme): Finding[] {
  * other moments in between. A render does that too, as it splits a film
  * among several browsers, so frames must not depend on the ones before.
  */
-async function checkRepeats(film: ComposeOptions & { board: Storyboard }): Promise<Finding[]> {
-  const { board, dir, ...options } = film;
-  const at = highlights(board);
+async function checkRepeats(film: ComposeOptions & { board: Storyboard; at?: number[] }): Promise<Finding[]> {
+  const { board, dir, at = highlights(board), ...options } = film;
   const between = at.map((t) => Number((t * 0.93).toFixed(3))).filter((t) => !at.includes(t));
   const [first, second] = await Promise.all(
     [at, [...at, ...between].sort((a, b) => b - a)].map(async (moments, copy) => {
@@ -75,7 +77,8 @@ async function checkRepeats(film: ComposeOptions & { board: Storyboard }): Promi
 /**
  * Tests a pack the way it will be used, on invented sessions.
  *
- * In each output size, it plays a film with every animation of the pack, one
+ * In each output size, it plays a film with every animation of the pack, all
+ * of its cold opens with every kind of moment, a film
  * with every action, one with almost no data, one with all text hidden, one
  * with a large team, and a tiny one that fails. It looks for script errors, blocked requests, and text
  * that is too small or too pale. The pack is also tried in the other default
@@ -87,18 +90,21 @@ async function checkRepeats(film: ComposeOptions & { board: Storyboard }): Promi
 export async function checkPack(name: string, options: CheckOptions = {}): Promise<PackCheck[]> {
   const { cwd = process.cwd(), sizes = Size.options, animations = [], stills } = options;
   const pack: PackRef = await resolvePack(name, cwd);
-  checkPatterns(animations, [pack]);
+  checkPatterns(animations.filter((pattern) => !openingIds(pack).some((id) => matches(id, pattern))), [pack]);
   const { full, ...others } = sampleBoards(name);
+  const reel = openingReel(pack, full, animations);
   const shown = castBoard(pack, name, animations);
   const hasAnimations = shown.cast.ids.some(Boolean);
   const root = await mkdtemp(join(tmpdir(), "atogaki-pack-"));
   if (stills) await mkdir(stills, { recursive: true });
   const jobs: { name: string; run: () => Promise<Finding[]> }[] = [];
   const add = (title: string, run: (dir: string) => Promise<Finding[]>) => jobs.push({ name: title, run: () => run(join(root, title.replace(/\W+/g, "-"))) });
-  const film = async (board: Storyboard, dir: string, size: Size, more: Partial<ComposeOptions> = {}) => {
+  const film = async (board: Storyboard, dir: string, size: Size, more: Partial<ComposeOptions> = {}, at = highlights(board)) => {
     await compose(board, { size, dir, cwd, strict: true, ...more });
-    return audit(dir, { at: highlights(board) });
+    return audit(dir, { at });
   };
+  /** Moments of every cold open in the reel, at these shares of its time. */
+  const inReel = (poses: number[]) => reel.flatMap(({ seconds }, index) => poses.map((p) => Number(((index + p) * seconds).toFixed(3))));
 
   if (hasAnimations) {
     for (const size of sizes) {
@@ -109,6 +115,17 @@ export async function checkPack(name: string, options: CheckOptions = {}): Promi
       });
     }
     add("animations repeatable", (dir) => checkRepeats({ board: shown.board, cast: shown.cast, dir, size: sizes[0] as Size, cwd }));
+  }
+  if (reel.length > 0) {
+    for (const size of sizes) {
+      add(`openings ${size}`, async (dir) => {
+        const findings = await film(full, dir, size, { openings: reel, mute: true }, inReel([0, 0.5]));
+        if (stills) await poseOpenings(dir, size, stills, reel, inReel(OPENING_POSES));
+        return findings;
+      });
+    }
+    add("openings abstract", (dir) => film(others.abstract, dir, sizes[0] as Size, { openings: openingReel(pack, others.abstract, animations), mute: true }, inReel([0, 0.5])));
+    add("openings repeatable", (dir) => checkRepeats({ board: full, openings: reel, at: inReel([0.3]), dir, size: sizes[0] as Size, cwd }));
   }
   if (animations.length === 0) {
     if (pack.theme) {
@@ -182,5 +199,25 @@ async function poseAnimations(dir: string, size: Size, stills: string, { board, 
     const frames = at.flatMap((t) => files.get(t) ?? []);
     if (frames.length < at.length) throw new Error(`could not capture all frames of ${id}`);
     await sheet(frames, join(stills, `${id.split("/").at(-1)}-${label(size)}.jpg`), SHEETS[size]);
+  }
+}
+
+/** The same for cold opens: four poses each, on a row for every kind of moment where there is room. */
+const OPENING_SHEETS: typeof SHEETS = {
+  "16:9": { columns: 4, width: 640 },
+  "1:1": { columns: 4, width: 480 },
+  "9:16": { columns: 12, width: 260 },
+};
+
+/** Saves a sheet for every cold open, that shows how it goes with each kind of moment. */
+async function poseOpenings(dir: string, size: Size, stills: string, reel: { id: string }[], at: number[]): Promise<void> {
+  const { files } = await pictures(dir, at);
+  const each = OPENING_POSES.length * MOMENTS;
+  for (let first = 0; first < reel.length; first += MOMENTS) {
+    const { id } = reel[first] as { id: string };
+    const from = first * OPENING_POSES.length;
+    const frames = at.slice(from, from + each).flatMap((t) => files.get(t) ?? []);
+    if (frames.length < each) throw new Error(`could not capture all frames of ${id}`);
+    await sheet(frames, join(stills, `open-${id.split("/").at(-1)}-${label(size)}.jpg`), OPENING_SHEETS[size]);
   }
 }

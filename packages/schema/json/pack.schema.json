@@ -3,7 +3,7 @@
   "type": "object",
   "properties": {
     "api": {
-      "default": 3,
+      "default": 4,
       "description": "The version of the pack API that it was made for",
       "type": "integer",
       "exclusiveMinimum": 0,
@@ -44,6 +44,20 @@
         "items": {
           "type": "string"
         }
+      }
+    },
+    "openings": {
+      "default": {},
+      "description": "Names of the cold opens, each with a few words on what it looks like",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[\\w.-]+$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
       }
     }
   },
