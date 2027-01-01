@@ -1,4 +1,4 @@
-import { seedsOf, type Step, type Storyboard } from "@atogaki/schema/browser";
+import { leadOf, seedsOf, type Step, type Storyboard } from "@atogaki/schema/browser";
 import { createRng } from "./rng.js";
 import type { Animation, Pack } from "./scene.js";
 
@@ -31,6 +31,28 @@ export function allowed(animation: Named, patterns: string[], all: Named[]): boo
   const rivals = all.filter((item) => item.handles === animation.handles);
   const speaks = wanted.some((pattern) => rivals.some((item) => matches(item, pattern)));
   return !speaks || wanted.some((pattern) => matches(animation, pattern));
+}
+
+/**
+ * Picks the cold open of a film, or null when it has none. Names are all it
+ * takes, so that the sounds can be made for the same one without running the
+ * code of a pack.
+ *
+ * The opening that the storyboard names goes first. Otherwise the seed picks
+ * one of the main pack and the packs that join it, or of the core pack when
+ * those have none.
+ *
+ * @param packs the main pack first, and the core pack last.
+ * @param coreJoins whether the core pack is part of the pool from the start.
+ */
+export function pickOpening(board: Storyboard, packs: { id: string; openings: string[] }[], coreJoins = packs.length === 1): string | null {
+  if (leadOf(board) === 0) return null;
+  const idsOf = (from: typeof packs) => from.flatMap(({ id, openings }) => openings.map((name) => `${id}/${name}`));
+  const named = idsOf(packs).find((id) => id === board.open?.animation);
+  if (named) return named;
+  const own = idsOf(coreJoins ? packs : packs.slice(0, -1));
+  const pool = own.length > 0 ? own : idsOf(packs);
+  return pool.length > 0 ? createRng(board.seed, 1300).pick(pool) : null;
 }
 
 /**

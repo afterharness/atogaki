@@ -6,6 +6,7 @@ export * from "./draw.js";
 export * from "./film.js";
 export { glyph } from "./glyph.js";
 export * from "./math.js";
+export { fitText, headline, momentAt, wordsOf, type Fitted } from "./opening.js";
 export * from "./play.js";
 export * from "./rng.js";
 export * from "./scene.js";
