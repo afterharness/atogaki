@@ -4,7 +4,7 @@ import { mix } from "./color.js";
 import { Roster, stripRoom } from "./crew.js";
 import { clamp, easeInOut, easeOut } from "./math.js";
 import { createRng } from "./rng.js";
-import { FRAMES, safeArea, safeBottom, type AgentState, type Box, type Course, type Crew, type FileInfo, type FileState, type Point, type Scene, type Stop, type World } from "./scene.js";
+import { FRAMES, safeArea, safeBottom, type AgentState, type Box, type Course, type Crew, type FileInfo, type FileState, type Frame, type Point, type Scene, type Stop, type World } from "./scene.js";
 import type { Theme } from "./theme.js";
 
 /** What the renderer writes into the page next to the storyboard. */
@@ -73,6 +73,33 @@ const union = (boxes: Box[]): Box => {
   const y = Math.min(...boxes.map((box) => box.y));
   return { x, y, w: Math.max(...boxes.map((box) => box.x + box.w)) - x, h: Math.max(...boxes.map((box) => box.y + box.h)) - y };
 };
+
+/**
+ * The part of the frame for the code of one of several edits that play at the
+ * same time: the lane `lane` out of `of`. In a wide frame they are side by
+ * side, and in others below each other. An animation finds its own in
+ * `scene.board`. This is for packs that need to know those of the others too.
+ *
+ * @param inset what panels keep clear of at the top, as in a scene.
+ * @param board the part that the world sets aside for code, if it does.
+ */
+export function codeLane(frame: Frame, inset: number, lane: number, of: number, board?: Box): Box {
+  const { width, height, safe } = frame;
+  const gap = 24;
+  if (!board && width > height) {
+    // Narrow enough to leave the files in sight between them.
+    const w = Math.min((width - 72 - gap * (of - 1)) / of, width * 0.36);
+    const top = Math.max(36, inset);
+    const h = Math.min(height * 0.7, height - top - 150);
+    return { x: 36 + (lane * (width - 72 - w)) / (of - 1), y: top + 10, w, h };
+  }
+  // Next to each other the lines would be too short to read here.
+  const { x, w } = safeArea(frame);
+  const y = safe.y + safe.h * 0.4;
+  const room = board ?? { x, y, w, h: safeBottom(frame, 60) - y };
+  const h = (room.h - gap * (of - 1)) / of;
+  return { ...room, y: room.y + lane * (h + gap), h };
+}
 
 /**
  * The story as a function of time.
@@ -157,23 +184,7 @@ export class Film {
   boardFor(index: number, { board, inset }: Scene): Box | undefined {
     const share = this.shares.get(index);
     if (!share) return undefined;
-    const { width, height, safe } = this.frame;
-    const { lane, of } = share;
-    const gap = 24;
-    const wide = width > height;
-    if (!board && wide) {
-      // Narrow enough to leave the files in sight between them.
-      const w = Math.min((width - 72 - gap * (of - 1)) / of, width * 0.36);
-      const top = Math.max(36, inset);
-      const h = Math.min(height * 0.7, height - top - 150);
-      return { x: 36 + (lane * (width - 72 - w)) / (of - 1), y: top + 10, w, h };
-    }
-    // Next to each other the lines would be too short to read here.
-    const { x, w } = safeArea(this.frame);
-    const y = safe.y + safe.h * 0.4;
-    const room = board ?? { x, y, w, h: safeBottom(this.frame, 60) - y };
-    const h = (room.h - gap * (of - 1)) / of;
-    return { ...room, y: room.y + lane * (h + gap), h };
+    return codeLane(this.frame, inset, share.lane, share.of, board);
   }
 
   /** Every visit and every change on the side, in order of time. */
@@ -429,7 +440,7 @@ export class Film {
       return step.action === "edit" && step.data.lines.length > 0 && this.board.mode !== "abstract";
     });
     if (!isCode) return floor;
-    // Edits side by side take more of the frame, from where `boardFor` puts the first.
+    // Edits side by side take more of the frame, from where `codeLane` puts the first.
     return active.some((index) => this.shares.has(index)) ? this.frame.safe.y + this.frame.safe.h * 0.4 : inset + (floor - inset) * 0.5;
   }
 

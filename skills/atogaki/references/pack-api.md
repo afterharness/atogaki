@@ -225,7 +225,7 @@ All of these come from `@atogaki/stage`.
 
 **Use theme colors.** Read `theme.colors` and `scene.scenery` instead of using fixed colors, so your animation adapts to each theme.
 
-**Stay in your part of the frame.** When two agents edit at once, `scene.board` is the part that yours gets. `diff`, `panel`, and `besideFile` go by it already. If you place a panel yourself, check for it.
+**Stay in your part of the frame.** When two agents edit at once, `scene.board` is the part that yours gets. `diff`, `panel`, and `besideFile` go by it already. If you place a panel yourself, check for it. `codeLane(frame, scene.inset, lane, of)` says which parts all of them get, for effects that have to keep clear of the others.
 
 ## Worlds
 
