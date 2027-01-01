@@ -105,6 +105,11 @@ describe("films by act", () => {
     expect(steps.filter((step) => step.spotlight).map((step) => step.data)).toMatchObject([{ path: "src/export.ts" }]);
   });
 
+  test("a failure stays when the command that passed also made the commit", () => {
+    const session = sessionOf([prompt("Fix the login redirect"), edit("src/routes.ts"), run("npm test", false), edit("src/login.ts"), run("npm test && git commit -m 'fix: redirect once'", true)]);
+    expect(direct(session).steps.map((step) => step.action)).toEqual(["prompt", "edit", "run", "edit", "commit", "end"]);
+  });
+
   test("a request with no work after it is not in the film for the sake of its act", () => {
     const chat = Array.from({ length: 6 }, (_, index) => [prompt(`And what do you think about idea ${index}?`), { kind: "say", text: "Sure." } as const]).flat();
     const work = Array.from({ length: 60 }, (_, index) => edit(`src/f${index}.ts`, 30, 2));

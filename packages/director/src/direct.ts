@@ -249,7 +249,7 @@ export function explain(moments: Moment[], chosen: Moment[], seconds: number, fi
   // A failure that the session got past, but the film would not, is left out.
   const ends = (item: Moment) => {
     if (item.action !== "run" || item.data.ok || !CHECKS.has(item.data.class)) return true;
-    const passes = (other: Moment) => other.action === "run" && other.data.ok && other.at > item.at && other.data.class === item.data.class && (!other.check || !item.check || covers(scopeOf(other.check), scopeOf(item.check)));
+    const passes = ({ at, check }: Moment) => at > item.at && check?.ok === true && check.class === item.data.class && item.check !== undefined && covers(scopeOf(check), scopeOf(item.check));
     return chosen.some(passes) || (!finished && !moments.some(passes));
   };
   let list = chosen.filter(ends);

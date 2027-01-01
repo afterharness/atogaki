@@ -28,7 +28,7 @@ export type Moment = {
     fix?: boolean;
     /** The fix that the film is about. There is never more than one. */
     spotlight?: boolean;
-    /** The run of a check that it shows, which says what was checked. */
+    /** The run of a check behind it, which says what was checked. A commit has one when the same command ran the check first. */
     check?: EventOf<"shell">;
   };
 }[Kind];
@@ -220,7 +220,7 @@ export function gather(session: Session, hidden = false): Material {
         if (event.ok === undefined) break;
         const subject = event.ok ? commitSubjects(event.command).at(-1) : undefined;
         if (subject) {
-          moments.push({ action: "commit", data: { subject: clip(subject, 90) }, agent, at, act, from: [id], rank: 46, seconds: 0.7 });
+          moments.push({ action: "commit", data: { subject: clip(subject, 90) }, agent, at, act, from: [id], rank: 46, seconds: 0.7, ...(CHECKS.has(event.class) ? { check: event } : {}) });
           break;
         }
         const isCheck = CHECKS.has(event.class);
