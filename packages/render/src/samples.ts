@@ -63,6 +63,29 @@ const DRAFTS: Draft[] = [
   { action: "end", seconds: 2.6, data: { ok: true, files: 9, added: 1284, removed: 197 } },
 ];
 
+/** The jobs of a large team, which begin alike, as they often do. */
+const CROWD = ["limiter", "router", "redis store", "dashboard page", "load tests", "documentation"].map((job, index) => ({ id: `c${index + 1}`, name: `Build the ${job}` }));
+
+/** What the others in a large team do while the film follows one of them. */
+const aside = (...members: number[]) => members.map((nth) => ({ agent: `c${nth}`, action: "edit" as const, text: FILES[nth + 3] as string, added: 130 * nth, removed: 9 * nth }));
+
+/** An invented session with as many subagents as a film follows, which it shows one at a time. */
+const TEAM: Draft[] = [
+  { action: "prompt", seconds: 2, data: { text: "Split the rate limiter up between six subagents." } },
+  { action: "spawn", seconds: 0.9, data: { agents: CROWD.slice(0, 4) } },
+  { action: "read", agent: "c1", seconds: 1.2, data: { paths: FILES.slice(0, 4), total: 4 }, meanwhile: aside(2) },
+  { action: "edit", agent: "c1", seconds: 3, data: { path: "src/limiter.ts", added: 64, removed: 2, created: true, lines: [...LINES] }, also: ALSO, meanwhile: aside(3, 4) },
+  { action: "search", agent: "c2", seconds: 1, data: { query: "middleware\\(", hits: 3, paths: FILES.slice(1, 4) } },
+  { action: "edit", agent: "c2", seconds: 3, data: { path: "src/api/router.ts", added: 1432, removed: 36, lines: [...LONG] }, meanwhile: aside(1, 4) },
+  { action: "spawn", seconds: 0.9, data: { agents: CROWD.slice(4) } },
+  { action: "web", agent: "c5", seconds: 0.8, data: { method: "GET", host: "registry.npmjs.org", status: 200 } },
+  { action: "run", agent: "c5", seconds: 1, data: { command: "pnpm test", class: "test", ok: false, exit: 1, output: FAIL }, meanwhile: aside(3, 6) },
+  { action: "edit", agent: "c5", seconds: 2, spotlight: true, data: { path: "src/limiter.ts", added: 1, removed: 1, lines: [...LINES.slice(1, 4)] } },
+  { action: "run", agent: "c5", seconds: 1, data: { command: "pnpm test", class: "test", ok: true, exit: 0, output: ["Tests  12 passed (12)"] }, meanwhile: aside(2, 4) },
+  { action: "commit", agent: "c6", seconds: 0.8, data: { subject: "feat: limit requests per key" } },
+  { action: "end", seconds: 2.6, data: { ok: true, files: 12, added: 2410, removed: 118 } },
+];
+
 const boardOf = (pack: string, prefix: string, seed: number, drafts: Draft[]): Storyboard => ({
   v: 2,
   title: "Add rate limiting to the public API",
@@ -78,10 +101,11 @@ const boardOf = (pack: string, prefix: string, seed: number, drafts: Draft[]): S
 
 /**
  * Storyboards for testing packs: every action with full data, the same with
- * almost none, the same with all text hidden, and a tiny one that ends badly.
+ * almost none, the same with all text hidden, one with a large team, and a
+ * tiny one that ends badly.
  * Invented, so nothing private is ever needed to develop a pack.
  */
-export function sampleBoards(pack: string): { full: Storyboard; bare: Storyboard; abstract: Storyboard; tiny: Storyboard } {
+export function sampleBoards(pack: string): { full: Storyboard; bare: Storyboard; abstract: Storyboard; crowd: Storyboard; tiny: Storyboard } {
   const bare = DRAFTS.map((draft): Draft => {
     const data = structuredClone(draft.data) as Record<string, unknown>;
     for (const key of ["lines", "output"]) if (key in data) data[key] = [];
@@ -95,7 +119,7 @@ export function sampleBoards(pack: string): { full: Storyboard; bare: Storyboard
     { action: "end", seconds: 2, data: { ok: false, files: 1, added: 1, removed: 1 } },
   ];
   const full = boardOf(pack, "f", 3, DRAFTS);
-  return { full, bare: boardOf(pack, "b", 4, bare), abstract: toAbstract(full), tiny: boardOf(pack, "t", 5, tiny) };
+  return { full, bare: boardOf(pack, "b", 4, bare), abstract: toAbstract(full), crowd: { ...boardOf(pack, "w", 6, TEAM), inTurn: true }, tiny: boardOf(pack, "t", 5, tiny) };
 }
 
 /** Seconds for a step that shows off an animation: as long as a step of its kind can get in a real film. */

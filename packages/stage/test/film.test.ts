@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Step, Storyboard } from "@atogaki/schema";
-import { dawn, Film, type World } from "@atogaki/stage";
+import { dawn, Film, FRAMES, stripRoom, type World } from "@atogaki/stage";
 
 /** Files side by side, as tall as they have lines. */
 const row: World = {
@@ -142,4 +142,19 @@ test("edits at the same time share the room for code, and others keep all of it"
   expect((a?.x ?? 0) + (a?.w ?? 0)).toBeLessThan(b?.x ?? 0);
   expect(a?.y).toBeGreaterThanOrEqual(scene.inset);
   expect(story.boardFor(0, scene)).toBeUndefined();
+});
+
+test("the overview of a large team leaves most of a square frame to the film", () => {
+  const share = (size: "16:9" | "1:1", count: number) => stripRoom(FRAMES[size], count) / FRAMES[size].height;
+  expect(share("1:1", 6)).toBeLessThan(0.15);
+  expect(share("1:1", 6)).toBeLessThan(share("16:9", 6));
+  // Two subagents have room for what each is doing.
+  expect(stripRoom(FRAMES["1:1"], 2)).toBe(stripRoom(FRAMES["16:9"], 2));
+});
+
+test("the camera goes closer when a team takes turns", () => {
+  const repo = Array.from({ length: 30 }, (_, index) => ({ path: `f${index}.ts`, lines: 40 }));
+  const steps = [team("x", "y", "z"), { ...edit("f3.ts"), agent: "x", seconds: 4 }, { ...edit("f9.ts"), agent: "y", seconds: 4 }];
+  const zoom = (over: object) => film(steps, { repo, ...over }).at(4).camera.zoom;
+  expect(zoom({ inTurn: true })).toBeGreaterThan(zoom({}) * 1.3);
 });

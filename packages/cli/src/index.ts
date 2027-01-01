@@ -319,6 +319,9 @@ async function pick(out: Output) {
   }
 }
 
+/** Reads a session, which takes seconds for one with many subagents. */
+const reading = <T>(out: Output, work: () => Promise<T>): Promise<T> => out.wait("Reading the session…", work);
+
 /** Shows a storyboard that was just planned, and what the person should know about it. */
 function showPlan(opened: Opened, project: Project & { invalid?: string }, abstract: boolean | undefined, out: Output): void {
   planNotes(opened, project, abstract).forEach(noteOnce(out));
@@ -330,7 +333,7 @@ async function plan(target: string | undefined, values: Values, out: Output): Pr
   const ref = target || !isInteractive() ? await findSession(target ?? "latest") : await pick(out);
   const options = planOptions(values);
   const style = await savedStyle();
-  const opened = await openSession(ref);
+  const opened = await reading(out, () => openSession(ref));
   const work = values.commit ? await commitWork(opened, values.commit) : wholeSession(opened);
   showPlan(opened, await planWork(opened, work, options, (board) => restyle({ ...board, ...style }, styleFlags(values))), values.abstract, out);
 }
@@ -375,9 +378,13 @@ async function make(values: Values, out: Output): Promise<number> {
   checkPatterns(style.animations ?? [], packs.map(({ ref }) => ref).filter(({ animations }) => Object.keys(animations).length > 0));
   const start = firstAnswers(values, style, await findTheme(style.theme, style.pack ?? "core", style.with ?? [], packs));
   for (;;) {
-    const opened = await openSession(await pick(out));
+    const ref = await pick(out);
     // Packs may have been installed while the session was chosen.
-    const choices = await findChoices(opened, await working());
+    const installed = await working();
+    const { opened, choices } = await reading(out, async () => {
+      const opened = await openSession(ref);
+      return { opened, choices: await findChoices(opened, installed) };
+    });
     const asked = values.commit ? await commitWork(opened, values.commit) : undefined;
     const sha = asked?.commit?.sha ?? null;
     if (asked && !choices.works.some(({ commit }) => commit?.sha === sha)) choices.works.push(asked);

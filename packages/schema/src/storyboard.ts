@@ -146,6 +146,10 @@ export const Storyboard = z.object({
     .max(80)
     .optional()
     .describe("Files that are there from the start, whether or not a step touches them"),
+  inTurn: z
+    .boolean()
+    .optional()
+    .describe("Plays one step at a time. Otherwise steps of different subagents play side by side, which gets too busy to follow with more than two"),
   steps: z.array(Step).min(2).max(160),
 });
 export type Storyboard = z.infer<typeof Storyboard>;

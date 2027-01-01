@@ -11,7 +11,7 @@ import { THEMES } from "@atogaki/stage";
 import { main } from "../src/index.js";
 import { destination, findPacks, findTheme, planOf, rowsOf, styleOf, type Answers, type Choices, type Row } from "../src/setup.js";
 import { styled } from "../src/ui/index.js";
-import { answers, choices } from "./setup.js";
+import { answers, choices, session } from "./setup.js";
 
 /** Everything up to the renderer is real, but the renderer itself takes a browser and minutes. */
 vi.mock("@atogaki/render", async (original) => ({ ...(await original<typeof import("@atogaki/render")>()), render: vi.fn(async () => "") }));
@@ -52,6 +52,21 @@ describe("the questions", () => {
     expect(await ids({ format: "gif" })).toEqual(all.filter((id) => id !== "mute"));
     expect(await ids({ abstract: true })).toEqual(all.filter((id) => id !== "title"));
     expect(await ids({}, { works: (await choices()).works.slice(0, 1) })).toEqual(all.filter((id) => id !== "sha"));
+  });
+
+  it("plan a session again only for another length, or with its text hidden", async () => {
+    let plans = 0;
+    const work = { name: "s", get session() { return plans++, session; } };
+    const all = await choices({ works: [work] });
+    const after = (more: Partial<Answers>) => {
+      rowsOf(answers(more), all);
+      return plans;
+    };
+    const once = after({});
+    expect([after({ title: "My film" }), after({ seed: "7" }), after({ size: "1:1", file: "a.mp4" })]).toEqual([once, once, once]);
+    expect(after({ cut: "teaser" })).toBe(2 * once);
+    expect(after({ abstract: true })).toBe(3 * once);
+    expect(after({ cut: "teaser", title: "My film" })).toBe(3 * once);
   });
 
   it("cannot show the text where a policy hides it, and tell which one does", async () => {
@@ -170,11 +185,12 @@ describe("atogaki on its own", () => {
     const confirm = vi.spyOn(styled, "confirm").mockResolvedValue(approval);
     // Ink takes over the console for it, which is not a real one in a test.
     vi.spyOn(styled, "progress").mockImplementation((work) => work(() => {}));
+    const wait = vi.spyOn(styled, "wait").mockImplementation((_text, work) => work());
     const [input, output] = [process.stdin.isTTY, process.stdout.isTTY];
     process.stdin.isTTY = process.stdout.isTTY = true;
     try {
       const code = await main(args);
-      return { code, text: stripVTControlCharacters(text), choose, asked, confirm };
+      return { code, text: stripVTControlCharacters(text), choose, asked, confirm, wait };
     } finally {
       process.stdin.isTTY = input;
       process.stdout.isTTY = output;
@@ -187,13 +203,14 @@ describe("atogaki on its own", () => {
     work();
     writeFileSync(join(root, "home", "config.json"), JSON.stringify({ style: { pack: "terminal", theme: "night", with: ["arcade"] } }));
     let first: Answers | undefined;
-    const { code, confirm } = await run(["--pack", "blueprint", "--size", "1:1", "--out", "a.gif"], (_choices, start) => {
+    const { code, confirm, wait } = await run(["--pack", "blueprint", "--size", "1:1", "--out", "a.gif"], (_choices, start) => {
       first = start;
       return { ...start, pack: "core", theme: null, joining: [], cut: "teaser", title: "My film", seed: "7" };
     });
     expect(first).toEqual(answers({ pack: "blueprint", theme: "night", joining: ["arcade"], size: "1:1", format: "gif", file: "a.gif" }));
     expect(code).toBe(2);
     expect(confirm).toHaveBeenCalledOnce();
+    expect(wait.mock.calls.map(([text]) => text)).toEqual(["Reading the session…"]);
     const board = planned();
     expect(board).toMatchObject({ pack: "core", cut: "teaser", title: "My film", seed: 7, mode: "public" });
     expect([board.theme, board.with]).toEqual([undefined, undefined]);

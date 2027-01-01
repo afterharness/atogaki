@@ -83,6 +83,8 @@ export interface Output {
   check(check: PackCheck): void;
   checked(errors: number, warnings: number): void;
   rendered(video: Rendered): void;
+  /** Says what is going on while `work` runs, and takes it away afterwards where the terminal can do that. */
+  wait<T>(text: string, work: () => Promise<T>): Promise<T>;
   /** Shows progress while `work` runs. `work` reports it from 0 to 100. */
   progress<T>(work: (report: (percent: number) => void) => Promise<T>): Promise<T>;
   /** Lets the person choose a session, or "packs" to look at those first. @throws `Cancelled` when they leave instead. */

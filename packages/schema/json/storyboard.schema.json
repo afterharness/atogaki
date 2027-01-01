@@ -116,6 +116,10 @@
         "additionalProperties": false
       }
     },
+    "inTurn": {
+      "description": "Plays one step at a time. Otherwise steps of different subagents play side by side, which gets too busy to follow with more than two",
+      "type": "boolean"
+    },
     "steps": {
       "minItems": 2,
       "maxItems": 160,

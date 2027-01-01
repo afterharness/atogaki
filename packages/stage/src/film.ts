@@ -27,6 +27,9 @@ const CAMERA_RATE = 60;
 /** How much closer than the widest view the camera goes while several subagents work. */
 const TOGETHER = 1.35;
 
+/** The same for a film that shows them in turn, where only one of them has to be in the picture. */
+const IN_TURN = 2.2;
+
 /** Everything that happens to one file. */
 interface FileTrack {
   info: FileInfo;
@@ -401,7 +404,7 @@ export class Film {
     // Never so close that the rest of the scene is out of sight.
     const alone = Math.max(wide, Math.min(close, fit({ ...box, w: box.w + 80, h: box.h + 80 }, 0.62)));
     // While a team is at work, it stays far enough away to see the others too.
-    const zoom = alone + (Math.min(alone, wide * TOGETHER) - alone) * (crew?.presence ?? 0);
+    const zoom = alone + (Math.min(alone, wide * (this.board.inTurn ? IN_TURN : TOGETHER)) - alone) * (crew?.presence ?? 0);
     // In a square frame the code is at the bottom, which already leaves the top half to the file.
     const down = width > this.frame.height ? inset / 2 / zoom : 0;
     return { x: box.x + box.w / 2, y: box.y + box.h * 0.45 - down, zoom };

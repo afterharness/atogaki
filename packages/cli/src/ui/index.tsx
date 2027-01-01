@@ -76,6 +76,18 @@ export const styled: Output = {
     styled.line(file);
   },
 
+  // Nothing in it moves, as reading a session leaves the screen no time to.
+  async wait(text, work) {
+    const screen = render(<Text color={colors.soft}>{text}</Text>, { interactive: true, patchConsole: false });
+    try {
+      return await work();
+    } finally {
+      screen.rerender(null);
+      screen.unmount();
+      await screen.waitUntilExit();
+    }
+  },
+
   async progress(work) {
     let shown = 0;
     const screen = render(<Progress percent={shown} />, { interactive: true });
