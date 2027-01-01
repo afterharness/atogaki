@@ -168,9 +168,11 @@ export const breakthrough = defineAnimation<"edit">({
     g.fillRect(0, 0, frame.width, frame.height);
     glow(g, middle(file.view), Math.max(file.view.w, file.view.h) * 1.4, theme.colors.agent, 0.9 * (1 - out));
     if (show <= 0) return;
-    const style = { wide: frame.width * 0.62, high: frame.height * 0.8, least: 26, most: 48, title: summary(file.path, data) };
+    // An upright frame has room below the file, where the code does not cover it.
+    const isUpright = frame.width < frame.height;
+    const style = { wide: isUpright ? frame.safe.w : frame.width * 0.62, high: frame.safe.h * (isUpright ? 0.44 : 0.8), least: 26, most: 48, title: summary(file.path, data) };
     const { w, h } = panel(scene, data.lines, style);
-    const place = scene.board ? besideFile(scene, file, { w, h }) : { x: roomySide(scene, file) > 0 ? frame.width - 70 - w : 70, y: (frame.height - h) / 2 };
+    const place = scene.board || isUpright ? besideFile(scene, file, { w, h }) : { x: roomySide(scene, file) > 0 ? frame.width - 70 - w : 70, y: (frame.height - h) / 2 };
     diff(g, scene, data.lines, { x: place.x, y: place.y + 60 * (1 - show) }, part(p, 0.16, 0.8), { ...style, alpha: clamp(show) * (1 - out) });
   },
   affect: ({ p, out }) => ({ dark: 0.35 * part(p, 0, 0.2) * (1 - out) }),

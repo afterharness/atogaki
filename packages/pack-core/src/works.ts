@@ -1,4 +1,4 @@
-import { arc, clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, glow, part, pulse, ring, shortName, tag, tail, top, wrap, write, type Brush, type Point, type Shot } from "@atogaki/stage";
+import { arc, clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, glow, part, pulse, ring, safeBottom, shortName, tag, tail, top, wrap, write, type Brush, type Point, type Shot } from "@atogaki/stage";
 import { names, query } from "./look.js";
 import { command, subject } from "./signal.js";
 
@@ -216,7 +216,7 @@ export const echoMap = defineAnimation<"search">({
     for (const v of visits) if (v.p > 0) ring(g, top(v.file.view), 30, 6, c.agent);
     const count = Math.min(20, data.hits ?? 0);
     g.fillStyle = c.agent;
-    for (let i = 0; i < count * part(p, 0.4, 0.8); i++) g.fillRect(frame.width / 2 + (i - count / 2) * 20, frame.height - 215, 12, 12);
+    for (let i = 0; i < count * part(p, 0.4, 0.8); i++) g.fillRect(frame.width / 2 + (i - count / 2) * 20, safeBottom(frame, 60) - 155, 12, 12);
     g.globalAlpha = 1;
     query(g, shot);
   },
@@ -259,7 +259,7 @@ export const vault = defineAnimation<"commit">({
   draw(g, shot) {
     const { p, out, agent, scene, frame, theme: { colors: c } } = shot;
     const x = clamp(agent.x, 190, frame.width - 190);
-    const y = clamp(agent.y + 130, 180, frame.height - 290);
+    const y = clamp(agent.y + 130, 180, safeBottom(frame, 60) - 230);
     const open = 1 - easeInOut(part(p, 0.18, 0.44));
     g.globalAlpha = (1 - out) * part(p, 0, 0.08);
     g.fillStyle = c.panel;
@@ -355,7 +355,7 @@ export const constellation = defineAnimation<"end">({
     let last: Point | undefined;
     for (const [i, roof] of stars.entries()) {
       const k = easeOut(part(p, 0.06 + 0.26 * i / stars.length, 0.68));
-      const dest = { x: frame.width * (0.14 + 0.72 * (i + 0.5) / stars.length), y: (data.ok ? 94 : 310) + clamp(roof.y * 0.26, 0, 180) };
+      const dest = { x: frame.width * (0.14 + 0.72 * (i + 0.5) / stars.length), y: frame.safe.y + (data.ok ? 94 : 310) + clamp(roof.y * 0.26, 0, 180) };
       const star = arc(roof, dest, k, 0.14);
       beam(g, roof, star, fade(color, 0.26 * k), 2);
       if (last && data.ok) beam(g, last, star, fade(color, 0.85 * part(p, 0.32, 0.62)), 3);

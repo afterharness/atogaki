@@ -1,4 +1,4 @@
-import { arc, clamp, defineAnimation, easeBack, easeInOut, easeOut, fade, glow, middle, part, pulse, ring, rounded, tag, terminal, top, wrap, write, type Brush, type Point, type Shot } from "@atogaki/stage";
+import { arc, clamp, defineAnimation, easeBack, easeInOut, easeOut, fade, glow, middle, part, pulse, ring, rounded, safeArea, tag, terminal, top, wrap, write, type Brush, type Point, type Shot } from "@atogaki/stage";
 
 /** The command in a terminal line, with its last output once it is done. */
 export function command(g: Brush, { data, p, out, scene, theme }: Shot<"run">, quick = 0.3): void {
@@ -342,7 +342,7 @@ export const entry = defineAnimation<"prompt">({
       g.fillStyle = fade(colors.panel, 0.45 * (1 - out));
       g.fillRect(0, 0, frame.width, frame.height);
     }
-    const center = first ? { x: frame.width / 2, y: frame.height / 2 } : { x: frame.width / 2, y: 60 + box.h / 2 - 80 * (1 - show) };
+    const center = first ? { x: frame.width / 2, y: frame.height / 2 } : { x: frame.width / 2, y: safeArea(frame, 60).y + box.h / 2 - 80 * (1 - show) };
     const away = first ? easeInOut(out) : 0;
     g.globalAlpha = first ? 1 - part(out, 0.7, 1) : show * (1 - out);
     g.translate(center.x + (agent.x - center.x) * away, center.y + (agent.y - center.y) * away);

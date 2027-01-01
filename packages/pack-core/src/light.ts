@@ -1,4 +1,4 @@
-import { arc, clamp, contrast, defineAnimation, easeBack, easeInOut, easeOut, fade, glow, glyph, keepInside, measure, mix, part, pulse, ring, roomySide, rounded, shortName, top, typeOnly, wrap, write, type Brush, type FileState, type Point, type Scene, type Shot, type Theme } from "@atogaki/stage";
+import { arc, clamp, contrast, defineAnimation, easeBack, easeInOut, easeOut, fade, glow, glyph, keepInside, measure, mix, part, pulse, ring, roomySide, rounded, safeBottom, shortName, top, typeOnly, wrap, write, type Brush, type FileState, type Point, type Scene, type Shot, type Theme } from "@atogaki/stage";
 
 /**
  * Animations for abstract mode, where text is not something to read but the
@@ -136,7 +136,7 @@ function count(g: Brush, { data, scene, theme, frame, p, out }: Shot<"edit">, fi
   const h = size * 1.25 + small * 1.5 + 22;
   const side = roomySide(scene, file);
   const beside = { x: side > 0 ? file.view.x + file.view.w * 1.75 : file.view.x - file.view.w * 0.75 - w, y: file.view.y + Math.min(file.view.h * 0.3, 160) - h / 2 };
-  const box = keepInside(scene, { ...(frame.width > frame.height ? beside : { x: file.view.x + (file.view.w - w) / 2, y: frame.height - h - 190 }), w, h });
+  const box = keepInside(scene, { ...(frame.width > frame.height ? beside : { x: file.view.x + (file.view.w - w) / 2, y: safeBottom(frame, 60) - 130 - h }), w, h });
   g.save();
   g.globalAlpha *= clamp(show) * (1 - out);
   g.translate(box.x + w / 2, box.y + h / 2);
