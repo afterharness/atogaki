@@ -1,14 +1,14 @@
 import { homedir } from "node:os";
 import { relative, resolve, sep } from "node:path";
 import { realpath, stat } from "node:fs/promises";
-import { capture, claudeCode, codex, copilot, gemini, opencode, pi, type Adapter, type SessionRef } from "@atogaki/adapters";
+import { capture, claudeCode, codex, copilot, cursor, gemini, opencode, pi, type Adapter, type SessionRef } from "@atogaki/adapters";
 import { direct, sliceCommit, toAbstract, type DirectOptions } from "@atogaki/director";
 import type { Session, Storyboard } from "@atogaki/schema";
 import { git, policyFor, type Policy } from "./policy.js";
 import { saveProject } from "./store.js";
 
 /** Every harness Atogaki can read, in the order they are listed. */
-export const ADAPTERS: Adapter[] = [claudeCode, codex, opencode, pi, copilot, gemini];
+export const ADAPTERS: Adapter[] = [claudeCode, codex, opencode, pi, copilot, gemini, cursor];
 
 /** Sessions from all harnesses, newest first. One broken harness hides nothing else. */
 export async function allSessions(): Promise<SessionRef[]> {

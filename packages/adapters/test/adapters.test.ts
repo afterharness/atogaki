@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { formatSession, HARNESSES, parseSession, type SessionEvent } from "@atogaki/schema";
-import { capture, claudeCode, codex, copilot, gemini, opencode, pi, type Adapter } from "../src/index.js";
+import { capture, claudeCode, codex, copilot, cursor, gemini, opencode, pi, type Adapter } from "../src/index.js";
 
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 
@@ -31,6 +31,7 @@ const cases: [string, Adapter, string][] = [
   ["gemini", gemini, "gemini/tmp/app/chats/session-2026-01-05T10-00-fixture0.jsonl"],
   ["gemini 2025", gemini, "gemini/tmp/app/chats/session-2025-09-05T10-00-fixture1.json"],
   ["copilot", copilot, "copilot/session-state/copilot-fixture/events.jsonl"],
+  ["cursor transcript", cursor, "cursor/projects/Users-sam-code-app/agent-transcripts/11111111-2222-4333-8444-555555555555/11111111-2222-4333-8444-555555555555.jsonl"],
 ];
 
 describe.each(cases)("%s", (_name, adapter, file) => {
@@ -57,7 +58,7 @@ describe.each(cases)("%s", (_name, adapter, file) => {
 });
 
 test("every harness is credited by its adapter's name", () => {
-  expect(HARNESSES).toEqual(Object.fromEntries([claudeCode, codex, opencode, pi, gemini, copilot].map(({ id, name }) => [id, name])));
+  expect(HARNESSES).toEqual(Object.fromEntries([claudeCode, codex, opencode, pi, gemini, copilot, cursor].map(({ id, name }) => [id, name])));
 });
 
 test("adapters reject each other's files", async () => {

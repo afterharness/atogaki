@@ -157,6 +157,43 @@ exports[`copilot > translates the recorded session > header 1`] = `
 }
 `;
 
+exports[`cursor transcript > translates the recorded session > events 1`] = `
+[
+  "null - main prompt {"text":"Make the parser accept empty input"}",
+  "null - main say {"text":"Let me look."}",
+  "null - main read {"path":"src/parser.ts"}",
+  "null - main search {"query":"parse\\\\("}",
+  "null - main search {"query":"*.ts"}",
+  "null - main think {}",
+  "null - main shell {"command":"npm test","class":"test"}",
+  "null - main edit {"path":"src/parser.ts","op":"modify","added":1,"removed":0,"hunks":[[{"op":" ","text":"function parse(text) {"},{"op":"+","text":"  if (!text) return [];"},{"op":" ","text":"  return read(text);"}]]}",
+  "null - main edit {"path":"CHANGELOG.md","op":"create","added":1,"removed":0,"hunks":[[{"op":"+","text":"Empty input parses."}]]}",
+  "null - main edit {"path":"src/old.ts","op":"delete","added":0,"removed":0}",
+  "null - main net {"method":"GET","host":"docs.example.com"}",
+  "null - main plan {"tasks":["Fix the parser","Update the docs"],"done":1,"total":2}",
+  "null - main tool {"name":"tracker: get_issue","summary":"status"}",
+  "null - main tool {"name":"ReadLints","summary":""}",
+  "null - main agent {"role":"Check the docs","op":"spawned"}",
+  "null - main say {"text":"Empty input now parses."}",
+  "null - 66666666-7777-4888-8999-000000000000 read {"path":"README.md"}",
+]
+`;
+
+exports[`cursor transcript > translates the recorded session > header 1`] = `
+{
+  "fidelity": {
+    "agents": true,
+    "hunks": true,
+    "output": false,
+    "time": false,
+  },
+  "harness": "cursor",
+  "session": "11111111-2222-4333-8444-555555555555",
+  "title": "Make the parser accept empty input",
+  "v": 1,
+}
+`;
+
 exports[`gemini > translates the recorded session > events 1`] = `
 [
   "0 - main prompt {"text":"Make the parser accept empty input"}",

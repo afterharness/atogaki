@@ -23,7 +23,7 @@ The best way to use Atogaki is through the agent that did the work. It knows whi
 npx skills add afterharness/atogaki -g
 ```
 
-Then ask for what you want, in Claude Code, Codex, OpenCode, or Pi:
+Then ask for what you want, in Claude Code, Codex, OpenCode, Pi, Copilot CLI, Gemini CLI, or Cursor:
 
 > Make a short video of this session.
 
@@ -178,6 +178,9 @@ atogaki library add reels
 | Pi | `~/.pi/agent/sessions`, format version 3 | Fixtures written from its documentation |
 | Copilot CLI | `~/.copilot/session-state` | Fixture, and sessions of versions 1.0.65 to 1.0.103 that other projects published |
 | Gemini CLI | `~/.gemini/tmp/<project>/chats`, JSONL and the older JSON | Fixtures written from the source of version 0.74, and one published session |
+| Cursor | The editor's database, the CLI's `~/.cursor/chats`, and transcripts in `~/.cursor/projects` | Real sessions of 2025 and one published session of 2026 (editor), fixtures (CLI and transcripts) |
+
+Cursor became Grok Build on November 30, 2026. Atogaki does not read the format that Grok Build saves new chats in.
 
 Sessions are only ever read. Atogaki's own files live in `~/.atogaki`.
 
