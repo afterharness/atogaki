@@ -221,7 +221,7 @@ All of these come from `@atogaki/stage`.
 
 **Compute each frame independently.** Frames render in parallel and out of order, so derive everything from the shot and keep nothing between calls. The stage resets `rng` for each frame, so make the same number of calls at every value of `p`. Calls to `Math.random` and `Date.now` throw errors, and there is no network.
 
-**Leave room for the credit.** The stage names the harness and its models at the bottom of the frame during the opening prompt, and 80 pixels higher at the end. Its lower edge is then at `safeBottom(frame, 60)`, and at `safeBottom(frame, 60) - 80`.
+**Leave room for the credit.** The stage names the harness and its models at the bottom of the frame during the opening prompt, and further up at the end, so that there is room for numbers below it. Its lower edge is at `safeBottom(frame, 60)` in the opening, and at `safeBottom(frame, 0) - 140` at the end.
 
 **Use theme colors.** Read `theme.colors` and `scene.scenery` instead of using fixed colors, so your animation adapts to each theme.
 
