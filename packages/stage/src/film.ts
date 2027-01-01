@@ -445,8 +445,10 @@ export class Film {
   }
 
   /** The middle of the view in a scrolling world: the file in use, as far as the list allows. */
-  private scrollTo(t: number, { top, bottom }: NonNullable<World["scroll"]>): number {
+  private scrollTo(t: number, margins: NonNullable<World["scroll"]>): number {
     const middle = this.frame.height / 2;
+    const top = this.frame.safe.y + margins.top;
+    const bottom = this.frame.height - safeBottom(this.frame, 0) + margins.bottom;
     if (this.files.length === 0) return middle - top;
     const list = union(this.files.map((track) => this.boxAt(track, t)));
     const index = this.board.steps.findLastIndex((step, at) => step.action !== "search" && pathsOf(step).length > 0 && (this.slots[at] as Slot).start <= t);

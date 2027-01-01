@@ -292,7 +292,8 @@ export interface World {
   /**
    * For a world that is one fixed picture with a list of files in it. World
    * units are screen pixels, the list begins at 0, and the camera only moves it
-   * up and down, between these margins at the top and bottom of the frame.
+   * up and down, between these margins at the top and bottom of the safe part
+   * of the frame.
    */
   scroll?: { top: number; bottom: number };
   /** Plans the way through the whole film, instead of `layout` and the stage's own camera. */

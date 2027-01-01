@@ -138,7 +138,7 @@ export const quake = defineAnimation<"run">({
       }
     }
     const edge = part(p, 0.42, 0.5) * (1 - part(p + out, 0.8, 1.6));
-    const frameLight = g.createRadialGradient(frame.width / 2, frame.height / 2, frame.height * 0.4, frame.width / 2, frame.height / 2, frame.width * 0.62);
+    const frameLight = g.createRadialGradient(frame.width / 2, frame.height / 2, Math.min(frame.width, frame.height) * 0.4, frame.width / 2, frame.height / 2, Math.max(frame.width, frame.height) * 0.62);
     frameLight.addColorStop(0, fade(theme.colors.bad, 0));
     frameLight.addColorStop(1, fade(theme.colors.bad, 0.55 * edge));
     g.fillStyle = frameLight;

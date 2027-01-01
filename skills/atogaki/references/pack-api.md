@@ -283,7 +283,7 @@ Use these optional parts to control layout and motion.
 | Part | |
 | --- | --- |
 | `arrange` | Moves files as new ones appear |
-| `scroll` | For a world that is one fixed picture with a list of files in it |
+| `scroll` | For a world that is one fixed picture with a list of files in it. Its margins are counted from the safe part of the frame |
 | `course` | Plans the way through the whole film at once, for a world in which everybody keeps moving. It is given every step and every visit with its time, and returns functions of time for where agents, files, and the camera are |
 | `board` | Sets a part of the frame aside for code, so that a panel does not slide away with the world |
 
