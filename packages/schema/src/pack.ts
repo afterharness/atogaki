@@ -8,9 +8,10 @@ import { ACTIONS, type Action } from "./storyboard.js";
  * update instead of failing on them.
  *
  * Version 2 added abstract mode: `abstract` in animations, `glyph`, and
- * `typeOnly`.
+ * `typeOnly`. Version 3 added upright frames: `frame.safe`, `safeArea`,
+ * `safeBottom`, and `codeLane`.
  */
-export const PACK_API = 2;
+export const PACK_API = 3;
 
 /** The oldest version that still works here. It goes up only when packs made for it no longer do. */
 export const OLDEST_PACK_API = 1;

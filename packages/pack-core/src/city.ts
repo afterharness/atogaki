@@ -179,10 +179,10 @@ function backdrop(g: Brush, scene: Scene): void {
   }
   const sun = { x: width * 0.8, y: tall * (1.12 - 0.9 * light) };
   const color = mix(theme.colors.agent, "#fff6dc", light);
-  glow(g, sun, tall * 0.7, color, 0.25 + 0.35 * light);
+  glow(g, sun, Math.min(width, tall) * 0.7, color, 0.25 + 0.35 * light);
   g.fillStyle = color;
   g.beginPath();
-  g.arc(sun.x, sun.y, tall * 0.07, 0, Math.PI * 2);
+  g.arc(sun.x, sun.y, Math.min(width, tall) * 0.07, 0, Math.PI * 2);
   g.fill();
 }
 
@@ -237,7 +237,7 @@ function drone(g: Brush, agent: AgentState, scene: Scene): void {
  * sunrise and ends in daylight.
  */
 export const city: World = {
-  layout: (files, { frame }) => layout(files, frame.size === "16:9" ? 3.4 : 1.7),
+  layout: (files, { frame }) => layout(files, { "16:9": 3.4, "1:1": 1.7, "9:16": 0.45 }[frame.size]),
   box: ({ x, y }, lines) => ({ x: x - HALF, y: y - HALF / 2 - height(lines), w: HALF * 2, h: height(lines) + HALF }),
   zoom: { near: 2.1, far: 0.3 },
   travel: "fly",

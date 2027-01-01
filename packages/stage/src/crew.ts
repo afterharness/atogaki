@@ -2,7 +2,7 @@ import type { Deed, Slot, Storyboard } from "@atogaki/schema/browser";
 import { fade } from "./color.js";
 import { measure, rounded, shortName, write } from "./draw.js";
 import { clamp, easeInOut, easeOut, part } from "./math.js";
-import type { Box, Brush, Crew, CrewMember, Frame, Scene } from "./scene.js";
+import { safeArea, type Box, type Brush, type Crew, type CrewMember, type Frame, type Scene } from "./scene.js";
 import type { Theme } from "./theme.js";
 
 /** Seconds the overview takes to come and go. */
@@ -231,20 +231,21 @@ export function crewEntry(g: Brush, scene: Scene, crew: Crew, member: CrewMember
   crewTrack(g, scene, crew, member, { x: left, y: box.y + box.h - 11, w: right - left, h: 5 });
 }
 
-const columnsOf = ({ width, height }: Frame, count: number) => (width > height ? (count <= 4 ? count : count <= 6 ? 3 : 4) : count === 4 ? 2 : Math.min(count, 3));
+/** An upright frame is narrow but has rows to spare, so its cells get half of the width. */
+const columnsOf = ({ width, height }: Frame, count: number) => (width > height ? (count <= 4 ? count : count <= 6 ? 3 : 4) : width < height || count === 4 ? Math.min(count, 2) : Math.min(count, 3));
 
 const CELL = 84;
 
 /** Height of a cell with a single line in it. */
 const SLIM = 46;
 
-/** Whether the strip has one line for each subagent. In a square frame, the room for two lines each is better spent on the world and the code. */
+/** Whether the strip has one line for each subagent. In a square or upright frame, the room for two lines each is better spent on the world and the code. */
 const isSlim = ({ width, height }: Frame, count: number) => width <= height && count > 2;
 
 const cellOf = (frame: Frame, count: number) => (isSlim(frame, count) ? SLIM : CELL);
 
 /** Height of the strip that `crewStrip` draws, with the space around it. */
-export const stripRoom = (frame: Frame, count: number): number => 28 + Math.ceil(count / columnsOf(frame, count)) * (cellOf(frame, count) + 12);
+export const stripRoom = (frame: Frame, count: number): number => safeArea(frame, 28).y + Math.ceil(count / columnsOf(frame, count)) * (cellOf(frame, count) + 12);
 
 /** Room for the lines that a subagent has added, next to its name. */
 const COUNT = "+10,000".length;
@@ -263,8 +264,8 @@ function crewLine(g: Brush, scene: Scene, crew: Crew, member: CrewMember, name: 
 /**
  * The overview for worlds that have none of their own: a strip along the top
  * of the frame with a cell for every subagent. `plate` draws the backing of a
- * cell, for worlds that only want another look. Cells are lower in a square
- * frame with three subagents or more.
+ * cell, for worlds that only want another look. Cells are lower in a square or
+ * upright frame with three subagents or more.
  */
 export function crewStrip(g: Brush, scene: Scene, crew: Crew, plate?: (box: Box, member: CrewMember) => void): void {
   const { frame, theme } = scene;
@@ -273,7 +274,8 @@ export function crewStrip(g: Brush, scene: Scene, crew: Crew, plate?: (box: Box,
   const rows = Math.ceil(count / columns);
   const slim = isSlim(frame, count);
   const high = rows * cellOf(frame, count) + (rows - 1) * 12;
-  const cells = crewCells({ x: 36, y: 28 - (1 - crew.presence) * (high + 40), w: frame.width - 72, h: high }, count, columns);
+  const [{ x, w }, { y }] = [safeArea(frame), safeArea(frame, 28)];
+  const cells = crewCells({ x, y: y - (1 - crew.presence) * (high + 12 + y), w, h: high }, count, columns);
   const size = slim ? 20 : 22;
   const names = crewNames(crew.members.map(({ name }) => name), Math.floor(((cells[0] as Box).w - size * 2.6) / (size * 0.6)) - (slim ? COUNT + 1 : 0));
   for (const [index, member] of crew.members.entries()) {

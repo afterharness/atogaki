@@ -322,7 +322,7 @@ export function rowsOf(answers: Answers, choices: Choices): Row[] {
     joiningRow(answers, choices),
     animationsRow(answers, choices),
     { id: "seed", label: "Mix", group: "look", kind: "text", text: answers.seed, empty: "automatic", help: "Any number gives another mix of the same animations.", change: (typed) => ({ seed: typed.replace(/\D/g, "").slice(0, 9) }) },
-    { id: "size", label: "Shape", group: "file", ...choice(answers, "size", [{ value: "16:9", label: "16:9", help: "Wide, 1920 × 1080." }, { value: "1:1", label: "1:1", help: "Square, 1080 × 1080." }]) },
+    { id: "size", label: "Shape", group: "file", ...choice(answers, "size", [{ value: "16:9", label: "16:9", help: "Wide, 1920 × 1080." }, { value: "1:1", label: "1:1", help: "Square, 1080 × 1080." }, { value: "9:16", label: "9:16", help: "Upright, 1080 × 1920. For Shorts, Reels, and TikTok." }]) },
     {
       id: "format", label: "Format", group: "file", kind: "choice", at: gif ? 1 : 0,
       options: (["mp4", "gif"] as const).map((format) => ({

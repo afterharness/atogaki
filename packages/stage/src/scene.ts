@@ -16,12 +16,37 @@ export interface Frame {
   size: Size;
   width: number;
   height: number;
+  /**
+   * The part that stays in sight wherever the film is shown. Everything that
+   * has to be read belongs in it, while the world fills the whole frame.
+   */
+  safe: Box;
 }
 
+/**
+ * An upright film is mostly watched in the feeds of Shorts, Reels, and TikTok,
+ * which put their own text and buttons over the top, the bottom, and the right
+ * of it. None of them says exactly where for videos that are not ads, so these
+ * margins cover what all three usually take. Both sides get the same, so that
+ * the middle of the safe part is that of the frame.
+ */
 export const FRAMES: Record<Size, Frame> = {
-  "16:9": { size: "16:9", width: 1920, height: 1080 },
-  "1:1": { size: "1:1", width: 1080, height: 1080 },
+  "16:9": { size: "16:9", width: 1920, height: 1080, safe: { x: 0, y: 0, w: 1920, h: 1080 } },
+  "1:1": { size: "1:1", width: 1080, height: 1080, safe: { x: 0, y: 0, w: 1080, h: 1080 } },
+  "9:16": { size: "9:16", width: 1080, height: 1920, safe: { x: 108, y: 220, w: 864, h: 1300 } },
 };
+
+/**
+ * The part of a frame for everything that has to be read: inside the safe
+ * part, and at least `margin` pixels away from the edges of the frame.
+ */
+export function safeArea({ width, height, safe }: Frame, margin = 36): Box {
+  const [x, y] = [Math.max(safe.x, margin), Math.max(safe.y, margin)];
+  return { x, y, w: Math.min(safe.x + safe.w, width - margin) - x, h: Math.min(safe.y + safe.h, height - margin) - y };
+}
+
+/** Lower edge of that part: how far down something to read may reach. */
+export const safeBottom = (frame: Frame, margin = 36): number => Math.min(frame.safe.y + frame.safe.h, frame.height - margin);
 
 /** What is known about a file before the film starts. */
 export interface FileInfo {
@@ -137,7 +162,11 @@ export interface Scene {
   course?: Course;
   /** The part of the frame that code keeps to, if the world sets one aside. */
   board?: Box;
-  /** Pixels at the top of the frame that the overview of a team takes up. Panels and tags keep below. */
+  /**
+   * Pixels at the top of the frame that panels and tags keep below: what the
+   * overview of a team takes up, and in an upright frame at least the part
+   * above the safe one.
+   */
   inset: number;
   /** The subagents at work, while there are at least two. */
   crew?: Crew;
@@ -263,19 +292,21 @@ export interface World {
   /**
    * For a world that is one fixed picture with a list of files in it. World
    * units are screen pixels, the list begins at 0, and the camera only moves it
-   * up and down, between these margins at the top and bottom of the frame.
+   * up and down, between these margins at the top and bottom of the safe part
+   * of the frame.
    */
   scroll?: { top: number; bottom: number };
   /** Plans the way through the whole film, instead of `layout` and the stage's own camera. */
   course?(plan: CoursePlan): Course;
   /**
    * Sets a part of the frame aside for code, so that it stays put while the
-   * world moves by. `inset` is what the overview of a team takes up at the top.
+   * world moves by. `inset` is what panels keep clear of at the top, as in a scene.
    */
   board?(frame: Frame, inset: number): Box;
   /**
    * The overview of all subagents, while several are at work. `room` is how
-   * much of the top of the frame it needs for a number of them, and `draw`
+   * much of the top of the frame it needs for a number of them, counted from
+   * the edge of the frame, and `draw`
    * goes over the world but under the animations, in screen pixels. Without
    * this, the stage shows a strip along the top.
    */

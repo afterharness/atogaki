@@ -7,7 +7,7 @@ export const Tier = z.enum(["spark", "build", "saga", "epic"]);
 export type Tier = z.infer<typeof Tier>;
 
 /** Output frame shapes. */
-export const Size = z.enum(["16:9", "1:1"]);
+export const Size = z.enum(["16:9", "1:1", "9:16"]);
 export type Size = z.infer<typeof Size>;
 
 /** Length presets. */

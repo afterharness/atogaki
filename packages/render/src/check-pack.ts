@@ -153,6 +153,13 @@ export async function checkPack(name: string, options: CheckOptions = {}): Promi
   return checks;
 }
 
+/** How the pictures of an animation go on a sheet, so that all of them fit on a screen in every shape. */
+const SHEETS: Record<Size, { columns: number; width: number }> = {
+  "16:9": { columns: 2, width: 900 },
+  "1:1": { columns: 3, width: 640 },
+  "9:16": { columns: 6, width: 400 },
+};
+
 const label = (size: Size) => size.replace(":", "x");
 
 /** Copies the overview of some pictures, which is on several sheets when there are many. */
@@ -174,6 +181,6 @@ async function poseAnimations(dir: string, size: Size, stills: string, { board, 
   for (const { id, at } of poses) {
     const frames = at.flatMap((t) => files.get(t) ?? []);
     if (frames.length < at.length) throw new Error(`could not capture all frames of ${id}`);
-    await sheet(frames, join(stills, `${id.split("/").at(-1)}-${label(size)}.jpg`), size === "1:1" ? { columns: 3, width: 640 } : { columns: 2, width: 900 });
+    await sheet(frames, join(stills, `${id.split("/").at(-1)}-${label(size)}.jpg`), SHEETS[size]);
   }
 }

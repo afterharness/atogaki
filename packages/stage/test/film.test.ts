@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Step, Storyboard } from "@atogaki/schema";
-import { dawn, Film, FRAMES, stripRoom, type World } from "@atogaki/stage";
+import type { DiffLine, Step, Storyboard } from "@atogaki/schema";
+import { besideFile, dawn, Film, FRAMES, panel, safeArea, safeBottom, stripRoom, type World } from "@atogaki/stage";
 
 /** Files side by side, as tall as they have lines. */
 const row: World = {
@@ -150,6 +150,36 @@ test("the overview of a large team leaves most of a square frame to the film", (
   expect(share("1:1", 6)).toBeLessThan(share("16:9", 6));
   // Two subagents have room for what each is doing.
   expect(stripRoom(FRAMES["1:1"], 2)).toBe(stripRoom(FRAMES["16:9"], 2));
+});
+
+test("an upright frame keeps panels, the overview, and the file at work in its safe part", () => {
+  const frame = FRAMES["9:16"];
+  const { safe } = frame;
+  const code = { lines: Array.from({ length: 40 }, () => ({ op: "+", text: "const total = sum(values);" })) };
+  const steps = [edit("a.ts", code), edit("b.ts"), team("x", "y", "z"), { ...edit("c.ts", code), agent: "x", seconds: 2 }];
+  const story = new Film({ size: "9:16", theme: dawn, board: { seed: 1, steps: steps.map((step, index) => ({ id: `s${index}`, agent: "main", seconds: 1, ...step })) as Step[] } as Storyboard }, row);
+  const alone = story.at(0.9);
+  expect(alone.inset).toBe(safe.y);
+  expect(story.at(4).inset).toBe(stripRoom(frame, 3));
+  for (const [t, path] of [[0.9, "a.ts"], [4.5, "c.ts"]] as const) {
+    const scene = story.at(t);
+    const file = scene.file(path)!;
+    const { w, h } = panel(scene, code.lines as DiffLine[]);
+    const at = besideFile(scene, file, { w, h });
+    expect(at.x).toBeGreaterThanOrEqual(safe.x);
+    expect(at.y + h).toBeLessThanOrEqual(safe.y + safe.h);
+    // The code is below the file, and not over it.
+    expect(file.view.y + file.view.h * 0.45).toBeLessThan(at.y);
+    expect(file.view.y + file.view.h * 0.45).toBeGreaterThan(scene.inset);
+  }
+});
+
+test("everything in a wide or square frame is safe", () => {
+  for (const frame of [FRAMES["16:9"], FRAMES["1:1"]]) {
+    expect(frame.safe).toEqual({ x: 0, y: 0, w: frame.width, h: frame.height });
+    expect(safeArea(frame)).toEqual({ x: 36, y: 36, w: frame.width - 72, h: frame.height - 72 });
+    expect(safeBottom(frame, 60)).toBe(frame.height - 60);
+  }
 });
 
 test("the camera goes closer when a team takes turns", () => {

@@ -1,6 +1,6 @@
 import { harnessName, type Storyboard } from "@atogaki/schema/browser";
 import { measure, rounded, write } from "./draw.js";
-import type { Brush, Scene } from "./scene.js";
+import { safeArea, type Brush, type Scene } from "./scene.js";
 
 const SIZE = 26;
 
@@ -23,7 +23,7 @@ export function creditText(source: Storyboard["source"], max: number): { harness
 }
 
 /**
- * Says which harness and models did the work, on a plate in the middle of the
+ * Says which harness and models did the work, on a plate halfway across the
  * frame. The stage draws it over the opening and the ending of every film, so
  * packs need not know about it. `bottom` is the plate's lower edge.
  */
@@ -31,7 +31,7 @@ export function credit(g: Brush, scene: Scene, source: Storyboard["source"], bot
   const { frame, theme } = scene;
   const { panel, onPanel, agent } = theme.colors;
   const [pad, gap, high] = [SIZE * 0.8, SIZE * 0.9, SIZE * 1.8];
-  const { harness, models } = creditText(source, Math.floor((frame.width - 72 - pad * 2) / (SIZE * 0.602)));
+  const { harness, models } = creditText(source, Math.floor((safeArea(frame).w - pad * 2) / (SIZE * 0.602)));
   const [name, model] = [{ size: SIZE, color: onPanel, weight: 800 }, { size: SIZE, color: agent }] as const;
   const first = measure(g, scene, harness, name);
   const w = first + (models ? gap + measure(g, scene, models, model) : 0) + pad * 2;

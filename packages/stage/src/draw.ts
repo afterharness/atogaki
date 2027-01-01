@@ -3,9 +3,9 @@ import { contrast, fade } from "./color.js";
 import { hiddenText } from "./glyph.js";
 import { report } from "./inspect.js";
 import { clamp, easeOut } from "./math.js";
-import type { Box, Brush, FileState, Point, Scene, Shot } from "./scene.js";
+import { safeArea, safeBottom, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "./scene.js";
 
-/** Smallest text allowed on screen, in pixels of a 1080 px high frame. */
+/** Smallest text allowed on screen, in pixels of a frame whose shorter side has 1080. */
 export const SMALLEST = 20;
 
 export interface TextStyle {
@@ -74,12 +74,14 @@ export function rounded(g: Brush, box: Box, radius: number): void {
   g.roundRect(box.x, box.y, Math.max(0, box.w), Math.max(0, box.h), radius);
 }
 
-/** Moves a box so that it is inside the frame, clear of the edges. */
+/** Moves a box so that it is inside the safe part of the frame, clear of the edges. */
 export function keepInside(scene: Scene, box: Box, margin = 36): Box {
+  const area = safeArea(scene.frame, margin);
+  const top = Math.max(area.y, scene.inset);
   return {
     ...box,
-    x: clamp(box.x, margin, Math.max(margin, scene.frame.width - margin - box.w)),
-    y: clamp(box.y, Math.max(margin, scene.inset), Math.max(margin, scene.inset, scene.frame.height - margin - box.h)),
+    x: clamp(box.x, area.x, Math.max(area.x, area.x + area.w - box.w)),
+    y: clamp(box.y, top, Math.max(top, area.y + area.h - box.h)),
   };
 }
 
@@ -130,20 +132,22 @@ export function tag(g: Brush, scene: Scene, words: string, at: Point, style: Tag
 }
 
 /**
- * A command as it would look in a terminal, at the bottom of the frame. It
+ * A command as it would look in a terminal, at the bottom of the safe part of the frame. It
  * fades three times as fast as `alpha`, since the next one takes its place.
  * `typed` is the share already typed, and `lines` appear below it.
  */
 export function terminal(g: Brush, scene: Scene, command: string, typed: number, options: { lines?: { text: string; color: string }[]; alpha?: number; mark?: string; from?: string } = {}): Box {
-  const { width, height } = scene.frame;
+  const { width } = scene.frame;
+  const area = safeArea(scene.frame, 56);
   const { colors } = scene.theme;
   const size = 32;
-  const room = Math.floor((width - 200) / (size * 0.6)) - 2;
+  const inner = Math.min(width - 200, area.w - 56);
+  const room = Math.floor(inner / (size * 0.6)) - 2;
   const shown = command.length > room ? `${command.slice(0, room - 1)}…` : command;
-  const lines = (options.lines ?? []).map((line) => ({ ...line, text: line.text.slice(0, Math.floor((width - 200) / (26 * 0.6))) }));
+  const lines = (options.lines ?? []).map((line) => ({ ...line, text: line.text.slice(0, Math.floor(inner / (26 * 0.6))) }));
   const wide = Math.max((shown.length + 2) * size * 0.6, ...lines.map((line) => line.text.length * 26 * 0.6)) + 56;
   const high = 68 + lines.length * 40 + (lines.length ? 10 : 0);
-  const box = { x: (width - wide) / 2, y: height - 56 - high, w: wide, h: high };
+  const box = { x: (width - wide) / 2, y: safeBottom(scene.frame, 56) - high, w: wide, h: high };
   g.save();
   g.globalAlpha *= clamp(1 - 3 * (1 - (options.alpha ?? 1)));
   g.fillStyle = colors.panel;
@@ -240,11 +244,16 @@ export interface PanelStyle {
  * Works out how a change fits on a panel, before it is drawn: its text size,
  * its wrapped rows, how many of them are in view at once, and its own size.
  * A world that sets a part of the frame aside for code decides the largest size.
+ * In an upright frame it gets the width of the safe part, and less than half of its height.
  */
 export function panel(scene: Scene, lines: DiffLine[], { wide, high, most = 32, least = 22, title }: PanelStyle = {}): { size: number; rows: Row[]; visible: number; head: number; w: number; h: number } {
-  const { width, height } = scene.frame;
+  const { width, height, safe } = scene.frame;
   const isWide = width > height;
-  const room = scene.board ?? { w: Math.min(wide ?? width * (isWide ? 0.41 : 0.86), width - 72), h: Math.min(high ?? height * (isWide ? 0.7 : 0.44), height - 72 - scene.inset) };
+  const area = safeArea(scene.frame);
+  const room = scene.board ?? {
+    w: Math.min(wide ?? width * (isWide ? 0.41 : 0.86), area.w),
+    h: Math.min(high ?? safe.h * (isWide ? 0.7 : 0.44), area.h - (scene.inset - safe.y)),
+  };
   const longest = Math.max(24, title?.length ?? 0, ...lines.map((line) => line.text.length));
   const size = clamp(Math.min(room.w / (longest * 0.6 + 2.6), room.h / ((lines.length + (title ? 1.15 : 0)) * 1.45 + 0.9)), least, Math.max(least, most));
   const row = size * 1.45;
@@ -351,14 +360,14 @@ export function diff(g: Brush, scene: Scene, lines: DiffLine[], at: Point, typed
 
 /**
  * Where a panel goes so that its file stays in sight: beside it, `gap`
- * pixels away, or along the bottom of a square frame, which has no room at the side.
+ * pixels away, or along the bottom of a square or upright frame, which has no room at the side.
  * In a world that sets a part of the frame aside for code, it goes there.
  */
 export function besideFile(scene: Scene, file: FileState, { w, h }: { w: number; h: number }, gap = 90): Point {
   const { width, height } = scene.frame;
   const { view } = file;
   if (scene.board) return { x: scene.board.x + scene.board.w - w, y: scene.board.y };
-  if (width <= height) return { x: (width - w) / 2, y: height - h - 60 };
+  if (width <= height) return { x: (width - w) / 2, y: safeBottom(scene.frame, 60) - h };
   return { x: roomySide(scene, file) > 0 ? view.x + view.w + gap : view.x - gap - w, y: view.y + Math.min(view.h, height * 0.5) / 2 - h / 2 };
 }
 

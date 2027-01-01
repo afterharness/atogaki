@@ -384,7 +384,7 @@ export function createServer(sdk: Pick<Sdk, "CLIENT_CAPABILITIES_META_KEY" | "Mc
       inputSchema: z.object({
         project,
         version: z.number().int().positive().describe("The version that you have seen, which has to be the current one"),
-        size: Size.default("16:9"),
+        size: Size.default("16:9").describe("Frame shape. 9:16 is upright, for Shorts, Reels, and TikTok"),
         steps: z.array(z.string()).max(24).optional().describe("Ids of some steps. Up to six of them are shown larger"),
       }),
       annotations: reading,
@@ -432,7 +432,7 @@ export function createServer(sdk: Pick<Sdk, "CLIENT_CAPABILITIES_META_KEY" | "Mc
       inputSchema: z.object({
         project,
         version: z.number().int().positive().describe("The version that you have seen, which has to be the current one"),
-        size: Size.default("16:9"),
+        size: Size.default("16:9").describe("Frame shape. 9:16 is upright, for Shorts, Reels, and TikTok"),
         format: z.enum(["mp4", "gif"]).optional().describe("mp4 unless the file name says otherwise. A gif suits a pull request, and has no sound"),
         file: z.string().optional().describe("Where to put it. Named after the title, in the folder of this server, unless given"),
         overwrite: z.boolean().optional().describe("Replace a file that is there. Only when the user wants that"),

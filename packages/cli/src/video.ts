@@ -202,7 +202,7 @@ export async function takeFrames(project: Project, board: Storyboard, { size, st
       return path;
     });
     const columns = Math.min(paths.length, paths.length > 6 ? 4 : 2);
-    const width = (columns === 4 ? 400 : 640) * (size === "1:1" ? 0.75 : 1);
+    const width = (columns === 4 ? 400 : 640) * { "16:9": 1, "1:1": 0.75, "9:16": 0.6 }[size];
     const output = join(dir, "sheet.jpg");
     await sheet(paths, output, { columns, width });
     return { jpeg: await readFile(output), columns, frames };
