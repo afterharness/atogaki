@@ -128,6 +128,16 @@ atogaki plan latest --seed 7                       # a different mix
 
 A list only limits the actions it mentions. A step with no animation left still changes the scene, just more quietly. `--theme` changes the colors of any world: `dawn`, `night`, or those of any pack, such as `arcade`.
 
+### Open cold
+
+A cold open is a little over a second before the first prompt that makes people want to see the rest: a shadow behind a door, a train in a tunnel, a power cut. Videos have none unless you ask for one. Every pack has some of its own:
+
+```sh
+atogaki plan latest --open any                     # one that suits the video
+atogaki plan latest --pack hacker --open hacker/door
+atogaki render --open none                         # without it again
+```
+
 To keep a look, put it in `~/.atogaki/config.json`:
 
 ```json
