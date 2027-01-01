@@ -1,6 +1,6 @@
 {
   "name": "@atogaki/pack-core",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "A city. Folders are blocks, files are buildings, and the sun rises as the work gets done",
   "license": "MIT",
   "private": true,
