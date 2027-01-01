@@ -1,4 +1,4 @@
-import { HARNESSES, type DiffLine, type Step, type Storyboard } from "@atogaki/schema";
+import { HARNESSES, Phase, type DiffLine, type Step, type Storyboard } from "@atogaki/schema";
 import { hiddenEdit } from "./pace.js";
 
 /** Stands for hidden text. The stage draws a sign for each of them. */
@@ -105,7 +105,7 @@ export function toAbstract(board: Storyboard): Storyboard {
 
   const ids = plainIds(board.steps);
   const steps = board.steps.map((step, index) => {
-    const { animation, spotlight, also, meanwhile } = step;
+    const { animation, spotlight, phase, also, meanwhile } = step;
     // There is no code to read, so a long edit needs less time for it.
     const seconds = step.action === "edit" && board.mode === "public" ? Math.min(step.seconds, Math.round(hiddenEdit(step.data, spotlight === true) * 100) / 100) : step.seconds;
     return {
@@ -115,6 +115,7 @@ export function toAbstract(board: Storyboard): Storyboard {
       seconds,
       ...(animation && ANIMATION.test(animation) ? { animation } : {}),
       ...(spotlight ? { spotlight } : {}),
+      ...(phase && Phase.options.includes(phase) ? { phase } : {}),
       ...(also ? { also: also.map((file) => ({ ...file, path: path(file.path) })) } : {}),
       ...(meanwhile ? { meanwhile: meanwhile.map((deed) => ({ ...deed, agent: agent(deed.agent), text: deed.action === "read" || deed.action === "edit" ? path(deed.text) : words(3) })) } : {}),
     } as Step;

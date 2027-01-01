@@ -4,7 +4,7 @@ import type { Casting } from "@atogaki/stage";
 import { matches, type PackRef } from "./pack.js";
 
 /** A step without the parts that are the same for all of them. */
-type Draft = { [A in Step["action"]]: { action: A; data: Extract<Step, { action: A }>["data"] } & Partial<Pick<Step, "agent" | "seconds" | "spotlight" | "also" | "meanwhile">> }[Step["action"]];
+type Draft = { [A in Step["action"]]: { action: A; data: Extract<Step, { action: A }>["data"] } & Partial<Pick<Step, "agent" | "seconds" | "spotlight" | "phase" | "also" | "meanwhile">> }[Step["action"]];
 
 const FILES = [
   "src/limiter.ts", "src/api/router.ts", "src/api/middleware/auth.ts", "src/store/redis.ts", "src/store/memory.ts",
@@ -36,30 +36,30 @@ const ALSO = FILES.slice(9, 13).map((path) => ({ path, added: 30, removed: 4 }))
 /** An invented session with every action, several agents, and two failures. */
 const DRAFTS: Draft[] = [
   { action: "prompt", seconds: 2.5, data: { text: "Add rate limiting to the public API, and keep every existing test green while you are at it." } },
-  { action: "read", seconds: 1.4, data: { paths: FILES.slice(0, 6), total: 6 } },
-  { action: "search", seconds: 1, data: { query: "rateLimit", hits: 9, paths: [] } },
-  { action: "search", seconds: 1, data: { query: "middleware\\(", hits: 3, paths: FILES.slice(1, 4) } },
-  { action: "read", seconds: 0.6, data: { paths: FILES.slice(8, 9), total: 1 } },
-  { action: "edit", seconds: 1.4, data: { path: "src/limiter.ts", added: 64, removed: 2, created: true, lines: [...LINES] }, also: ALSO },
-  { action: "web", seconds: 0.8, data: { method: "GET", host: "registry.npmjs.org", status: 200 } },
-  { action: "run", seconds: 0.6, data: { command: "npm install ioredis", class: "install", ok: true, exit: 0, output: [] } },
-  { action: "edit", seconds: 3, data: { path: "src/api/router.ts", added: 32, removed: 3, lines: [...LONG] } },
-  { action: "run", seconds: 1.1, data: { command: "pnpm test", class: "test", ok: false, exit: 1, output: FAIL } },
-  { action: "edit", seconds: 1, data: { path: "src/limiter.ts", added: 4, removed: 4, lines: LINES.slice(1, 4) } },
-  { action: "run", seconds: 1.1, data: { command: "pnpm test", class: "test", ok: false, exit: 1, output: FAIL.slice(1) } },
-  { action: "edit", seconds: 2, spotlight: true, data: { path: "src/limiter.ts", added: 1, removed: 1, lines: [{ op: "-", text: "return n <= this.max;" }, { op: "+", text: "return n < this.max;" }] } },
-  { action: "run", seconds: 1.1, data: { command: "pnpm test", class: "test", ok: true, exit: 0, output: ["Tests  12 passed (12)"] } },
-  { action: "commit", seconds: 0.8, data: { subject: "feat: limit requests per key" } },
+  { action: "read", phase: "explore", seconds: 1.4, data: { paths: FILES.slice(0, 6), total: 6 } },
+  { action: "search", phase: "explore", seconds: 1, data: { query: "rateLimit", hits: 9, paths: [] } },
+  { action: "search", phase: "explore", seconds: 1, data: { query: "middleware\\(", hits: 3, paths: FILES.slice(1, 4) } },
+  { action: "read", phase: "explore", seconds: 0.6, data: { paths: FILES.slice(8, 9), total: 1 } },
+  { action: "edit", phase: "change", seconds: 1.4, data: { path: "src/limiter.ts", added: 64, removed: 2, created: true, lines: [...LINES] }, also: ALSO },
+  { action: "web", phase: "change", seconds: 0.8, data: { method: "GET", host: "registry.npmjs.org", status: 200 } },
+  { action: "run", phase: "change", seconds: 0.6, data: { command: "npm install ioredis", class: "install", ok: true, exit: 0, output: [] } },
+  { action: "edit", phase: "change", seconds: 3, data: { path: "src/api/router.ts", added: 32, removed: 3, lines: [...LONG] } },
+  { action: "run", phase: "verify", seconds: 1.1, data: { command: "pnpm test", class: "test", ok: false, exit: 1, output: FAIL } },
+  { action: "edit", phase: "change", seconds: 1, data: { path: "src/limiter.ts", added: 4, removed: 4, lines: LINES.slice(1, 4) } },
+  { action: "run", phase: "verify", seconds: 1.1, data: { command: "pnpm test", class: "test", ok: false, exit: 1, output: FAIL.slice(1) } },
+  { action: "edit", phase: "change", seconds: 2, spotlight: true, data: { path: "src/limiter.ts", added: 1, removed: 1, lines: [{ op: "-", text: "return n <= this.max;" }, { op: "+", text: "return n < this.max;" }] } },
+  { action: "run", phase: "verify", seconds: 1.1, data: { command: "pnpm test", class: "test", ok: true, exit: 0, output: ["Tests  12 passed (12)"] } },
+  { action: "commit", phase: "ship", seconds: 0.8, data: { subject: "feat: limit requests per key" } },
   { action: "prompt", seconds: 1.4, data: { text: "Now review it, and document the limits." } },
-  { action: "spawn", seconds: 0.9, data: { agents: [{ id: "a1", name: "review the limiter" }, { id: "a2", name: "write the docs" }, { id: "a3", name: "load test" }] } },
-  { action: "read", agent: "a1", seconds: 1, data: { paths: FILES.slice(0, 4), total: 4 }, meanwhile: [
+  { action: "spawn", phase: "explore", seconds: 0.9, data: { agents: [{ id: "a1", name: "review the limiter" }, { id: "a2", name: "write the docs" }, { id: "a3", name: "load test" }] } },
+  { action: "read", phase: "explore", agent: "a1", seconds: 1, data: { paths: FILES.slice(0, 4), total: 4 }, meanwhile: [
     { agent: "a2", action: "search", text: "windowMs" }, { agent: "a3", action: "read", text: "src/server.ts" }, { agent: "a3", action: "edit", text: "bench/load.mjs", added: 58 },
   ] },
-  { action: "edit", agent: "a2", seconds: 1.2, data: { path: "docs/limits.md", added: 40, removed: 0, lines: [{ op: "+", text: "## Limits" }, { op: "+", text: "Every key may send 100 requests a minute." }] } },
-  { action: "run", agent: "a3", seconds: 0.8, data: { command: "node bench/load.mjs", class: "run", ok: true, exit: 0, output: [] }, meanwhile: [{ agent: "a1", action: "run", text: "pnpm test", ok: false }] },
-  { action: "edit", agent: "a1", seconds: 1, data: { path: "src/store/redis.ts", added: 18, removed: 30, lines: LINES.slice(1, 5) } },
-  { action: "run", seconds: 1.1, data: { command: "pnpm build", class: "build", ok: true, exit: 0, output: [] } },
-  { action: "commit", seconds: 0.8, data: { subject: "docs: explain the limits" } },
+  { action: "edit", phase: "change", agent: "a2", seconds: 1.2, data: { path: "docs/limits.md", added: 40, removed: 0, lines: [{ op: "+", text: "## Limits" }, { op: "+", text: "Every key may send 100 requests a minute." }] } },
+  { action: "run", phase: "change", agent: "a3", seconds: 0.8, data: { command: "node bench/load.mjs", class: "run", ok: true, exit: 0, output: [] }, meanwhile: [{ agent: "a1", action: "run", text: "pnpm test", ok: false }] },
+  { action: "edit", phase: "change", agent: "a1", seconds: 1, data: { path: "src/store/redis.ts", added: 18, removed: 30, lines: LINES.slice(1, 5) } },
+  { action: "run", phase: "verify", seconds: 1.1, data: { command: "pnpm build", class: "build", ok: true, exit: 0, output: [] } },
+  { action: "commit", phase: "ship", seconds: 0.8, data: { subject: "docs: explain the limits" } },
   { action: "end", seconds: 2.6, data: { ok: true, files: 9, added: 1284, removed: 197 } },
 ];
 

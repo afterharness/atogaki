@@ -1,4 +1,5 @@
-import type { SessionEvent } from "@atogaki/schema";
+import type { EventOf, SessionEvent, ShellClass } from "@atogaki/schema";
+import { CHECKS, covers, scopeOf } from "./scope.js";
 
 const LOCKFILES =
   /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|Gemfile\.lock|composer\.lock|go\.sum|flake\.lock|[\w.-]+\.lock)$/;
@@ -14,10 +15,11 @@ export function isNoise(path: string): boolean {
 /**
  * Removes what should never reach the screen: noise files, formatting runs,
  * edits that were rejected, and repeat passes of the same kind of check. A
- * pass right after a failure always stays, because it ends a struggle.
+ * pass right after a failure always stays, because it ends a struggle, and so
+ * does one that looked at more than those before it.
  */
 export function dropNoise(events: SessionEvent[]): SessionEvent[] {
-  const passing = new Set<string>();
+  const passing = new Map<ShellClass, EventOf<"shell">[]>();
   return events.filter((event) => {
     if (event.kind === "read") return !isNoise(event.path);
     if (event.kind === "edit") {
@@ -31,9 +33,10 @@ export function dropNoise(events: SessionEvent[]): SessionEvent[] {
       passing.delete(event.class);
       return true;
     }
-    if (event.class !== "test" && event.class !== "build" && event.class !== "lint") return true;
-    const repeat = passing.has(event.class);
-    passing.add(event.class);
-    return !repeat;
+    if (!CHECKS.has(event.class)) return true;
+    const before = passing.get(event.class) ?? [];
+    if (before.some((other) => covers(scopeOf(other), scopeOf(event)))) return false;
+    passing.set(event.class, [...before, event]);
+    return true;
   });
 }

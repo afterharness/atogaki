@@ -272,6 +272,21 @@ Use these fields to show how a file changes. All values range from 0 to 1 except
 
 `scene.light` rises from 0 to 1 over the video and drops while a check is failing. For things that stay after a step is over, such as a command history, use `scene.steps`, which has every step with its time.
 
+### What the film is busy with
+
+`scene.phase` tells what kind of work is going on, so a world can change along with it: dim the lights while the agent looks around, or start the machines when it checks its work.
+
+| `scene.phase.name` | The agent is |
+| --- | --- |
+| `explore` | Finding its way: reading, searching, and running checks before it has changed anything |
+| `change` | Changing the code |
+| `verify` | Seeing whether the change worked |
+| `ship` | Committing it |
+
+`scene.phase.age` is the number of seconds since the phase began, to fade into it: `easeOut(scene.phase.age / 0.5)`. An animation finds the phase of its own step in `step.phase`.
+
+Storyboards planned before Atogaki 0.7.0 have no phases, and neither does the time before the first step that has one. Always check for it, as in `scene.phase?.name === "verify"`, and never write the name of a phase on screen.
+
 ### How agents move
 
 By default, agents fly from file to file. `travel: "hop"` makes them jump, and `hover` keeps them a distance above the files.

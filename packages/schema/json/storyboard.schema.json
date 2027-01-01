@@ -150,6 +150,16 @@
                 "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
               },
+              "phase": {
+                "description": "What the agent is busy with at this point. Never shown, but the world can react to it",
+                "type": "string",
+                "enum": [
+                  "explore",
+                  "change",
+                  "verify",
+                  "ship"
+                ]
+              },
               "also": {
                 "description": "Other files that change meanwhile, without the agent visiting them",
                 "maxItems": 24,
@@ -290,6 +300,16 @@
               "spotlight": {
                 "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
+              },
+              "phase": {
+                "description": "What the agent is busy with at this point. Never shown, but the world can react to it",
+                "type": "string",
+                "enum": [
+                  "explore",
+                  "change",
+                  "verify",
+                  "ship"
+                ]
               },
               "also": {
                 "description": "Other files that change meanwhile, without the agent visiting them",
@@ -435,6 +455,16 @@
               "spotlight": {
                 "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
+              },
+              "phase": {
+                "description": "What the agent is busy with at this point. Never shown, but the world can react to it",
+                "type": "string",
+                "enum": [
+                  "explore",
+                  "change",
+                  "verify",
+                  "ship"
+                ]
               },
               "also": {
                 "description": "Other files that change meanwhile, without the agent visiting them",
@@ -587,6 +617,16 @@
               "spotlight": {
                 "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
+              },
+              "phase": {
+                "description": "What the agent is busy with at this point. Never shown, but the world can react to it",
+                "type": "string",
+                "enum": [
+                  "explore",
+                  "change",
+                  "verify",
+                  "ship"
+                ]
               },
               "also": {
                 "description": "Other files that change meanwhile, without the agent visiting them",
@@ -764,6 +804,16 @@
                 "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
               },
+              "phase": {
+                "description": "What the agent is busy with at this point. Never shown, but the world can react to it",
+                "type": "string",
+                "enum": [
+                  "explore",
+                  "change",
+                  "verify",
+                  "ship"
+                ]
+              },
               "also": {
                 "description": "Other files that change meanwhile, without the agent visiting them",
                 "maxItems": 24,
@@ -934,6 +984,16 @@
                 "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
               },
+              "phase": {
+                "description": "What the agent is busy with at this point. Never shown, but the world can react to it",
+                "type": "string",
+                "enum": [
+                  "explore",
+                  "change",
+                  "verify",
+                  "ship"
+                ]
+              },
               "also": {
                 "description": "Other files that change meanwhile, without the agent visiting them",
                 "maxItems": 24,
@@ -1081,6 +1141,16 @@
                 "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
               },
+              "phase": {
+                "description": "What the agent is busy with at this point. Never shown, but the world can react to it",
+                "type": "string",
+                "enum": [
+                  "explore",
+                  "change",
+                  "verify",
+                  "ship"
+                ]
+              },
               "also": {
                 "description": "Other files that change meanwhile, without the agent visiting them",
                 "maxItems": 24,
@@ -1217,6 +1287,16 @@
               "spotlight": {
                 "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
+              },
+              "phase": {
+                "description": "What the agent is busy with at this point. Never shown, but the world can react to it",
+                "type": "string",
+                "enum": [
+                  "explore",
+                  "change",
+                  "verify",
+                  "ship"
+                ]
               },
               "also": {
                 "description": "Other files that change meanwhile, without the agent visiting them",
@@ -1372,6 +1452,16 @@
               "spotlight": {
                 "description": "The turning point: the camera moves in closer",
                 "type": "boolean"
+              },
+              "phase": {
+                "description": "What the agent is busy with at this point. Never shown, but the world can react to it",
+                "type": "string",
+                "enum": [
+                  "explore",
+                  "change",
+                  "verify",
+                  "ship"
+                ]
               },
               "also": {
                 "description": "Other files that change meanwhile, without the agent visiting them",

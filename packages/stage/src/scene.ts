@@ -1,4 +1,4 @@
-import type { Action, Deed, Size, Slot, Step, StepOf } from "@atogaki/schema/browser";
+import type { Action, Deed, Phase, Size, Slot, Step, StepOf } from "@atogaki/schema/browser";
 import type { Rng } from "./rng.js";
 import type { Theme } from "./theme.js";
 
@@ -157,6 +157,12 @@ export interface Scene {
   light: number;
   /** −1 right after a failure, 1 right after a pass, otherwise near 0. */
   mood: number;
+  /**
+   * What the film is busy with, going by the latest step that says so, and the
+   * seconds since that began, to fade into it. Missing until there is one, and
+   * in films that were planned before steps had a phase.
+   */
+  phase?: { name: Phase; age: number };
   camera: Point & { zoom: number };
   /** What the world planned, if it is one that plans a course. */
   course?: Course;

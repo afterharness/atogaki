@@ -2,7 +2,10 @@ import type { Cut, Deed, FileChange, Session, SessionEvent, Step, Storyboard, Ti
 import { duration } from "@atogaki/schema/browser";
 import { creditModels } from "./credit.js";
 import type { Slice } from "./slice.js";
-import { CHECKS, CROWD, fileChanges, gather, type Material, type Moment } from "./moments.js";
+import { CROWD, fileChanges, gather, type Material, type Moment } from "./moments.js";
+import { paceByAct } from "./pace.js";
+import type { Act } from "./phases.js";
+import { CHECKS, covers, scopeOf } from "./scope.js";
 import { measure, score, tierOf } from "./score.js";
 import { TEST_FILE } from "./struggle.js";
 import { clip, hash, shortenPrompt } from "./text.js";
@@ -39,6 +42,15 @@ const GLANCE_IN_CROWD = 2;
 
 /** What a step is worth more when it stays with the subagent that the film is showing already. */
 const STAY = 10;
+
+/** Weight of an act in which a check passes at last. Any other act needs 900 events or changed lines to matter as much. */
+const TURN = 30;
+
+/** Share of the time in which the most important acts get a step each, before all moments compete for the rest. */
+const COVERAGE = 0.5;
+
+/** What a step is worth more when it is the first one from its act. Not for prompts: what an act shows is the work. */
+const FRESH = 12;
 
 /** Share of the steps each kind of action should get when a session has plenty of all. */
 const MIX: Record<Moment["action"], number> = { edit: 0.36, read: 0.2, run: 0.2, commit: 0.09, search: 0.07, web: 0.04, prompt: 0.05, spawn: 0.05 };
@@ -95,39 +107,71 @@ class Tally<K> {
 }
 
 /**
+ * How much of a film an act deserves. Exploring counts by its events and a
+ * change by its lines, but only with their square root, so that neither a long
+ * search nor a large rewrite crowds out a short fix.
+ */
+const weigh = (act: Act): number => (act.turned ? TURN : Math.sqrt(Math.max(1, act.phase === "change" ? act.lines : act.size)));
+
+/**
  * Chooses moments by rank until the time is used up, and returns them in the
  * order they happened.
  *
- * A kind of action, a file, or a stretch of the session that already has a
- * large share is worth less, so the film shows the whole session and not
- * only its busiest hour. Work by a subagent needs the moment it was started,
- * and is worth less the further that agent is ahead of the others in its team.
+ * The turning point comes first. Then the most important acts get a moment
+ * each, for up to half of the time. Then all moments compete for what is left,
+ * and those of acts that are still missing have an edge. A kind of action, a
+ * file, an act, or a part of an act that already has a large share is worth
+ * less, so the film shows the whole session and not only its busiest hour.
+ * Work by a subagent needs the moment it was started, and is worth less the
+ * further that agent is ahead of the others in its team.
  *
- * @param inTurn whether the film shows one step at a time. Then it also
- * prefers to stay with a subagent for a few steps, over going back and forth.
+ * @param inTurn whether the film shows one step at a time, as one about a
+ * crowd does. Then it also prefers to stay with a subagent for a few steps,
+ * over going back and forth. The acts of so many agents overlap, so the whole
+ * session counts as one.
  */
-export function choose(moments: Moment[], seconds: number, inTurn = false): Moment[] {
+export function choose(moments: Moment[], acts: Act[], seconds: number, inTurn = false): Moment[] {
   const chosen: Moment[] = [];
-  const pool = [...moments];
-  const span = Math.max(1, (moments.at(-1)?.at ?? 0) + 1);
-  const stretch = (moment: Moment) => Math.floor((moment.at / span) * 10);
+  const pool = new Set(moments);
+  const last = moments.at(-1)?.at ?? 0;
+  const actOf = (moment: Moment) => (inTurn ? 0 : moment.act);
+  /** The tenth of its act that a moment is in, numbered through all acts. */
+  const stretch = (moment: Moment) => {
+    const { from, to } = (inTurn ? undefined : acts[moment.act]) ?? { from: 0, to: last };
+    return actOf(moment) * 10 + Math.floor(((moment.at - from) / (to - from + 1)) * 10);
+  };
+  const byAct = new Map<number, Moment[]>();
+  for (const moment of moments) {
+    if (moment.action === "prompt" && !inTurn) continue;
+    const own = byAct.get(actOf(moment)) ?? [];
+    own.push(moment);
+    byAct.set(actOf(moment), own);
+  }
+  // Acts with nothing to show leave their share to the others.
+  const weights = new Map([...byAct.keys()].map((index) => [index, inTurn ? 1 : weigh(acts[index] as Act)]));
+  const allWeight = [...weights.values()].reduce((sum, weight) => sum + weight, 0);
   const path = (moment: Moment) => (moment.action === "edit" ? moment.data.path : "");
   const started = new Set(["main"]);
   // Kinds that the session does not have leave their share to the others.
   const total = [...new Set(moments.map((moment) => moment.action))].reduce((sum, action) => sum + MIX[action], 0);
   // What was chosen so far, counted as it grows: a long session has far too many moments to count again for each.
   const actions = new Tally<Moment["action"]>();
+  const shares = new Tally<number>();
   const stretches = new Tally<number>();
   const paths = new Tally<string>();
   const agents = new Tally<string>();
-  const waiting = new Tally<string>(pool.map((moment) => moment.agent));
+  const waiting = new Tally<string>(moments.map((moment) => moment.agent));
   let left = seconds;
-  while (pool.length > 0 && left > 0.4) {
+  /** Adds the best of some moments, none of them chosen yet, that fit into the given time. Returns whether there was one. */
+  const take = (from: Iterable<Moment>, room: number): boolean => {
     const behind = Math.min(...[...started].filter((agent) => agent !== "main" && waiting.of(agent) > 0).map((agent) => agents.of(agent)));
     const worth = (moment: Moment) => {
       // In a crowd that starts one by one, each start is needed before its work can be shown.
       const over = inTurn && moment.action === "spawn" ? 0 : actions.of(moment.action) + 1 - (MIX[moment.action] / total) * Math.max(12, chosen.length + 1);
-      const near = stretches.of(stretch(moment));
+      const act = actOf(moment);
+      const inAct = shares.of(act);
+      const near = Math.max(0, inAct - ((weights.get(act) ?? 0) / allWeight) * chosen.length) + Math.max(0, stretches.of(stretch(moment)) - inAct / 10);
+      const fresh = !inTurn && inAct === 0 && moment.action !== "prompt" ? FRESH : 0;
       const again = path(moment) ? paths.of(path(moment)) : 0;
       const ahead = moment.agent === "main" || behind === Infinity ? 0 : agents.of(moment.agent) - behind;
       const before = inTurn || moment.action === "run" ? chosen.reduce<Moment | undefined>((last, other) => (other.at < moment.at && other.at > (last?.at ?? -1) ? other : last), undefined) : undefined;
@@ -137,27 +181,41 @@ export function choose(moments: Moment[], seconds: number, inTurn = false): Mome
       const company = !inTurn || moment.agent === "main" ? 0 : stays ? STAY : before && before.agent === after?.agent && before.agent !== "main" ? -STAY : 0;
       // The same result twice in a row says nothing new; the opposite one is what the story is about.
       const streak = moment.action === "run" && before?.action === "run" ? (before.data.ok === moment.data.ok ? -25 : 12) : 0;
-      return moment.rank - Math.max(0, over) * 14 - Math.max(0, near - chosen.length / 10) * 4 - again * 6 - ahead * 8 + streak + company;
+      return moment.rank - Math.max(0, over) * 14 - near * 4 - again * 6 - ahead * 8 + streak + company + fresh;
     };
     let best: Moment | undefined;
     let most = -Infinity;
-    for (const moment of pool) {
-      if (!started.has(moment.agent) || moment.seconds > left + 0.4) continue;
+    for (const moment of from) {
+      if (!started.has(moment.agent) || moment.seconds > room + 0.4) continue;
       const value = worth(moment);
       if (best && value <= most) continue;
       [best, most] = [moment, value];
     }
-    if (!best || best.rank < 6) break;
+    if (!best || best.rank < 6) return false;
     chosen.push(best);
-    pool.splice(pool.indexOf(best), 1);
+    pool.delete(best);
     actions.add(best.action);
-    stretches.add(stretch(best));
+    if (best.action !== "prompt" || inTurn) {
+      shares.add(actOf(best));
+      stretches.add(stretch(best));
+    }
     paths.add(path(best));
     agents.add(best.agent);
     waiting.add(best.agent, -1);
     if (best.action === "spawn") for (const agent of best.data.agents) started.add(agent.id);
     left = seconds - playing(chosen, inTurn);
+    return true;
+  };
+  if (!inTurn) {
+    take(moments.filter((moment) => moment.spotlight), left);
+    const top = new Map([...byAct].map(([index, own]) => [index, own.reduce((most, { rank }) => Math.max(most, rank), 0)]));
+    for (const [index] of [...weights].sort((a, b) => b[1] - a[1] || (top.get(b[0]) ?? 0) - (top.get(a[0]) ?? 0))) {
+      const room = left - seconds * (1 - COVERAGE);
+      if (room <= 0.4) break;
+      if (shares.of(index) === 0) take(byAct.get(index) ?? [], room);
+    }
   }
+  while (pool.size > 0 && left > 0.4 && take(pool, left));
   return chosen.sort((a, b) => a.at - b.at);
 }
 
@@ -180,7 +238,8 @@ function repeats(chosen: Moment[]): [Moment & { action: "run" }, Moment & { acti
  * less important steps make room for it. If the session has no such edit, or
  * the result stays the same, only the later run is shown: running a command
  * again and getting another answer by luck is not what happened. A failure
- * whose later pass is not in the film goes too, as it would seem to last.
+ * whose later pass is not in the film goes too, as it would seem to last. A
+ * pass that looked at less than what failed does not count as that.
  *
  * @param finished whether the film ends well, as one about a commit does.
  * Then a failure that never passes in it would contradict the ending.
@@ -190,7 +249,7 @@ export function explain(moments: Moment[], chosen: Moment[], seconds: number, fi
   // A failure that the session got past, but the film would not, is left out.
   const ends = (item: Moment) => {
     if (item.action !== "run" || item.data.ok || !CHECKS.has(item.data.class)) return true;
-    const passes = (other: Moment) => other.action === "run" && other.data.ok && other.at > item.at && other.data.class === item.data.class;
+    const passes = ({ at, check }: Moment) => at > item.at && check?.ok === true && check.class === item.data.class && item.check !== undefined && covers(scopeOf(check), scopeOf(item.check));
     return chosen.some(passes) || (!finished && !moments.some(passes));
   };
   let list = chosen.filter(ends);
@@ -205,7 +264,7 @@ export function explain(moments: Moment[], chosen: Moment[], seconds: number, fi
   while (playing(list, inTurn) > most + 0.4) {
     // Every kind of action keeps a place, so that the film does not end up as edits only.
     const many = (item: Moment) => list.filter((other) => other.action === item.action).length > 2;
-    const spare = list.filter((item) => !item.fix && item.action !== "spawn" && item.action !== "run" && many(item) && repeats(list.filter((other) => other !== item)).length === 0);
+    const spare = list.filter((item) => !item.spotlight && item.action !== "spawn" && item.action !== "run" && many(item) && repeats(list.filter((other) => other !== item)).length === 0);
     if (spare.length === 0) break;
     const least = spare.reduce((low, item) => (item.rank < low.rank ? item : low));
     list = list.filter((item) => item !== least);
@@ -323,6 +382,15 @@ export function meanwhile(moments: Moment[], chosen: Moment[], inTurn = false): 
   });
 }
 
+/** Seconds of each chosen step, with more time for the turning point if the film has one. */
+function pace(chosen: Moment[], { acts, turning }: Material): number[] {
+  if (!turning || !chosen.some((item) => item.spotlight)) return chosen.map((item) => item.seconds);
+  const isTurning = (item: Moment) => item.agent === turning.agent && item.at >= turning.from && item.at <= turning.to;
+  // Steps of other agents may play at the same time, so theirs is no time to hand over.
+  const isExploring = (item: Moment) => item.agent === turning.agent && acts[item.act]?.phase === "explore";
+  return paceByAct(chosen, isTurning, isExploring);
+}
+
 /** Strips a commit prefix like `feat(api):`, spaces out a slug (`fix-v0-2` is "Fix v0.2"), and capitalizes. */
 export function plainTitle(title: string): string {
   const text = title.replace(/^\w+(\([^)]*\))?!?:\s*/, "").trim();
@@ -375,16 +443,19 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
   const rest = material.moments.filter((moment) => moment.action !== "prompt" || (!commit && moment.data.text !== text));
   const room = target(value, tier, cut) - opening - ENDING;
   const inTurn = isCrowd(rest);
-  const chosen = explain(rest, choose(rest, room, inTurn), room, commit !== undefined, inTurn);
+  const chosen = explain(rest, choose(rest, material.acts, room, inTurn), room, commit !== undefined, inTurn);
   const also = background(material.moments, chosen, material.files, inTurn ? ALSO_IN_CROWD : ALSO);
   const crew = meanwhile(material.moments, chosen, inTurn);
+  const lengths = inTurn ? chosen.map((item) => item.seconds) : pace(chosen, material);
 
   const drafts: Omit<Step, "id">[] = [
     ...(text ? [{ action: "prompt", agent: "main", seconds: opening, data: { text, ...(commit ? { commit: commit.sha } : {}) } } as Omit<Step, "id">] : []),
-    ...chosen.map(({ action, data, agent, seconds, from, fix }, index) => {
+    ...chosen.map(({ action, data, agent, act, from, spotlight }, index) => {
+      // A request is what sets a phase off, and not a part of one.
+      const phase = action === "prompt" ? undefined : material.acts[act]?.phase;
       const others = also[index] ?? [];
       const deeds = crew[index] ?? [];
-      return { action, agent, seconds: tidy(seconds), data, ...(fix ? { spotlight: true } : {}), ...(others.length ? { also: others } : {}), ...(deeds.length ? { meanwhile: deeds } : {}), from: from.slice(0, 20) } as Omit<Step, "id">;
+      return { action, agent, seconds: tidy(lengths[index] as number), data, ...(spotlight ? { spotlight } : {}), ...(phase ? { phase } : {}), ...(others.length ? { also: others } : {}), ...(deeds.length ? { meanwhile: deeds } : {}), from: from.slice(0, 20) } as Omit<Step, "id">;
     }),
     { action: "end", agent: "main", seconds: ENDING, data: ending(material, commit !== undefined), ...(also.at(-1)?.length ? { also: also.at(-1) } : {}) } as Omit<Step, "id">,
   ];
