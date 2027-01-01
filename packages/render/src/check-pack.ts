@@ -7,7 +7,7 @@ import { schedule, Size, type Storyboard } from "@atogaki/schema";
 import { contrast, type Theme } from "@atogaki/stage";
 import { compose, type ComposeOptions } from "./compose.js";
 import { audit, highlights, pictures, sheet, type Finding } from "./engine.js";
-import { checkPatterns, matches, resolvePack, type PackRef } from "./pack.js";
+import { checkPatterns, matches, openingIds, resolvePack, type PackRef } from "./pack.js";
 import { castBoard, MOMENTS, openingReel, sampleBoards } from "./samples.js";
 
 /** Outcome of one check on a pack. */
@@ -90,8 +90,7 @@ async function checkRepeats(film: ComposeOptions & { board: Storyboard; at?: num
 export async function checkPack(name: string, options: CheckOptions = {}): Promise<PackCheck[]> {
   const { cwd = process.cwd(), sizes = Size.options, animations = [], stills } = options;
   const pack: PackRef = await resolvePack(name, cwd);
-  const openingIds = Object.keys(pack.openings).map((opening) => `${pack.id}/${opening}`);
-  checkPatterns(animations.filter((pattern) => !openingIds.some((id) => matches(id, pattern))), [pack]);
+  checkPatterns(animations.filter((pattern) => !openingIds(pack).some((id) => matches(id, pattern))), [pack]);
   const { full, ...others } = sampleBoards(name);
   const reel = openingReel(pack, full, animations);
   const shown = castBoard(pack, name, animations);

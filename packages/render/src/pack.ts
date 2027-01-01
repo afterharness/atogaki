@@ -147,6 +147,9 @@ export function castOf(pack: PackRef, joining: PackRef[], core: PackRef): Cast {
   return { packs, coreJoins: !pack.entry || pack.entry === core.entry };
 }
 
+/** The ids of a pack's cold opens. */
+export const openingIds = ({ id, openings }: PackRef): string[] => Object.keys(openings).map((name) => `${id}/${name}`);
+
 /** The cold open that a storyboard gets, by its id, and the pack that it is from. */
 export function openingOf(board: Storyboard, { packs, coreJoins }: Cast): { id: string; pack: PackRef } | null {
   const id = pickOpening(board, packs.map((pack) => ({ id: pack.id, openings: Object.keys(pack.openings) })), coreJoins);
@@ -157,7 +160,7 @@ export function openingOf(board: Storyboard, { packs, coreJoins }: Cast): { id: 
 /** Tells when the cold open that a storyboard names is not there, so that another one plays. */
 export function openingProblems({ open }: Storyboard, { packs }: Cast): string[] {
   const name = open?.animation;
-  if (!name || packs.some((pack) => Object.keys(pack.openings).some((opening) => `${pack.id}/${opening}` === name))) return [];
+  if (!name || packs.some((pack) => openingIds(pack).includes(name))) return [];
   return [`The storyboard asks for the cold open ${name}, but it is not in ${packs.map((pack) => pack.id).join(", ")}. Another one plays instead.`];
 }
 

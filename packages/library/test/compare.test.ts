@@ -31,6 +31,13 @@ describe("comparing storyboards", () => {
     expect(summarize(changes)).toBe("1 step removed, 1 retimed, 1 with other text, other spotlight, other theme, seed");
   });
 
+  it("tells of another cold open, but not of another moment of it", () => {
+    const open = (step: string, animation?: string) => board([run("s2", "a")], { open: { seconds: 1.3, step, ...(animation ? { animation } : {}) } });
+    expect(compareBoards(board([run("s2", "a")]), open("s2")).film).toEqual([{ part: "open", from: null, to: "any" }]);
+    expect(compareBoards(open("s2"), open("s9", "core/skyline")).film).toEqual([{ part: "open", from: "any", to: "core/skyline" }]);
+    expect(compareBoards(open("s2"), open("s9")).film).toEqual([]);
+  });
+
   it("goes by the events and not the ids when a session was planned again", () => {
     const before = board([run("s2", "a", ["1"]), run("s3", "b", ["2"]), run("s4", "c", ["3"])]);
     const after = board([run("s2", "b", ["2"]), run("s3", "new", ["9"]), run("s4", "c", ["3"])]);

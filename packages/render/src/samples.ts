@@ -1,7 +1,7 @@
 import { toAbstract } from "@atogaki/director";
 import { ACTIONS, OPEN_SECONDS, type Action, type Step, type Storyboard } from "@atogaki/schema";
 import type { Casting, FilmData } from "@atogaki/stage";
-import { matches, type PackRef } from "./pack.js";
+import { matches, openingIds, type PackRef } from "./pack.js";
 
 /** A step without the parts that are the same for all of them. */
 type Draft = { [A in Step["action"]]: { action: A; data: Extract<Step, { action: A }>["data"] } & Partial<Pick<Step, "agent" | "seconds" | "spotlight" | "phase" | "also" | "meanwhile">> }[Step["action"]];
@@ -130,10 +130,9 @@ export const MOMENTS = 3;
  * played after each other before a film.
  * @param wanted ids to show, or all when there are none.
  */
-export function openingReel({ id: pack, openings }: PackRef, { steps }: Storyboard, wanted: string[] = []): NonNullable<FilmData["openings"]> {
+export function openingReel(pack: PackRef, { steps }: Storyboard, wanted: string[] = []): NonNullable<FilmData["openings"]> {
   const moments = [steps.find((step) => step.action === "run" && !step.data.ok), steps.find((step) => step.spotlight), steps.at(-1)];
-  return Object.keys(openings)
-    .map((name) => `${pack}/${name}`)
+  return openingIds(pack)
     .filter((id) => wanted.length === 0 || wanted.some((pattern) => matches(id, pattern)))
     .flatMap((id) => moments.map((step) => ({ id, step: step?.id ?? "", seconds: OPEN_SECONDS })));
 }
