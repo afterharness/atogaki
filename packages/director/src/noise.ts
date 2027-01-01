@@ -1,4 +1,4 @@
-import type { SessionEvent, ShellClass } from "@atogaki/schema";
+import type { EventOf, SessionEvent, ShellClass } from "@atogaki/schema";
 import { CHECKS, covers, scopeOf } from "./scope.js";
 
 const LOCKFILES =
@@ -19,7 +19,7 @@ export function isNoise(path: string): boolean {
  * does one that looked at more than those before it.
  */
 export function dropNoise(events: SessionEvent[]): SessionEvent[] {
-  const passing = new Map<ShellClass, string[][]>();
+  const passing = new Map<ShellClass, EventOf<"shell">[]>();
   return events.filter((event) => {
     if (event.kind === "read") return !isNoise(event.path);
     if (event.kind === "edit") {
@@ -34,10 +34,9 @@ export function dropNoise(events: SessionEvent[]): SessionEvent[] {
       return true;
     }
     if (!CHECKS.has(event.class)) return true;
-    const scope = scopeOf(event);
     const before = passing.get(event.class) ?? [];
-    if (before.some((other) => covers(other, scope))) return false;
-    passing.set(event.class, [...before, scope]);
+    if (before.some((other) => covers(scopeOf(other), scopeOf(event)))) return false;
+    passing.set(event.class, [...before, event]);
     return true;
   });
 }

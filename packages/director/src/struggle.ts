@@ -26,11 +26,11 @@ function attempt(event: EventOf<"shell">): string {
   return keyCommand(event.command).split(" ").slice(0, 2).join(" ");
 }
 
-/** A struggle that is not over, with the scopes of the failures that nothing has settled yet. */
+/** A struggle that is not over, with the failures that nothing has settled yet. */
 interface Open {
   struggle: Struggle;
   from: number;
-  unsettled: string[][];
+  unsettled: EventOf<"shell">[];
 }
 
 /**
@@ -54,20 +54,21 @@ export function findStruggles(events: SessionEvent[]): Struggle[] {
       edits.set(event.agent, own);
     }
     if (event.kind !== "shell" || event.ok === undefined) continue;
+    // Most commands succeed while nothing is failing, and need no closer look.
+    if (event.ok && open.size === 0) continue;
     const key = `${event.agent}\n${attempt(event)}`;
     const current = open.get(key);
-    const scope = scopeOf(event);
     if (event.ok === false) {
       if (current) {
         current.struggle.failures.push(event);
-        current.unsettled.push(scope);
+        current.unsettled.push(event);
       } else {
         const struggle: Struggle = { class: event.class, failures: [event] };
-        open.set(key, { struggle, from: at, unsettled: [scope] });
+        open.set(key, { struggle, from: at, unsettled: [event] });
         all.push(struggle);
       }
     } else if (current) {
-      current.unsettled = current.unsettled.filter((failure) => !covers(scope, failure));
+      current.unsettled = current.unsettled.filter((failure) => !covers(scopeOf(event), scopeOf(failure)));
       if (current.unsettled.length > 0) continue;
       current.struggle.pass = event;
       const changes = (edits.get(event.agent) ?? []).filter((edit) => edit.event.op !== "create" && edit.at > current.from).map((edit) => edit.event);

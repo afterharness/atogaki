@@ -20,12 +20,21 @@ function pathOf(word: string): string | null {
   return bare.includes("/") || /\w\.[a-z]\w*$/i.test(path) ? path : null;
 }
 
+/** Scopes by event, as planning a film asks for each of them several times, and a long command takes a while to take apart. */
+const known = new WeakMap<object, string[]>();
+
 /**
  * The files and folders that a check was limited to, going by its arguments.
  * An empty list stands for everything, and also for a limit that is not a
  * path, such as the name of a test, since that cannot be told from any other word.
  */
-export function scopeOf({ command, class: kind }: Pick<EventOf<"shell">, "command" | "class">): string[] {
+export function scopeOf(event: Pick<EventOf<"shell">, "command" | "class">): string[] {
+  const scope = known.get(event) ?? findScope(event);
+  known.set(event, scope);
+  return scope;
+}
+
+function findScope({ command, class: kind }: Pick<EventOf<"shell">, "command" | "class">): string[] {
   if (!CHECKS.has(kind)) return [];
   const runs = splitCommand(command).filter((part) => part.joiner !== "|" && classify(part.text) === kind);
   const scopes = runs.map((part) => keyCommand(part.text).split(" ").slice(1).flatMap((word) => pathOf(word) ?? []));

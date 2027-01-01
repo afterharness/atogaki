@@ -1,5 +1,6 @@
 export * from "./noise.js";
 export * from "./struggle.js";
+export * from "./phases.js";
 export * from "./score.js";
 export * from "./slice.js";
 export { direct, choose, plainTitle, titleOf, LONGEST, TIERS, type DirectOptions } from "./direct.js";
