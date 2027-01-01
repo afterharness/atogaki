@@ -59,7 +59,7 @@ export async function capture(
     harness: adapter.id,
     session: ref.id,
     ...(ref.title ? { title: ref.title } : {}),
-    fidelity: adapter.fidelity,
+    fidelity: ref.fidelity ?? adapter.fidelity,
   };
   const raws: Exclude<RawEvent, { kind: "meta" }>[] = [];
   const models = new Map<string, string>();
@@ -96,6 +96,8 @@ export async function capture(
       const rows = raw.kind === "shell" ? refineShell(settle(shorten(raw as RawShell)), written) : [raw as SessionEvent];
       return rows.map((row) => {
         if (row.kind === "read") return { ...row, path: place(row.path, cwd) };
+        // Listing a folder is a search for its path.
+        if (row.kind === "search" && root && (row.query === root || row.query.startsWith(`${root}/`))) return { ...row, query: place(row.query) };
         if (row.kind !== "edit") return row;
         let room = MAX_HUNK_LINES;
         const hunks = row.hunks?.map((hunk) => {
