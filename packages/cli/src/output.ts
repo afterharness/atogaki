@@ -1,9 +1,10 @@
 import { basename } from "node:path";
 import type { SessionRef } from "@atogaki/adapters";
-import type { Changes, ImportResult, StepChange, Unreadable, Version } from "@atogaki/library";
+import { openOf } from "@atogaki/director";
+import { detail, type Changes, type ImportResult, type StepChange, type Unreadable, type Version } from "@atogaki/library";
 import type { LocalPack } from "@atogaki/packs";
 import type { PackCheck } from "@atogaki/render";
-import type { PackListing, Storyboard } from "@atogaki/schema";
+import { openedStep, type PackListing, type Storyboard } from "@atogaki/schema";
 import { plain } from "./plain.js";
 import type { Answers, Choices } from "./setup.js";
 
@@ -39,6 +40,9 @@ export type HistoryEntry = Unreadable | (Version & {
 /** What a storyboard looks like, in the names of its packs and theme. Those of one's own are paths, whose last part says enough. */
 export const lookOf = ({ pack, with: joining = [], theme }: Storyboard): string =>
   [pack, ...joining, ...(theme ? [theme] : [])].map((name) => basename(name)).join(" + ");
+
+/** What the cold open of a storyboard is: which one, and the step whose moment it shows. */
+export const openingOf = (board: Storyboard): string => `${openOf(board)}, showing ${openedStep(board).id}: ${detail(openedStep(board)).slice(0, 80)}`;
 
 /** What changed about a step that both storyboards have. Empty for one that was added or removed. */
 export const inWords = ({ seconds, spotlight, animation, moved, reworded }: StepChange): string =>

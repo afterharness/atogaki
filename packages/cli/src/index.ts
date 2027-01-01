@@ -2,6 +2,7 @@ import { watch } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { NO_OPEN } from "@atogaki/director";
 import { Catalog, compareBoards, home } from "@atogaki/library";
 import { listPacks } from "@atogaki/packs";
 import { checkPack, checkPatterns, compose, listAnimations, preview } from "@atogaki/render";
@@ -16,7 +17,7 @@ import { allSessions, commitWork, findSession, openSession, planWork, wholeSessi
 import { destination, findChoices, findPacks, findTheme, formatOf, outline, planOf, styleOf, workOf, type Answers } from "./setup.js";
 import { approve, findProject, isApproved, nameOf, openProject, projects, textHash, type Project } from "./store.js";
 import { update } from "./update.js";
-import { applyPolicy, checkNames, openEdited, planNotes, renderVideo, restyle, type Note, type RenderSettings } from "./video.js";
+import { applyPolicy, checkNames, checkOpen, dress, onTop, openEdited, planNotes, renderVideo, type Note, type RenderSettings } from "./video.js";
 
 const HELP = `atogaki: turn a coding agent session into a short video
 
@@ -32,7 +33,8 @@ const HELP = `atogaki: turn a coding agent session into a short video
   atogaki restore <video>       go back to the storyboard of a video you rendered
   atogaki library add <path...> add videos made earlier; a path is a file or a folder
   atogaki validate [storyboard] check a storyboard edited by hand or by a model
-  atogaki animations [pack...]  list the animations of these packs, or of all you have
+  atogaki animations [pack...]  list the animations of these packs, or of all you have,
+                                with their cold opens first
   atogaki update                get the latest version of Atogaki
   atogaki --version             print the version
 
@@ -60,7 +62,8 @@ Making packs
   atogaki pack guide            print where the guide and the code of your packs are
 
 For pack test
-  --animations <id,...>         test only these animations, which is faster
+  --animations <id,...>         test only these animations and cold opens, which is
+                                faster
   --size 16:9|1:1|9:16          test only this frame shape
   --stills <folder>             save pictures of every animation and of a whole film
 
@@ -80,6 +83,9 @@ Style, for plan, preview, and render
   --with <pack,...>             let the animations of more packs join in
   --animations <id,...>         choose animations: core/scan, core/*, or !core/scan
   --theme <name>                dawn, night, the theme of any pack, or a JSON file
+  --open <id>                   open cold, with a flash of the moment that matters
+                                most before the first prompt: any, one by its name,
+                                such as core/power-cut, or none (default: none)
 
 Rendering
   --size 16:9|1:1|9:16          frame shape (default: 16:9)
@@ -110,6 +116,7 @@ const OPTIONS = {
   with: { type: "string", multiple: true },
   animations: { type: "string", multiple: true },
   theme: { type: "string" },
+  open: { type: "string" },
   size: { type: "string" },
   out: { type: "string", short: "o" },
   fps: { type: "string" },
@@ -160,6 +167,7 @@ const styleFlags = (values: Values): Partial<Style> => ({
   ...(values.theme ? { theme: values.theme } : {}),
   with: listOf(values.with),
   animations: listOf(values.animations),
+  ...(values.open === undefined ? {} : { open: values.open }),
 });
 
 function planOptions(values: Values) {
@@ -223,7 +231,8 @@ async function renderBoard(project: Project, board: Storyboard, settings: Render
 
 async function renderProject(project: Project, values: Values, out: Output): Promise<number> {
   const settings = renderSettings(values);
-  const board = restyle(await applyPolicy(project, noteOnce(out), values.abstract), styleFlags(values));
+  const board = dress(await applyPolicy(project, noteOnce(out), values.abstract), styleFlags(values));
+  await checkOpen(values.open, board);
   await checkNames(board, project.cwd);
   return renderBoard(project, board, settings, out);
 }
@@ -286,7 +295,8 @@ async function previewProject(project: Project, target: string | undefined, valu
   const size = oneOf("size", values.size, Size.options) ?? "16:9";
   const dir = join(project.dir, "preview");
   const write = async (current: Project) =>
-    compose(restyle(await applyPolicy(current, noteOnce(out), values.abstract), styleFlags(values)), { size, dir, inPlace: true, onNote: noteOnce(out), ...(values.mute ? { mute: true } : {}) });
+    compose(dress(await applyPolicy(current, noteOnce(out), values.abstract), styleFlags(values)), { size, dir, inPlace: true, onNote: noteOnce(out), ...(values.mute ? { mute: true } : {}) });
+  await checkOpen(values.open, dress(project.board, styleFlags(values)));
   await write(project);
   let timer: NodeJS.Timeout | undefined;
   const watcher = watch(dirname(project.file), (_event, name) => {
@@ -332,10 +342,11 @@ function showPlan(opened: Opened, project: Project & { invalid?: string }, abstr
 async function plan(target: string | undefined, values: Values, out: Output): Promise<void> {
   const ref = target || !isInteractive() ? await findSession(target ?? "latest") : await pick(out);
   const options = planOptions(values);
-  const style = await savedStyle();
+  const { open, ...style } = onTop({ pack: "core", ...(await savedStyle()) }, styleFlags(values));
+  await checkOpen(values.open, { pack: style.pack ?? "core", with: style.with });
   const opened = await reading(out, () => openSession(ref));
   const work = values.commit ? await commitWork(opened, values.commit) : wholeSession(opened);
-  showPlan(opened, await planWork(opened, work, options, (board) => restyle({ ...board, ...style }, styleFlags(values))), values.abstract, out);
+  showPlan(opened, await planWork(opened, work, { ...options, ...(open ? { open } : {}) }, (board) => ({ ...board, ...style })), values.abstract, out);
 }
 
 /** The first answers of the form: what the options say, then the saved style, and then what is usual. */
@@ -352,6 +363,7 @@ function firstAnswers(values: Values, style: Partial<Style>, theme: string | nul
     theme,
     joining: style.with ?? [],
     animations: style.animations ?? [],
+    open: style.open ?? NO_OPEN,
     size,
     format,
     fps: fps || null,
@@ -368,7 +380,7 @@ function firstAnswers(values: Values, style: Partial<Style>, theme: string | nul
  * can be wrong with them comes to light before the first question.
  */
 async function make(values: Values, out: Output): Promise<number> {
-  const style = restyle({ pack: "core", ...(await savedStyle()) }, styleFlags(values));
+  const style = onTop({ pack: "core", ...(await savedStyle()) }, styleFlags(values));
   const working = async () => {
     const { packs, broken } = await findPacks(style);
     for (const { name, reason } of broken) noteOnce(out)(`Left out the pack ${name}, as it does not work: ${reason}`);
@@ -376,6 +388,7 @@ async function make(values: Values, out: Output): Promise<number> {
   };
   const packs = await working();
   checkPatterns(style.animations ?? [], packs.map(({ ref }) => ref).filter(({ animations }) => Object.keys(animations).length > 0));
+  await checkOpen(values.open, { pack: style.pack ?? "core", with: style.with });
   const start = firstAnswers(values, style, await findTheme(style.theme, style.pack ?? "core", style.with ?? [], packs));
   for (;;) {
     const ref = await pick(out);
@@ -391,7 +404,7 @@ async function make(values: Values, out: Output): Promise<number> {
     const answers = await out.setup(opened.ref, choices, { ...start, sha });
     if (!answers) continue;
     const { title } = outline(answers, choices);
-    const project = await planWork(opened, workOf(answers, choices), planOf(answers), (board) => ({ ...board, ...styleOf(answers, choices) }));
+    const project = await planWork(opened, workOf(answers, choices), planOf(answers, choices), (board) => ({ ...board, ...styleOf(answers, choices) }));
     showPlan(opened, project, answers.abstract, out);
     return renderBoard(project, await applyPolicy(project, noteOnce(out), answers.abstract), {
       ...answers,

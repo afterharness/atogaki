@@ -26,6 +26,6 @@ export async function choices(more: Partial<Choices> = {}): Promise<Choices> {
 }
 
 export const answers = (more: Partial<Answers> = {}): Answers => ({
-  abstract: false, sha: null, cut: "standard", title: "", seed: "", pack: "core", theme: null, joining: [], animations: [],
+  abstract: false, sha: null, cut: "standard", title: "", seed: "", pack: "core", theme: null, joining: [], animations: [], open: "none",
   size: "16:9", format: "mp4", fps: null, mute: false, draft: false, docker: false, file: "", ...more,
 });

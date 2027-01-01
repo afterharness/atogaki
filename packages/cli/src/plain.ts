@@ -1,7 +1,7 @@
 import { createInterface } from "node:readline/promises";
 import { detail } from "@atogaki/library";
 import { duration, onScreenText, schedule } from "@atogaki/schema";
-import { inWords, lookOf, type Output } from "./output.js";
+import { inWords, lookOf, openingOf, type Output } from "./output.js";
 
 const say = (text = "") => void process.stdout.write(`${text}\n`);
 
@@ -30,6 +30,7 @@ export const plain: Output = {
   storyboard(board) {
     say(`${board.title}  ·  ${board.tier}, score ${board.score}  ·  ${duration(board)} s  ·  ${board.mode}`);
     const slots = schedule(board);
+    if (board.open) say(`    0.0    open     ${openingOf(board)}`);
     for (const [index, step] of board.steps.entries()) {
       const who = step.agent === "main" ? " " : "↳";
       say(`  ${(slots[index]?.start ?? 0).toFixed(1).padStart(5)}  ${who} ${step.action.padEnd(7)}${step.spotlight ? "★" : " "} ${detail(step).slice(0, 100)}`);

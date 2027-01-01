@@ -39,6 +39,18 @@ it("shows a pack that works and passes a type check, when all of its parts are p
   expect(parsePackManifest(JSON.parse(themeOnly as string).atogaki).theme).toBe("theme.json");
 }, 30_000);
 
+it("shows a cold open that works and passes a type check", async () => {
+  const { dir } = await newPack(join(root, "my-opening"));
+  const manifest = { name: "my-pack", type: "module", atogaki: { api: PACK_API, entry: "index.js", openings: { strips: "The picture falls into strips" } } };
+  writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
+  writeFileSync(join(dir, "index.js"), blocks("Cold opens", "js")[0] as string);
+  const board = { ...sampleBoards(dir).tiny, open: { seconds: 1.3, step: "t3" } };
+  const film = await compose(board, { size: "1:1", dir: join(root, "opening"), mute: true });
+  expect(readFileSync(join(film, "index.html"), "utf8")).toContain('"openings":[{"id":"my-pack/strips","step":"t3","seconds":1.3}]');
+  const tsc = join(import.meta.dirname, "../../../node_modules/typescript/bin/tsc");
+  expect(() => execFileSync(process.execPath, [tsc, "-p", dir])).not.toThrow();
+}, 30_000);
+
 it("shows a theme and sounds that are valid, and the current version of the pack API", () => {
   expect(parseTheme(blocks("Themes", "json")[0] as string).id).toBe("sunset");
   const [sounds, voice] = blocks("Sounds", "json");

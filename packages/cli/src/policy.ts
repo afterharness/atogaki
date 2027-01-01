@@ -38,8 +38,12 @@ export interface UserConfig {
   style?: Style;
 }
 
-/** The parts of a storyboard that decide its look. */
-export type Style = Pick<Storyboard, "pack" | "with" | "animations" | "theme">;
+/**
+ * The parts of a storyboard that decide its look. The cold open is only a
+ * choice here, "any", "none", or the id of one, as the moment that it shows
+ * is different for every session.
+ */
+export type Style = Pick<Storyboard, "pack" | "with" | "animations" | "theme"> & { open?: string | undefined };
 
 const exec = promisify(execFile);
 
@@ -79,14 +83,15 @@ async function readSettings<T extends { policy?: Level }>(path: string): Promise
 export async function savedStyle(): Promise<Partial<Style>> {
   const file = join(home(), "config.json");
   const style = (await readSettings<UserConfig>(file))?.style ?? {};
-  const result = Storyboard.pick({ pack: true, with: true, animations: true, theme: true }).partial().strict().safeParse(style);
+  const result = Storyboard.pick({ pack: true, with: true, animations: true, theme: true }).partial().extend({ open: z.string().min(1).optional() }).strict().safeParse(style);
   if (!result.success) throw new Error(`${file}: "style" is not valid\n${z.prettifyError(result.error)}`);
-  const { pack, with: joining, theme, animations } = result.data;
+  const { pack, with: joining, theme, animations, open } = result.data;
   return {
     ...(pack ? { pack: locate(pack, home()) } : {}),
     ...(joining ? { with: joining.map((name) => locate(name, home())) } : {}),
     ...(theme ? { theme: locate(theme, home()) } : {}),
     ...(animations ? { animations } : {}),
+    ...(open ? { open } : {}),
   };
 }
 
