@@ -49,6 +49,7 @@ export interface Slot {
  * a step starts as soon as its own agent is free, but never before the step
  * listed above it has started. Commits and the ending wait for everyone, and
  * an edit waits while two others show their code, since nobody can read three.
+ * A storyboard can also have its agents take turns, and then nothing overlaps.
  *
  * This module is the part of the package that runs in the rendered page: it
  * has no validation, and so no dependencies.
@@ -59,7 +60,7 @@ export function schedule(board: Storyboard): Slot[] {
   let previous = 0;
   let latest = 0;
   return board.steps.map((step) => {
-    const waits = step.action === "commit" || step.action === "end" || step.action === "prompt";
+    const waits = board.inTurn || step.action === "commit" || step.action === "end" || step.action === "prompt";
     const code = step.action === "edit" && step.data.lines.length > 0;
     const turn = code ? (reading.sort((a, b) => b - a)[1] ?? 0) : 0;
     const start = waits ? latest : Math.max(previous, free.get(step.agent) ?? latest, turn);
