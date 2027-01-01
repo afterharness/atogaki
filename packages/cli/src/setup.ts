@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
-import { toAbstract } from "@atogaki/director";
+import { titleOf, toAbstract } from "@atogaki/director";
 import { listPacks } from "@atogaki/packs";
 import { matches, playable, resolvePack, resolveTheme, type PackRef } from "@atogaki/render";
 import { Cut, duration, Size } from "@atogaki/schema";
@@ -95,11 +95,13 @@ export async function findTheme(theme: string | undefined, pack: string, joining
 /** Everything that can be chosen for a session that was read. @throws when it has nothing to show. */
 export async function findChoices(opened: Opened, packs: NamedPack[]): Promise<Choices> {
   const whole = wholeSession(opened);
-  draft(whole);
+  planned(whole, "standard", policyHides(opened.policy));
   return { policy: opened.policy, works: [whole, ...(await commitWorks(opened))], packs };
 }
 
-const isAbstract = (answers: Answers, { policy }: Choices) => answers.abstract || policy.level === "abstract";
+const policyHides = (policy: Policy) => policy.level === "abstract";
+
+const isAbstract = (answers: Answers, { policy }: Choices) => answers.abstract || policyHides(policy);
 
 export const workOf = ({ sha }: Answers, { works }: Choices): Work => works.find(({ commit }) => (commit?.sha ?? null) === sha) ?? (works[0] as Work);
 
@@ -130,12 +132,41 @@ export const planOf = (answers: Answers) => ({
   ...(answers.abstract ? { abstract: true } : {}),
 });
 
+interface Outline {
+  title: string;
+  seconds: number;
+}
+
+/** The outlines of each work so far, by the answers that make a difference to them. */
+const outlines = new WeakMap<Work, Map<string, Outline>>();
+
+/**
+ * Plans a work, once for every length with and without its text. The form asks
+ * with every key, and planning a session of many hours takes longer than
+ * typing a letter does.
+ * @throws when it has nothing to show.
+ */
+function planned(work: Work, cut: Cut, abstract: boolean): Outline {
+  const known = outlines.get(work) ?? new Map<string, Outline>();
+  outlines.set(work, known);
+  const key = `${cut} ${abstract}`;
+  let found = known.get(key);
+  if (!found) {
+    const full = draft(work, { cut, abstract });
+    const board = abstract ? toAbstract(full) : full;
+    found = { title: board.title, seconds: duration(board) };
+    known.set(key, found);
+  }
+  return found;
+}
+
 /** The title and the length that a video will have, before it is planned for good. */
-export function outline(answers: Answers, choices: Choices): { title: string; seconds: number } {
+export function outline(answers: Answers, choices: Choices): Outline {
   const abstract = isAbstract(answers, choices);
-  const full = draft(workOf(answers, choices), { ...planOf(answers), abstract });
-  const board = abstract ? toAbstract(full) : full;
-  return { title: board.title, seconds: duration(board) };
+  const { title, seconds } = planned(workOf(answers, choices), answers.cut, abstract);
+  const typed = answers.title.trim();
+  // An abstract film goes by a title of its own, whatever is typed.
+  return { title: typed && !abstract ? titleOf(typed) : title, seconds };
 }
 
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "reel";

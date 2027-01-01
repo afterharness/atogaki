@@ -99,6 +99,11 @@ export const plain: Output = {
 
   rendered: ({ file, seconds, took }) => say(`${file}  ·  ${seconds} s of video in ${(took / 1000).toFixed(1)} s`),
 
+  async wait(text, work) {
+    if (process.stdout.isTTY) say(text);
+    return work();
+  },
+
   async progress(work) {
     let shown = -1;
     try {

@@ -292,6 +292,9 @@ export function plainTitle(title: string): string {
   return bare.charAt(0).toUpperCase() + bare.slice(1);
 }
 
+/** What a film is called that someone gave this name. */
+export const titleOf = (name: string): string => clip(plainTitle(name) || "Session", 60);
+
 function target(value: number, tier: Tier, cut: Cut): number {
   const [low, high] = TIERS[tier];
   const standard = low + (high - low) * Math.min(1, (value - FLOOR[tier]) / 25);
@@ -350,7 +353,7 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
   // Files that the steps change always come along, so that they start at their real size.
   const repo = (session.repo ?? []).filter((file, index) => shown.has(file.path) || index < SCENERY);
   const models = creditModels(session.events, session.header.model);
-  const title = clip(plainTitle(options.title ?? commit?.subject ?? session.header.title ?? text) || "Session", 60);
+  const title = titleOf(options.title ?? commit?.subject ?? session.header.title ?? text);
   return {
     v: 2,
     title,
