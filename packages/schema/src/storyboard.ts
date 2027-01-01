@@ -14,6 +14,10 @@ export type Size = z.infer<typeof Size>;
 export const Cut = z.enum(["teaser", "standard", "deep"]);
 export type Cut = z.infer<typeof Cut>;
 
+/** What an agent is busy with: finding its way, changing code, seeing whether that worked, or handing it in. */
+export const Phase = z.enum(["explore", "change", "verify", "ship"]);
+export type Phase = z.infer<typeof Phase>;
+
 /** A file with the lines it gained and lost. */
 export const FileChange = z.object({
   path: z.string(),
@@ -44,6 +48,7 @@ const base = {
   seconds: z.number().positive().max(10),
   animation: z.string().max(120).optional().describe('The animation that plays it, such as "core/scan", instead of one that is chosen. One that is missing or does not suit the step is passed over'),
   spotlight: z.boolean().optional().describe("The turning point: the camera moves in closer"),
+  phase: Phase.optional().describe("What the agent is busy with at this point. Never shown, but the world can react to it"),
   also: z.array(FileChange).max(24).optional().describe("Other files that change meanwhile, without the agent visiting them"),
   meanwhile: z.array(Deed).max(48).optional().describe("What subagents do in the meantime, in order"),
   from: z.array(z.string()).optional().describe("Ids of the events this step was built from"),

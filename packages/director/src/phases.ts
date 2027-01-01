@@ -1,11 +1,8 @@
-import type { SessionEvent } from "@atogaki/schema";
+import type { Phase, SessionEvent } from "@atogaki/schema";
 import { isNoise } from "./noise.js";
 import { CHECKS } from "./scope.js";
 import { commitSubjects } from "./slice.js";
 import { TEST_FILE, type Struggle } from "./struggle.js";
-
-/** What an agent is busy with: finding its way, changing code, seeing whether that worked, or handing it in. */
-export type Phase = "explore" | "change" | "verify" | "ship";
 
 /** A stretch of a session in which one agent stays in one phase. */
 export interface Act {

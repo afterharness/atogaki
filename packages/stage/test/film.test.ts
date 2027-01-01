@@ -48,6 +48,16 @@ test("it gets darker while a check is failing", () => {
   expect(story.at(4).light).toBeCloseTo(1);
 });
 
+test("the scene tells what the film is busy with, and since when", () => {
+  const story = film([{ action: "prompt", data: { text: "Go" } }, { ...edit("a.ts"), phase: "change" }, { ...edit("b.ts"), phase: "change" }, { ...run(true), phase: "verify" }, { action: "end", data: { ok: true, files: 2, added: 2, removed: 0 } }]);
+  expect(story.at(0.5).phase).toBeUndefined();
+  expect(story.at(2.5).phase).toMatchObject({ name: "change", age: 1.5 });
+  expect(story.at(3.25).phase).toMatchObject({ name: "verify", age: 0.25 });
+  expect(story.at(4.5).phase?.name).toBe("verify");
+  // Storyboards from before steps had a phase still play.
+  expect(film([edit("a.ts"), run(true)]).at(1.5).phase).toBeUndefined();
+});
+
 test("the agent is at the file it works on, and the file is in the frame", () => {
   const story = film([edit("a.ts"), edit("b.ts"), edit("c.ts")]);
   for (const [index, path] of ["a.ts", "b.ts", "c.ts"].entries()) {

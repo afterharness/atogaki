@@ -1,4 +1,4 @@
-import { duration, schedule, type Size, type Slot, type Step, type Storyboard } from "@atogaki/schema/browser";
+import { duration, schedule, type Phase, type Size, type Slot, type Step, type Storyboard } from "@atogaki/schema/browser";
 import type { Casting } from "./cast.js";
 import { mix } from "./color.js";
 import { Roster, stripRoom } from "./crew.js";
@@ -119,6 +119,8 @@ export class Film {
   private readonly byPath: Map<string, FileTrack>;
   private readonly agents: AgentTrack[];
   private readonly verdicts: { at: number; ok: boolean }[];
+  /** When the film moves on to another phase. */
+  private readonly phases: { at: number; name: Phase }[];
   /** Bounds of all files at their largest, in world units. */
   private readonly all: Box;
   /** All subagents, and what they do. */
@@ -141,6 +143,7 @@ export class Film {
     this.files = this.trackFiles();
     this.byPath = new Map(this.files.map((file) => [file.info.path, file]));
     this.verdicts = this.judge();
+    this.phases = this.trackPhases();
     this.roster = new Roster(this.board, this.slots, this.theme);
     this.shares = this.shareRoom();
     this.agents = this.trackAgents();
@@ -302,6 +305,12 @@ export class Film {
       }
     }
     return verdicts;
+  }
+
+  private trackPhases(): { at: number; name: Phase }[] {
+    const phases: { at: number; name: Phase }[] = [];
+    for (const { step, start } of this.steps) if (step.phase && step.phase !== phases.at(-1)?.name) phases.push({ at: start, name: step.phase });
+    return phases;
   }
 
   private trackAgents(): AgentTrack[] {
@@ -520,6 +529,7 @@ export class Film {
     const files = this.files.map((track) => this.fileAt(track, t, view));
     const verdict = this.verdicts.findLast((item) => item.at <= t);
     const mood = verdict ? (verdict.ok ? 1 : -1) * easeOut((t - verdict.at) / 0.2) * Math.exp(-Math.max(0, t - verdict.at - 0.3) / 0.9) : 0;
+    const phase = this.phases.findLast((item) => item.at <= t);
     const progress = clamp(t / this.duration);
     const trouble = files.reduce((most, file) => Math.max(most, file.bad), 0);
     const light = clamp(easeInOut(progress) * (1 - 0.35 * trouble) - effect.dark);
@@ -550,6 +560,7 @@ export class Film {
       world: this.worldId,
       steps: this.steps,
       t, duration: this.duration, progress, frame: this.frame, theme: this.theme, scenery, light, mood, camera, inset, files, agents,
+      ...(phase ? { phase: { name: phase.name, age: t - phase.at } } : {}),
       ...(crew ? { crew } : {}),
       ...(this.course ? { course: this.course } : {}),
       ...(this.world.board ? { board: this.world.board(this.frame, inset) } : {}),

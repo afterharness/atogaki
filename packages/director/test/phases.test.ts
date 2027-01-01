@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { duration, type Cut, type Session, type Step } from "@atogaki/schema";
-import { actsOf, direct, dropNoise, findStruggles, gather, labelPhases, phaseString, returnsIn } from "../src/index.js";
+import { duration, onScreenText, Storyboard, type Cut, type Session, type Step } from "@atogaki/schema";
+import { actsOf, direct, dropNoise, findStruggles, gather, labelPhases, phaseString, returnsIn, toAbstract } from "../src/index.js";
 import { paceByAct } from "../src/pace.js";
 import { codemod, edit, narrowPass, noChecks, prompt, read, run, search, sessionOf, stubborn, twoTasks, wandering } from "./helpers.js";
 
@@ -123,6 +123,31 @@ describe("films by act", () => {
     const hardest = [prompt("Please fix the last part as well"), edit("src/z.ts"), run("npm test", false), edit("src/z.ts"), run("npm test", false), edit("src/y.ts"), run("npm test", true)];
     const { steps } = direct(sessionOf([0, 1, 2, 3, 4, 5].flatMap(task).concat(hardest as never)), { cut: "teaser" });
     expect(steps.find((step) => step.spotlight)?.data).toMatchObject({ path: "src/y.ts" });
+  });
+});
+
+describe("the phase of a step", () => {
+  test("is that of its act, and a request or the ending has none", () => {
+    const { steps } = direct(twoTasks());
+    for (const step of steps) expect(step.phase === undefined).toBe(step.action === "prompt" || step.action === "end");
+    expect(steps.filter((step) => step.action === "run").map(({ phase }) => phase)).toEqual(["verify", "verify", "verify", "verify", "verify"]);
+    expect(steps.find((step) => step.spotlight)?.phase).toBe("change");
+  });
+
+  test.each(FILMS)("adds nothing to what is on screen in %s, so text that was approved stays approved", (_, session) => {
+    const board = direct(session);
+    const without = { ...board, steps: board.steps.map(({ phase: _, ...step }) => step as Step) };
+    expect(without).not.toEqual(board);
+    expect(onScreenText(board)).toEqual(onScreenText(without));
+  });
+
+  test("stays in abstract mode, unless it is not one of the four", () => {
+    const board = direct(wandering());
+    const hidden = toAbstract(board);
+    expect(() => Storyboard.parse(hidden)).not.toThrow();
+    expect(hidden.steps.map(({ phase }) => phase)).toEqual(board.steps.map(({ phase }) => phase));
+    const odd = { ...board, steps: board.steps.map((step) => ({ ...step, phase: "secret plan" }) as unknown as Step) };
+    expect(JSON.stringify(toAbstract(odd))).not.toContain("secret");
   });
 });
 

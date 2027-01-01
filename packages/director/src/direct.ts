@@ -450,10 +450,12 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
 
   const drafts: Omit<Step, "id">[] = [
     ...(text ? [{ action: "prompt", agent: "main", seconds: opening, data: { text, ...(commit ? { commit: commit.sha } : {}) } } as Omit<Step, "id">] : []),
-    ...chosen.map(({ action, data, agent, from, spotlight }, index) => {
+    ...chosen.map(({ action, data, agent, act, from, spotlight }, index) => {
+      // A request is what sets a phase off, and not a part of one.
+      const phase = action === "prompt" ? undefined : material.acts[act]?.phase;
       const others = also[index] ?? [];
       const deeds = crew[index] ?? [];
-      return { action, agent, seconds: tidy(lengths[index] as number), data, ...(spotlight ? { spotlight } : {}), ...(others.length ? { also: others } : {}), ...(deeds.length ? { meanwhile: deeds } : {}), from: from.slice(0, 20) } as Omit<Step, "id">;
+      return { action, agent, seconds: tidy(lengths[index] as number), data, ...(spotlight ? { spotlight } : {}), ...(phase ? { phase } : {}), ...(others.length ? { also: others } : {}), ...(deeds.length ? { meanwhile: deeds } : {}), from: from.slice(0, 20) } as Omit<Step, "id">;
     }),
     { action: "end", agent: "main", seconds: ENDING, data: ending(material, commit !== undefined), ...(also.at(-1)?.length ? { also: also.at(-1) } : {}) } as Omit<Step, "id">,
   ];
