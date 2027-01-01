@@ -32,6 +32,11 @@
       "commit": ["snapshot", "gather", "seal", "vault"],
       "spawn": ["split", "hangar"],
       "end": ["reveal", "constellation"]
+    },
+    "openings": {
+      "power-cut": "The power fails, and one building keeps its light",
+      "searchlights": "Two searchlights hunt over the city until they find the place",
+      "skyline": "The words come down on the city as buildings"
     }
   }
 }
