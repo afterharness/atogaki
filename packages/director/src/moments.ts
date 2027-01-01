@@ -31,6 +31,12 @@ const VISITS = 7;
 /** Most subagents a film can follow. */
 const AGENTS = 6;
 
+/** Subagents from which on a film shows one thing at a time. Two can still be followed side by side. */
+export const CROWD = 3;
+
+/** Moments after which the subagents that were started are well on their way. */
+const UNDERWAY = 4;
+
 const DOCS = /\.(md|mdx|txt|json|ya?ml|toml|cfg|ini|env|gitignore|svg|csv|jsonl)$/i;
 
 /** Commands that tell whether the work is right. */
@@ -200,7 +206,9 @@ export function gather(session: Session, hidden = false): Material {
         known.add(event.child);
         const added = { id: event.child, name: cropLine(event.role, 0, 24) };
         const last = latest(agent, "spawn");
-        if (last) {
+        const later = last ? moments.length - 1 - moments.indexOf(last) : 0;
+        // In a crowd, one that starts when others are well on their way would seem to do nothing until then.
+        if (last && (known.size <= CROWD || later < UNDERWAY)) {
           last.data.agents.push(added);
           last.from.push(id);
         } else {

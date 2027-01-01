@@ -353,8 +353,71 @@ test("one busy subagent neither takes over the film nor makes it too long", () =
   for (const cut of ["teaser", "standard", "deep"] as Cut[]) {
     const board = direct(session, { cut });
     expect(duration(board)).toBeLessThanOrEqual(LONGEST);
-    for (const agent of ["busy", "calm", "quiet"]) expect(board.steps.some((step) => step.agent === agent)).toBe(true);
+    // A teaser has no time to follow all three, but still shows each of them at work.
+    const seen = (agent: string) => board.steps.some((step) => step.agent === agent || (cut === "teaser" && step.meanwhile?.some((deed) => deed.agent === agent)));
+    expect(["busy", "calm", "quiet"].filter((agent) => !seen(agent))).toEqual([]);
   }
+});
+
+/** A session in which a number of subagents take turns at working, all day long. */
+const crowd = (names: string[], rounds = 25) => {
+  const by = (agent: string, event: object) => ({ ...event, agent }) as never;
+  return sessionOf([
+    prompt("Split the work between all of these subagents please"),
+    ...names.map((child) => ({ kind: "agent", op: "spawned", role: `build ${child}`, child }) as never),
+    ...Array.from({ length: rounds }, (_, round) => names.flatMap((name) => [by(name, edit(`src/${name}${round}.ts`, 10, 0)), by(name, read(`docs/${name}${round}.md`))])).flat(),
+    run("npm test", true, ["2 passed"]),
+  ]);
+};
+
+test("with three subagents or more, one step plays at a time, and with two they still play side by side", () => {
+  const overlaps = (names: string[]) => {
+    const board = direct(crowd(names));
+    return [board.inTurn, schedule(board).some((slot, index, all) => index > 0 && slot.start < (all[index - 1]?.end ?? 0))];
+  };
+  expect(overlaps(["a", "b"])).toEqual([undefined, true]);
+  expect(overlaps(["a", "b", "c"])).toEqual([true, false]);
+  expect(overlaps(["a", "b", "c", "d", "e", "f"])).toEqual([true, false]);
+});
+
+test("a film about a crowd stays with a subagent for a while, and shows every one of them", () => {
+  const names = ["a", "b", "c", "d", "e", "f"];
+  const agents = direct(crowd(names)).steps.map((step) => step.agent).filter((agent) => agent !== "main");
+  expect(new Set(agents)).toEqual(new Set(names));
+  expect(agents.filter((agent, index) => index > 0 && agent !== agents[index - 1]).length).toBeLessThan(agents.length * 0.7);
+});
+
+test("the overview of a crowd keeps calm, and still adds up", () => {
+  const names = ["a", "b", "c", "d", "e", "f"];
+  const board = direct(crowd(names));
+  const slots = schedule(board);
+  for (const name of names) {
+    const changes = board.steps.flatMap((step, index) => (step.meanwhile ?? []).filter((deed) => deed.agent === name).map(() => slots[index]?.start ?? 0));
+    // Only the last step, which takes all that is left, may come sooner.
+    const gaps = changes.slice(0, -1).flatMap((start, index) => (index > 0 ? [start - (changes[index - 1] as number)] : []));
+    expect(Math.min(Infinity, ...gaps)).toBeGreaterThanOrEqual(1.99);
+    const own = board.steps.reduce((sum, step) => sum + (step.agent === name && step.action === "edit" ? step.data.added : 0), 0);
+    const aside = board.steps.flatMap((step) => step.meanwhile ?? []).filter((deed) => deed.agent === name);
+    expect(own + aside.reduce((sum, deed) => sum + (deed.added ?? 0), 0)).toBe(250);
+  }
+  for (const step of board.steps.slice(0, -1)) expect(step.also?.length ?? 0).toBeLessThanOrEqual(4);
+});
+
+test("a subagent that joins a crowd later gets a step of its own for it", () => {
+  const by = (agent: string, event: object) => ({ ...event, agent }) as never;
+  const start = (child: string) => ({ kind: "agent", op: "spawned", role: child, child }) as never;
+  const work = Array.from({ length: 4 }, (_, index) => ["a", "b"].map((name) => by(name, edit(`src/${name}${index}.ts`, 9)))).flat();
+  const teams = (...events: never[]) => gather(sessionOf([prompt("Split the work up please"), ...events])).moments.flatMap((moment) => (moment.action === "spawn" ? [moment.data.agents.length] : []));
+  expect(teams(start("a"), start("b"), start("c"), ...work)).toEqual([3]);
+  expect(teams(start("a"), start("b"), ...work, start("c"), by("c", edit("src/c.ts")))).toEqual([2, 1]);
+});
+
+test("steps play one at a time when a storyboard asks for it, and as before when it does not", () => {
+  const step = (agent: string, action = "read") => ({ action, agent, seconds: 1, data: { paths: ["a.ts"], total: 1 } });
+  const steps = [{ action: "spawn", agent: "main", seconds: 1, data: { agents: ["a", "b"].map((id) => ({ id, name: id })) } }, step("a"), step("b"), step("a")];
+  const starts = (more: object) => schedule({ steps, ...more } as never).map(({ start }) => start);
+  expect(starts({})).toEqual([0, 1, 1, 2]);
+  expect(starts({ inTurn: true })).toEqual([0, 1, 2, 3]);
 });
 
 test("no more than two edits show their code at once", () => {
