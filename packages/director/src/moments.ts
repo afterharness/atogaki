@@ -78,7 +78,9 @@ export interface Material {
   events: SessionEvent[];
   moments: Moment[];
   acts: Act[];
+  /** The struggle that is the turning point, and the positions of its first failure and its pass, if it has one. */
   struggle: Struggle | undefined;
+  turning: { agent: string; from: number; to: number } | undefined;
   files: FileChange[];
   /** Whether the last test or build passed, and left no failure of its kind open. */
   ok: boolean;
@@ -259,5 +261,7 @@ export function gather(session: Session, hidden = false): Material {
   const lastCheck = events.findLast((event) => event.kind === "shell" && event.agent === "main" && event.ok !== undefined && ["test", "build"].includes(event.class));
   const changes = events.flatMap((event) => (event.kind === "edit" ? [{ ...event, created: event.op === "create" }] : []));
   const stillFails = struggles.some((item) => !item.pass && item.failures[0]?.agent === "main" && lastCheck?.kind === "shell" && item.class === lastCheck.class);
-  return { events, moments, acts, struggle: main, files: fileChanges(changes), ok: lastCheck?.ok !== false && !stillFails };
+  const position = (event: SessionEvent | undefined) => events.findIndex((other) => other === event);
+  const turning = main?.fix && main.pass ? { agent: main.pass.agent, from: position(main.failures[0]), to: position(main.pass) } : undefined;
+  return { events, moments, acts, struggle: main, turning, files: fileChanges(changes), ok: lastCheck?.ok !== false && !stillFails };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
-import type { Cut, Session, Step } from "@atogaki/schema";
+import { duration, type Cut, type Session, type Step } from "@atogaki/schema";
 import { actsOf, direct, dropNoise, findStruggles, gather, labelPhases, phaseString, returnsIn } from "../src/index.js";
+import { paceByAct } from "../src/pace.js";
 import { codemod, edit, narrowPass, noChecks, prompt, read, run, search, sessionOf, stubborn, twoTasks, wandering } from "./helpers.js";
 
 const CUTS: Cut[] = ["teaser", "standard", "deep"];
@@ -109,5 +110,39 @@ describe("films by act", () => {
     const hardest = [prompt("Please fix the last part as well"), edit("src/z.ts"), run("npm test", false), edit("src/z.ts"), run("npm test", false), edit("src/y.ts"), run("npm test", true)];
     const { steps } = direct(sessionOf([0, 1, 2, 3, 4, 5].flatMap(task).concat(hardest as never)), { cut: "teaser" });
     expect(steps.find((step) => step.spotlight)?.data).toMatchObject({ path: "src/y.ts" });
+  });
+});
+
+describe("pacing by act", () => {
+  const session = sessionOf([
+    prompt("Find the cause of the crash"),
+    ...Array.from({ length: 40 }, (_, i) => [read(`src/${i}.ts`), read(`lib/${i}.ts`), search(`crash${i}`)]).flat(),
+    ...Array.from({ length: 4 }, (_, i) => edit(`src/big${i}.ts`, 30, 2)),
+    run("npm test", false),
+    edit("src/crash.ts"),
+    run("npm test", true),
+  ]);
+
+  test("exploring hands time to the turning point, and the film stays as long", () => {
+    const steps = gather(session).moments.slice(1);
+    const turning = new Set(steps.slice(-3));
+    const paced = paceByAct(steps, (step) => turning.has(step), (step) => step.action === "read" || step.action === "search");
+    expect(paced.reduce((sum, value) => sum + value, 0)).toBeCloseTo(steps.reduce((sum, step) => sum + step.seconds, 0));
+    for (const [index, step] of steps.entries()) {
+      if (turning.has(step)) expect(paced[index]).toBeGreaterThan(step.seconds);
+      else expect(paced[index]).toBeLessThanOrEqual(step.seconds);
+      expect(paced[index]).toBeGreaterThanOrEqual(0.3);
+      expect(paced[index]).toBeLessThanOrEqual(5);
+    }
+  });
+
+  test("a film without a turning point keeps its pace", () => {
+    const steps = gather(noChecks()).moments;
+    expect(paceByAct(steps, () => false, () => true)).toEqual(steps.map((step) => step.seconds));
+  });
+
+  test("a turning point that has its share already keeps its pace", () => {
+    for (const step of direct(stubborn(6)).steps) if (step.action === "run") expect(step.seconds).toBe(0.85);
+    expect(duration(direct(session))).toBeLessThanOrEqual(60);
   });
 });

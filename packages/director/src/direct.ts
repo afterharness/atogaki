@@ -3,6 +3,7 @@ import { duration } from "@atogaki/schema/browser";
 import { creditModels } from "./credit.js";
 import type { Slice } from "./slice.js";
 import { CROWD, fileChanges, gather, type Material, type Moment } from "./moments.js";
+import { paceByAct } from "./pace.js";
 import type { Act } from "./phases.js";
 import { CHECKS, covers, scopeOf } from "./scope.js";
 import { measure, score, tierOf } from "./score.js";
@@ -378,6 +379,15 @@ export function meanwhile(moments: Moment[], chosen: Moment[], inTurn = false): 
   });
 }
 
+/** Seconds of each chosen step, with more time for the turning point if the film has one. */
+function pace(chosen: Moment[], { acts, turning }: Material): number[] {
+  if (!turning || !chosen.some((item) => item.spotlight)) return chosen.map((item) => item.seconds);
+  const isTurning = (item: Moment) => item.agent === turning.agent && item.at >= turning.from && item.at <= turning.to;
+  // Steps of other agents may play at the same time, so theirs is no time to hand over.
+  const isExploring = (item: Moment) => item.agent === turning.agent && acts[item.act]?.phase === "explore";
+  return paceByAct(chosen, isTurning, isExploring);
+}
+
 /** Strips a commit prefix like `feat(api):`, spaces out a slug (`fix-v0-2` is "Fix v0.2"), and capitalizes. */
 export function plainTitle(title: string): string {
   const text = title.replace(/^\w+(\([^)]*\))?!?:\s*/, "").trim();
@@ -433,13 +443,14 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
   const chosen = explain(rest, choose(rest, material.acts, room, inTurn), room, commit !== undefined, inTurn);
   const also = background(material.moments, chosen, material.files, inTurn ? ALSO_IN_CROWD : ALSO);
   const crew = meanwhile(material.moments, chosen, inTurn);
+  const lengths = inTurn ? chosen.map((item) => item.seconds) : pace(chosen, material);
 
   const drafts: Omit<Step, "id">[] = [
     ...(text ? [{ action: "prompt", agent: "main", seconds: opening, data: { text, ...(commit ? { commit: commit.sha } : {}) } } as Omit<Step, "id">] : []),
-    ...chosen.map(({ action, data, agent, seconds, from, spotlight }, index) => {
+    ...chosen.map(({ action, data, agent, from, spotlight }, index) => {
       const others = also[index] ?? [];
       const deeds = crew[index] ?? [];
-      return { action, agent, seconds: tidy(seconds), data, ...(spotlight ? { spotlight } : {}), ...(others.length ? { also: others } : {}), ...(deeds.length ? { meanwhile: deeds } : {}), from: from.slice(0, 20) } as Omit<Step, "id">;
+      return { action, agent, seconds: tidy(lengths[index] as number), data, ...(spotlight ? { spotlight } : {}), ...(others.length ? { also: others } : {}), ...(deeds.length ? { meanwhile: deeds } : {}), from: from.slice(0, 20) } as Omit<Step, "id">;
     }),
     { action: "end", agent: "main", seconds: ENDING, data: ending(material, commit !== undefined), ...(also.at(-1)?.length ? { also: also.at(-1) } : {}) } as Omit<Step, "id">,
   ];
