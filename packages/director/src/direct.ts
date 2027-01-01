@@ -69,6 +69,23 @@ function playing(moments: Moment[]): number {
   return duration({ steps: [...moments].sort((a, b) => a.at - b.at) } as unknown as Storyboard);
 }
 
+/** How often each of some things was seen. */
+class Tally<K> {
+  private readonly counts = new Map<K, number>();
+
+  constructor(seen: K[] = []) {
+    for (const key of seen) this.add(key);
+  }
+
+  of(key: K): number {
+    return this.counts.get(key) ?? 0;
+  }
+
+  add(key: K, times = 1): void {
+    this.counts.set(key, this.of(key) + times);
+  }
+}
+
 /**
  * Chooses moments by rank until the time is used up, and returns them in the
  * order they happened.
@@ -87,27 +104,41 @@ export function choose(moments: Moment[], seconds: number): Moment[] {
   const started = new Set(["main"]);
   // Kinds that the session does not have leave their share to the others.
   const total = [...new Set(moments.map((moment) => moment.action))].reduce((sum, action) => sum + MIX[action], 0);
+  // What was chosen so far, counted as it grows: a long session has far too many moments to count again for each.
+  const actions = new Tally<Moment["action"]>();
+  const stretches = new Tally<number>();
+  const paths = new Tally<string>();
+  const agents = new Tally<string>();
+  const waiting = new Tally<string>(pool.map((moment) => moment.agent));
   let left = seconds;
   while (pool.length > 0 && left > 0.4) {
+    const behind = Math.min(...[...started].filter((agent) => agent !== "main" && waiting.of(agent) > 0).map((agent) => agents.of(agent)));
     const worth = (moment: Moment) => {
-      const alike = chosen.filter((other) => other.action === moment.action).length;
-      const over = alike + 1 - (MIX[moment.action] / total) * Math.max(12, chosen.length + 1);
-      const near = chosen.filter((other) => stretch(other) === stretch(moment)).length;
-      const again = path(moment) ? chosen.filter((other) => path(other) === path(moment)).length : 0;
-      const before = chosen.reduce<Moment | undefined>((last, other) => (other.at < moment.at && other.at > (last?.at ?? -1) ? other : last), undefined);
-      const count = (agent: string) => chosen.filter((other) => other.agent === agent).length;
-      const waiting = moment.agent === "main" ? [] : [...started].filter((agent) => agent !== "main" && pool.some((other) => other.agent === agent));
-      const ahead = waiting.length > 0 ? count(moment.agent) - Math.min(...waiting.map(count)) : 0;
+      const over = actions.of(moment.action) + 1 - (MIX[moment.action] / total) * Math.max(12, chosen.length + 1);
+      const near = stretches.of(stretch(moment));
+      const again = path(moment) ? paths.of(path(moment)) : 0;
+      const ahead = moment.agent === "main" || behind === Infinity ? 0 : agents.of(moment.agent) - behind;
+      const before = moment.action === "run" ? chosen.reduce<Moment | undefined>((last, other) => (other.at < moment.at && other.at > (last?.at ?? -1) ? other : last), undefined) : undefined;
       // The same result twice in a row says nothing new; the opposite one is what the story is about.
       const streak = moment.action === "run" && before?.action === "run" ? (before.data.ok === moment.data.ok ? -25 : 12) : 0;
       return moment.rank - Math.max(0, over) * 14 - Math.max(0, near - chosen.length / 10) * 4 - again * 6 - ahead * 8 + streak;
     };
-    const eligible = pool.filter((moment) => started.has(moment.agent) && moment.seconds <= left + 0.4);
-    if (eligible.length === 0) break;
-    const best = eligible.reduce((top, item) => (worth(item) > worth(top) ? item : top));
-    if (best.rank < 6) break;
+    let best: Moment | undefined;
+    let most = -Infinity;
+    for (const moment of pool) {
+      if (!started.has(moment.agent) || moment.seconds > left + 0.4) continue;
+      const value = worth(moment);
+      if (best && value <= most) continue;
+      [best, most] = [moment, value];
+    }
+    if (!best || best.rank < 6) break;
     chosen.push(best);
     pool.splice(pool.indexOf(best), 1);
+    actions.add(best.action);
+    stretches.add(stretch(best));
+    paths.add(path(best));
+    agents.add(best.agent);
+    waiting.add(best.agent, -1);
     if (best.action === "spawn") for (const agent of best.data.agents) started.add(agent.id);
     left = seconds - playing(chosen);
   }
