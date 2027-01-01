@@ -35,7 +35,7 @@ Before you write anything, read the sections of [pack-api.md](pack-api.md) that 
    ```
 
    Then open `<pictures>/shockwave-1x1.jpg` and judge it, as described below. Change, test, and look again until it is good.
-5. **Test everything**, in both frame shapes: `atogaki pack test <folder> --stills <pictures>`. It must end with 0 errors. Look at the sheets of the whole film, `film-16x9*.jpg` and `film-1x1*.jpg`, and at every animation in both shapes.
+5. **Test everything**, in all three frame shapes: `atogaki pack test <folder> --stills <pictures>`. It must end with 0 errors. Look at the sheets of the whole film, `film-16x9*.jpg`, `film-1x1*.jpg`, and `film-9x16*.jpg`, and at every animation in all shapes.
 6. **Hand over.** Tell the user what you made and where the pictures are, and give them the command to try it on a session of theirs: `atogaki plan latest --pack <folder>`, `--with <folder>` to add its animations to another pack, or `--theme <folder>` for only its colors. To render a video for them, follow the steps in the skill's main page: the text on screen needs their approval first.
 
 Put pictures in a temporary folder, not in the pack.
@@ -50,7 +50,8 @@ The test finds errors, unreadable text, and frames that are not repeatable. It c
 - Is there something to see in at least three of the six, or is it over in a blink?
 - Does it start from the agent or the file it is about, and not from somewhere in between?
 - Does it cover the file, the code, or the command that it is about?
-- In 1:1, is everything inside the frame, and clear of the code panel in the lower half?
+- In 1:1 and 9:16, is everything inside the frame, and clear of the code panel in the lower half?
+- In 9:16, is all text at least 220 pixels from the top, 400 from the bottom, and 108 from the sides? The apps that show such videos cover the rest.
 - Does a failure look like one, and nothing else look like it?
 
 For a theme, look at the film sheets: dark and light scenery both appear, files must stand out from the ground, and `good` and `bad` must not be confused.
@@ -61,7 +62,7 @@ For a theme, look at the film sheets: dark and light scenery both appear, files 
 - Take randomness only from `rng`, and call it equally often in every frame. `Math.random` and `Date.now` throw.
 - Draw text from the session only with `write`, `tag`, `terminal`, or `diff`, and add no words of your own.
 - Take colors from `theme.colors` and `scene.scenery`, never fixed ones, so that every theme works.
-- Use positions from `file.view` and `agent`, and sizes from `frame`. Both frame shapes and all worlds have to work.
+- Use positions from `file.view` and `agent`, and sizes from `frame`. Text goes in the safe part of the frame, see "Frame shapes" in [pack-api.md](pack-api.md). All three frame shapes and all worlds have to work.
 - An animation for `edit` has to show the code: use `diff`, or end with `codeBeside(g, shot)`.
 - Do not load anything from the network. Fonts and recordings are files in the pack or npm packages, with a license that allows use in videos.
 - Import only `@atogaki/stage` and files in the pack's own folder. Files anywhere else are refused.

@@ -55,7 +55,7 @@ Declare the pack's contents in the `atogaki` field of `package.json`.
   "version": "0.1.0",
   "type": "module",
   "atogaki": {
-    "api": 2,
+    "api": 3,
     "entry": "index.js",
     "theme": "theme.json",
     "animations": { "run": ["shockwave"] }
@@ -65,7 +65,7 @@ Declare the pack's contents in the `atogaki` field of `package.json`.
 
 | Field | |
 | --- | --- |
-| `api` | The version of the pack API that it was made for, which is 2. An older Atogaki then asks for an update, instead of drawing something broken. Packs made for version 1 still work |
+| `api` | The version of the pack API that it was made for, which is 3. An older Atogaki then asks for an update, instead of drawing something broken. Packs made for versions 1 and 2 still work |
 | `entry` | The module with the world and the animations |
 | `theme` | The JSON file with the colors and fonts |
 | `sounds` | The JSON file with the sounds |
@@ -142,7 +142,7 @@ Among those that fit, Atogaki favors specific matches and avoids repeats. The ch
 
 ### Drawing
 
-The stage calls `draw(g, shot)` once per frame with a canvas context and the current shot. Coordinates are in screen pixels, for a frame 1080 pixels high.
+The stage calls `draw(g, shot)` once per frame with a canvas context and the current shot. Coordinates are in screen pixels, for a frame whose shorter side has 1080 of them. See [frame shapes](#frame-shapes).
 
 | In the shot | |
 | --- | --- |
@@ -153,7 +153,7 @@ The stage calls `draw(g, shot)` once per frame with a canvas context and the cur
 | `visits` | The files of this step in order, each as `{ file, p }` with its own progress |
 | `agent` | Position and speed of the active agent |
 | `scene` | Everything else: all files, all agents, the camera, the light, and `crew`, the subagents that are at work together |
-| `theme`, `frame` | Colors and fonts, and the size of the frame |
+| `theme`, `frame` | Colors and fonts, and the size of the frame with its safe part |
 | `rng` | Seeded random number generator |
 
 `file.view` is where a file is on screen right now, as `x`, `y`, `w`, and `h`.
@@ -161,6 +161,20 @@ The stage calls `draw(g, shot)` once per frame with a canvas context and the cur
 Most steps last about a second. Have the effect readable by `p = 0.4`. Edits that show code last two to five seconds. Finish streaming the code by `p = 0.8`, and leave the rest for reading.
 
 Two more fields change how it is drawn. `affect` shakes the camera by a number of pixels, or darkens the scene from 0 to 1. `under: true` draws below the files.
+
+### Frame shapes
+
+A video is wide, square, or upright.
+
+| `frame.size` | Pixels | `frame.safe`, the part for text |
+| --- | --- | --- |
+| `16:9` | 1920 × 1080 | All of it |
+| `1:1` | 1080 × 1080 | All of it |
+| `9:16` | 1080 × 1920 | 864 × 1300, from 108 pixels at the left and 220 at the top |
+
+Shorts, Reels, and TikTok lay their own text and buttons over an upright video. So fill the whole frame with the scene, and keep everything that has to be read or recognized in the safe part. The text helpers already do. For what you place yourself, `safeArea(frame, margin)` is the safe part as a box that also stays `margin` pixels away from the edges of the frame, and `safeBottom(frame, margin)` is its lower edge. Write `safeBottom(frame, 60)` where you would write `frame.height - 60`.
+
+In a square or upright frame, code goes below its file instead of beside it. Ask for that with `frame.width > frame.height`, and not with the name of a shape. An upright frame has enough room to show both without covering the file.
 
 ### Abstract mode
 
@@ -178,10 +192,11 @@ All of these come from `@atogaki/stage`.
 | --- | --- |
 | `write(g, scene, text, x, y, style)` | One line of text |
 | `tag(g, scene, text, at, style)` | A small label with a backing |
-| `terminal(g, scene, command, typed, options)` | A command at the bottom of the frame |
+| `terminal(g, scene, command, typed, options)` | A command at the bottom of the safe part of the frame |
 | `diff(g, scene, lines, at, typed, options)` | Changed lines on a panel, streaming in |
 | `codeBeside(g, shot)` | The code of an edit, next to its file |
 | `panel`, `besideFile` | How large the panel of `diff` will be, and a place for it |
+| `safeArea`, `safeBottom`, `keepInside` | Where text may go in this [frame shape](#frame-shapes), and a box moved to be inside of that |
 | `typeOnly(text)` | The text with hidden file names cut down to their type, such as `.ts  +64`. `tag` and the title of `diff` do this by themselves |
 
 | Shapes and light | |
@@ -206,7 +221,7 @@ All of these come from `@atogaki/stage`.
 
 **Compute each frame independently.** Frames render in parallel and out of order, so derive everything from the shot and keep nothing between calls. The stage resets `rng` for each frame, so make the same number of calls at every value of `p`. Calls to `Math.random` and `Date.now` throw errors, and there is no network.
 
-**Leave room for the credit.** The stage names the harness and its models at the bottom of the frame during the opening prompt, and 140 pixels from the bottom at the end.
+**Leave room for the credit.** The stage names the harness and its models at the bottom of the frame during the opening prompt, and 80 pixels higher at the end. Its lower edge is then at `safeBottom(frame, 60)`, and at `safeBottom(frame, 60) - 80`.
 
 **Use theme colors.** Read `theme.colors` and `scene.scenery` instead of using fixed colors, so your animation adapts to each theme.
 
@@ -276,10 +291,10 @@ Use these optional parts to control layout and motion.
 
 When several subagents are active, the stage shows their progress in a strip at the top of the frame. Implement `crew` to replace it.
 
-- `room(frame, count)` says how many pixels it needs at the top of the frame. Panels, tags, and the camera keep clear of them.
+- `room(frame, count)` says how many pixels it needs at the top of the frame, counted from the edge. Panels, tags, and the camera keep clear of them. In an upright frame, begin at `frame.safe.y`. `scene.inset` is the same number while a team is at work, and `frame.safe.y` at other times.
 - `draw(g, scene, crew)` shows `crew.members`: what each is doing now, everything it has done, and the lines it has changed.
 
-A film follows up to six subagents, and some of them can join later than others. With three or more, its steps play one at a time. In a square frame, the cells of `crewStrip` are then only 46 pixels high instead of 84, with the lines added at the right end, so keep your backing clear of that.
+A film follows up to six subagents, and some of them can join later than others. With three or more, its steps play one at a time. In a square or upright frame, the cells of `crewStrip` are then only 46 pixels high instead of 84, with the lines added at the right end, so keep your backing clear of that.
 
 Use `member.color` to match each entry to its agent, which has the same `color`. Give `crewStrip` another backing for its cells, or build your own strip from `crewCells`, `crewEntry`, `crewSign`, and `crewTrack`.
 
@@ -436,7 +451,7 @@ By default, `pack test` checks the current folder.
 
 ### What it does
 
-The test plays six invented sessions through your pack, in both frame shapes. One plays each of your animations once, whatever its conditions, and with hidden text if it is only for abstract mode. Another has every action and several agents. The other four have almost no data, only hidden text, a team of six subagents, and a short failure. It also tries your pack in the themes `dawn` and `night`, and your theme on the worlds that come with Atogaki. Two films are drawn again in another order, to catch frames that depend on each other.
+The test plays six invented sessions through your pack, in all three [frame shapes](#frame-shapes). One plays each of your animations once, whatever its conditions, and with hidden text if it is only for abstract mode. Another has every action and several agents. The other four have almost no data, only hidden text, a team of six subagents, and a short failure. It also tries your pack in the themes `dawn` and `night`, and your theme on the worlds that come with Atogaki. Two films are drawn again in another order, to catch frames that depend on each other.
 
 The summary counts errors and warnings. Any error sets the exit status to 1. A `render` with a pack that throws fails too, instead of leaving you with a broken video.
 
@@ -447,7 +462,8 @@ An invisible animation can pass the test. Use `--stills` to save contact sheets 
 - Can you recognize the action by the third frame?
 - Is the effect visible in at least three of the six frames?
 - Can you still read the file, code, or command behind the effect?
-- In the square version, does the effect fit inside the frame and stay clear of the code?
+- In the square and upright versions, does the effect fit inside the frame and stay clear of the code?
+- In the upright version, is everything to read in the [safe part](#frame-shapes)?
 - Can you distinguish a failure from a successful run?
 
 Finally, render a real session and watch it with sound to check the timing.

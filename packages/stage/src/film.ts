@@ -4,7 +4,7 @@ import { mix } from "./color.js";
 import { Roster, stripRoom } from "./crew.js";
 import { clamp, easeInOut, easeOut } from "./math.js";
 import { createRng } from "./rng.js";
-import { FRAMES, type AgentState, type Box, type Course, type Crew, type FileInfo, type FileState, type Point, type Scene, type Stop, type World } from "./scene.js";
+import { FRAMES, safeArea, safeBottom, type AgentState, type Box, type Course, type Crew, type FileInfo, type FileState, type Point, type Scene, type Stop, type World } from "./scene.js";
 import type { Theme } from "./theme.js";
 
 /** What the renderer writes into the page next to the storyboard. */
@@ -157,7 +157,7 @@ export class Film {
   boardFor(index: number, { board, inset }: Scene): Box | undefined {
     const share = this.shares.get(index);
     if (!share) return undefined;
-    const { width, height } = this.frame;
+    const { width, height, safe } = this.frame;
     const { lane, of } = share;
     const gap = 24;
     const wide = width > height;
@@ -169,7 +169,9 @@ export class Film {
       return { x: 36 + (lane * (width - 72 - w)) / (of - 1), y: top + 10, w, h };
     }
     // Next to each other the lines would be too short to read here.
-    const room = board ?? { x: 36, y: height * 0.4, w: width - 72, h: height * 0.6 - 60 };
+    const { x, w } = safeArea(this.frame);
+    const y = safe.y + safe.h * 0.4;
+    const room = board ?? { x, y, w, h: safeBottom(this.frame, 60) - y };
     const h = (room.h - gap * (of - 1)) / of;
     return { ...room, y: room.y + lane * (h + gap), h };
   }
@@ -380,17 +382,21 @@ export class Film {
     return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k - Math.sin(k * Math.PI) * lift };
   }
 
-  /** Pixels that the overview of a team takes up at the top. */
+  /** Pixels at the top that are not for panels: above the safe part, and what the overview of a team takes up. */
   private insetAt(crew: Crew | undefined): number {
-    return crew ? crew.presence * (this.world.crew?.room ?? stripRoom)(this.frame, crew.members.length) : 0;
+    const { y } = this.frame.safe;
+    return crew ? y + crew.presence * Math.max(0, (this.world.crew?.room ?? stripRoom)(this.frame, crew.members.length) - y) : y;
   }
 
   /** What the camera should have in view at a moment, and how close it may be. */
   private aim(t: number): { x: number; y: number; zoom: number } {
     const crew = this.roster.at(t);
     const inset = this.insetAt(crew);
-    const { width } = this.frame;
-    const height = this.frame.height - inset;
+    const { width, safe } = this.frame;
+    const floor = safe.y + safe.h;
+    const height = floor - inset;
+    /** How far the middle of what is free between two heights is below that of the frame. */
+    const lower = (from: number, to: number) => (from - (this.frame.height - to)) / 2;
     if (this.world.scroll) return { x: width / 2, y: this.scrollTo(t, this.world.scroll), zoom: 1 };
     const { near, far } = this.world.zoom;
     const fit = (box: Box, room: number) => Math.min((width * room) / box.w, (height * room) / box.h);
@@ -398,16 +404,33 @@ export class Film {
     const center = { x: this.all.x + this.all.w / 2, y: this.all.y + this.all.h / 2 };
     const active = this.slots.flatMap((slot, index) => (slot.start <= t && t < slot.end ? [index] : []));
     const boxes = active.flatMap((index) => (this.board.steps[index]?.action === "search" ? [] : this.visits(index).filter((visit) => visit.end > t).slice(0, 2).map((visit) => this.boxAt(visit.track, t))));
-    if (boxes.length === 0) return { x: center.x, y: center.y - inset / 2 / wide, zoom: wide };
+    if (boxes.length === 0) return { x: center.x, y: center.y - lower(inset, floor) / wide, zoom: wide };
     const box = union(boxes);
     const close = active.some((index) => this.board.steps[index]?.spotlight) ? near : near * 0.72;
     // Never so close that the rest of the scene is out of sight.
-    const alone = Math.max(wide, Math.min(close, fit({ ...box, w: box.w + 80, h: box.h + 80 }, 0.62)));
+    const shelf = this.shelf(active, inset, floor);
+    const alone = Math.max(wide, Math.min(close, fit({ ...box, w: box.w + 80, h: box.h + 80 }, 0.62 * (shelf ? (shelf - inset) / height : 1))));
     // While a team is at work, it stays far enough away to see the others too.
     const zoom = alone + (Math.min(alone, wide * (this.board.inTurn ? IN_TURN : TOGETHER)) - alone) * (crew?.presence ?? 0);
     // In a square frame the code is at the bottom, which already leaves the top half to the file.
-    const down = width > this.frame.height ? inset / 2 / zoom : 0;
+    const down = shelf ? lower(inset, shelf) / zoom : width > this.frame.height ? inset / 2 / zoom : 0;
     return { x: box.x + box.w / 2, y: box.y + box.h * 0.45 - down, zoom };
+  }
+
+  /**
+   * Where the room for a file ends in an upright frame, or nothing in others.
+   * There is enough of it to have the code of an edit below the file, and not
+   * over it. Without code, the file has all of the safe part.
+   */
+  private shelf(active: number[], inset: number, floor: number): number | undefined {
+    if (this.frame.width >= this.frame.height) return undefined;
+    const isCode = active.some((index) => {
+      const step = this.board.steps[index] as Step;
+      return step.action === "edit" && step.data.lines.length > 0 && this.board.mode !== "abstract";
+    });
+    if (!isCode) return floor;
+    // Edits side by side take more of the frame, from where `boardFor` puts the first.
+    return active.some((index) => this.shares.has(index)) ? this.frame.safe.y + this.frame.safe.h * 0.4 : inset + (floor - inset) * 0.5;
   }
 
   /** The middle of the view in a scrolling world: the file in use, as far as the list allows. */

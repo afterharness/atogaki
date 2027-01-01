@@ -42,7 +42,7 @@ interface Report {
 /** Names a shape. Scaled-down GIFs count too, so a little rounding is allowed. */
 function sizeOf(width: number, height: number): Size | null {
   const near = (ratio: number) => Math.abs(width / height / ratio - 1) < 0.01;
-  return near(16 / 9) ? "16:9" : near(1) ? "1:1" : null;
+  return near(16 / 9) ? "16:9" : near(1) ? "1:1" : near(9 / 16) ? "9:16" : null;
 }
 
 /**

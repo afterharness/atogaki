@@ -7,7 +7,7 @@ import { Film, type FilmData } from "./film.js";
 import { inspect, report, reportFailure } from "./inspect.js";
 import { clamp, part } from "./math.js";
 import { createRng } from "./rng.js";
-import type { AgentState, Animation, Brush, FileState, Pack, Scene, Shot, World } from "./scene.js";
+import { safeBottom, type AgentState, type Animation, type Brush, type FileState, type Pack, type Scene, type Shot, type World } from "./scene.js";
 import { selectAnimations } from "./select.js";
 
 /** Seconds an animation may linger after its step, over the start of the next. */
@@ -109,7 +109,7 @@ export function prepare(g: Brush, data: FilmData, packs: Pack[], coreJoins = fal
   const credits = (scene: Scene): void => {
     const { steps } = board;
     const [opening, ending] = [film.slots[0], film.slots.at(-1)];
-    const bottom = scene.frame.height - 60;
+    const bottom = safeBottom(scene.frame, 60);
     if (opening && steps[0]?.action === "prompt" && scene.t < opening.end + TAIL) credit(g, scene, board.source, bottom, 1 - part(scene.t, opening.end, opening.end + TAIL));
     else if (ending && steps.at(-1)?.action === "end" && scene.t > ending.start) {
       credit(g, scene, board.source, bottom - 80, part((scene.t - ending.start) / (ending.end - ending.start), 0.3, 0.42));

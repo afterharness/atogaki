@@ -20,6 +20,7 @@ beforeAll(() => {
   makeVideo(join(samples, "wide.mp4"), "320x180");
   makeVideo(join(samples, "square.gif"), "120x120");
   makeVideo(join(samples, "tall.mp4"), "180x320");
+  makeVideo(join(samples, "odd.mp4"), "240x320");
 });
 
 afterAll(() => rmSync(samples, { recursive: true, force: true }));
@@ -248,7 +249,8 @@ describe("import", () => {
     const wide = join(samples, "wide.mp4");
     expect(await probe(wide)).toEqual({ width: 320, height: 180, seconds: 1, bytes: statSync(wide).size, size: "16:9", format: "mp4" });
     expect(await probe(join(samples, "square.gif"))).toMatchObject({ size: "1:1", format: "gif" });
-    expect(await probe(join(samples, "tall.mp4"))).toMatchObject({ size: null });
+    expect(await probe(join(samples, "tall.mp4"))).toMatchObject({ size: "9:16" });
+    expect(await probe(join(samples, "odd.mp4"))).toMatchObject({ size: null });
   });
 
   it.each([
