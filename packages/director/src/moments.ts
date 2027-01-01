@@ -3,6 +3,7 @@ import { cropLine, type EventOf, type FileChange, type Session, type SessionEven
 import { dropNoise } from "./noise.js";
 import { commitSubjects } from "./slice.js";
 import { hiddenEdit, readableEdit } from "./pace.js";
+import { CHECKS, scopeOf } from "./scope.js";
 import { findStruggles, TEST_FILE, type Struggle } from "./struggle.js";
 import { clip, excerpt, outputLines, shortenPrompt } from "./text.js";
 
@@ -22,6 +23,8 @@ export type Moment = {
     from: string[];
     /** The edit that turned a failing check around. */
     fix?: boolean;
+    /** What a check was limited to; see `scopeOf`. */
+    scope?: string[];
   };
 }[Kind];
 
@@ -38,9 +41,6 @@ export const CROWD = 3;
 const UNDERWAY = 4;
 
 const DOCS = /\.(md|mdx|txt|json|ya?ml|toml|cfg|ini|env|gitignore|svg|csv|jsonl)$/i;
-
-/** Commands that tell whether the work is right. */
-export const CHECKS = new Set<ShellClass>(["test", "build", "lint"]);
 
 /** Worth of a command that is not a check, by what it is for. */
 const RUNS: Partial<Record<ShellClass, number>> = { install: 26, run: 18, other: 3, git: -4 };
@@ -74,7 +74,7 @@ export interface Material {
   moments: Moment[];
   struggle: Struggle | undefined;
   files: FileChange[];
-  /** Whether the last test or build passed. */
+  /** Whether the last test or build passed, and left no failure of its kind open. */
   ok: boolean;
 }
 
@@ -189,7 +189,7 @@ export function gather(session: Session, hidden = false): Material {
         // A script fed through a pipe has no name to show.
         if (/^\S+( -\w+)* -$/.test(keyCommand(event.command))) break;
         const rank = turning ? 92 : isCheck ? (event.ok ? (passes.has(id) ? 56 : 38) : 60) : (RUNS[event.class] ?? 0) + (event.ok ? 0 : 8);
-        moments.push({ action: "run", data: runData(event, event.ok), agent, at, from: [id], rank, seconds: isCheck ? 0.85 : 0.5 });
+        moments.push({ action: "run", data: runData(event, event.ok), agent, at, from: [id], rank, seconds: isCheck ? 0.85 : 0.5, ...(isCheck ? { scope: scopeOf(event) } : {}) });
         break;
       }
       case "net": {
@@ -220,5 +220,6 @@ export function gather(session: Session, hidden = false): Material {
   }
   const lastCheck = events.findLast((event) => event.kind === "shell" && event.agent === "main" && event.ok !== undefined && ["test", "build"].includes(event.class));
   const changes = events.flatMap((event) => (event.kind === "edit" ? [{ ...event, created: event.op === "create" }] : []));
-  return { events, moments, struggle: main, files: fileChanges(changes), ok: lastCheck?.ok !== false };
+  const stillFails = struggles.some((item) => !item.pass && item.failures[0]?.agent === "main" && lastCheck?.kind === "shell" && item.class === lastCheck.class);
+  return { events, moments, struggle: main, files: fileChanges(changes), ok: lastCheck?.ok !== false && !stillFails };
 }

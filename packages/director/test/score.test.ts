@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { dropNoise, findStruggles, measure, score, tierOf } from "../src/index.js";
-import { codemod, edit, prompt, run, sessionOf, stubborn } from "./helpers.js";
+import { covers, scopeOf } from "../src/scope.js";
+import { codemod, edit, narrowPass, prompt, run, sessionOf, stubborn } from "./helpers.js";
 
 const NOTHING = {
   failuresFixed: 0,
@@ -67,6 +68,52 @@ test("a struggle links its failures, fix, and pass", () => {
 test("a failure that never passed stays open", () => {
   const { events } = sessionOf([edit("a.ts"), run("npm test", false), run("npm run build", true)]);
   expect(findStruggles(events)[0]?.pass).toBeUndefined();
+});
+
+test.each([
+  ["npm test", []],
+  ["npx vitest run", []],
+  ["npx vitest run test/a.test.ts 2>&1 | tail -5", ["test/a.test.ts"]],
+  ["cd web && npx vitest run ./test/a.test.ts:12 --reporter=dot", ["test/a.test.ts"]],
+  ["npx vitest run --config vitest.config.ts", []],
+  ["pytest tests/test_a.py::test_one", ["tests/test_a.py/test_one"]],
+  ["go test ./...", []],
+  ["go test ./internal/cli/... ./internal/tui", ["internal/cli", "internal/tui"]],
+  ["eslint .", []],
+  ["eslint 'src/**/*.ts'", ["src"]],
+  ["npx vitest run a.test.ts && npm test", []],
+  ["npm test > /tmp/out.txt", []],
+  ["cat src/a.ts", []],
+])("%s is limited to %j", (command, scope) => expect(scopeOf(run(command, true))).toEqual(scope));
+
+test("a check covers the files and folders inside its own", () => {
+  expect(covers([], ["src/a.ts"])).toBe(true);
+  expect(covers(["src/a.ts"], [])).toBe(false);
+  expect(covers(["src"], ["src/a.ts", "src/b/c.ts"])).toBe(true);
+  expect(covers(["src/a.ts"], ["src"])).toBe(false);
+  expect(covers(["src/a.ts"], ["src/a.ts", "src/b.ts"])).toBe(false);
+  expect(covers(["test/a.test.ts"], ["packages/web/test/a.test.ts"])).toBe(true);
+  expect(covers(["packages/web/test/a.test.ts"], ["test/a.test.ts"])).toBe(true);
+});
+
+test("a pass of one test file does not end the failure of the suite", () => {
+  const { events } = narrowPass();
+  expect(findStruggles(events)).toMatchObject([{ failures: [{ id: "e2" }] }]);
+  expect(findStruggles(events)[0]?.pass).toBeUndefined();
+  const { events: whole } = sessionOf([...events, run("npx vitest run", true)]);
+  expect(findStruggles(dropNoise(whole))).toMatchObject([{ pass: { id: "e5" }, fix: { id: "e3" } }]);
+});
+
+test("failures of several files are over when each of them passed", () => {
+  const { events } = sessionOf([
+    run("vitest run test/a.test.ts", false),
+    run("vitest run test/b.test.ts", false),
+    edit("src/a.ts"),
+    run("vitest run test/a.test.ts", true),
+    edit("src/b.ts"),
+    run("vitest run test/b.test.ts", true),
+  ]);
+  expect(findStruggles(events)).toMatchObject([{ pass: { id: "e5" }, fix: { id: "e4" } }]);
 });
 
 test("noise is dropped, but a pass after a failure is not", () => {

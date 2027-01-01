@@ -2,7 +2,8 @@ import type { Cut, Deed, FileChange, Session, SessionEvent, Step, Storyboard, Ti
 import { duration } from "@atogaki/schema/browser";
 import { creditModels } from "./credit.js";
 import type { Slice } from "./slice.js";
-import { CHECKS, CROWD, fileChanges, gather, type Material, type Moment } from "./moments.js";
+import { CROWD, fileChanges, gather, type Material, type Moment } from "./moments.js";
+import { CHECKS, covers } from "./scope.js";
 import { measure, score, tierOf } from "./score.js";
 import { TEST_FILE } from "./struggle.js";
 import { clip, hash, shortenPrompt } from "./text.js";
@@ -180,7 +181,8 @@ function repeats(chosen: Moment[]): [Moment & { action: "run" }, Moment & { acti
  * less important steps make room for it. If the session has no such edit, or
  * the result stays the same, only the later run is shown: running a command
  * again and getting another answer by luck is not what happened. A failure
- * whose later pass is not in the film goes too, as it would seem to last.
+ * whose later pass is not in the film goes too, as it would seem to last. A
+ * pass that looked at less than what failed does not count as that.
  *
  * @param finished whether the film ends well, as one about a commit does.
  * Then a failure that never passes in it would contradict the ending.
@@ -190,7 +192,7 @@ export function explain(moments: Moment[], chosen: Moment[], seconds: number, fi
   // A failure that the session got past, but the film would not, is left out.
   const ends = (item: Moment) => {
     if (item.action !== "run" || item.data.ok || !CHECKS.has(item.data.class)) return true;
-    const passes = (other: Moment) => other.action === "run" && other.data.ok && other.at > item.at && other.data.class === item.data.class;
+    const passes = (other: Moment) => other.action === "run" && other.data.ok && other.at > item.at && other.data.class === item.data.class && covers(other.scope ?? [], item.scope ?? []);
     return chosen.some(passes) || (!finished && !moments.some(passes));
   };
   let list = chosen.filter(ends);

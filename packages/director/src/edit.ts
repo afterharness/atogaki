@@ -1,6 +1,6 @@
 import { duration, type Step, type StepOf, type Storyboard } from "@atogaki/schema";
 import { LONGEST } from "./direct.js";
-import { CHECKS } from "./moments.js";
+import { CHECKS } from "./scope.js";
 
 /**
  * One change to a storyboard. Steps go by their ids. There are only changes

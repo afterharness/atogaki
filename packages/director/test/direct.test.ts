@@ -4,7 +4,7 @@ import { BLOCK, direct, LONGEST, sliceCommit, toAbstract } from "../src/index.js
 import { explain } from "../src/direct.js";
 import { gather } from "../src/moments.js";
 import { CODE_WIDTH, excerpt, outputLines, shortenPrompt } from "../src/text.js";
-import { codemod, edit, prompt, read, run, search, sessionOf, stubborn } from "./helpers.js";
+import { codemod, edit, narrowPass, prompt, read, run, search, sessionOf, stubborn } from "./helpers.js";
 
 const actions = (steps: Step[]) => steps.map((step) => step.action);
 
@@ -95,6 +95,15 @@ test("a failure does not stay open when the session got past it", () => {
   const { moments } = gather(sessionOf([edit("a.ts"), run("npm test", false, ["1 failed"]), edit("b.ts"), run("npm test", true, ["2 passed"])]));
   expect(explain(moments, moments.slice(0, 3), 20).map((moment) => moment.action)).toEqual(["edit", "edit"]);
   expect(explain(moments.slice(0, 3), moments.slice(0, 3), 20).map((moment) => moment.action)).toEqual(["edit", "run", "edit"]);
+});
+
+test("a film does not end well when only a part of what failed passed", () => {
+  const { steps } = direct(narrowPass());
+  expect(steps.flatMap((step) => (step.action === "run" ? [[step.data.command, step.data.ok]] : []))).toEqual([
+    ["vitest run", false],
+    ["vitest run test/login.test.ts", true],
+  ]);
+  expect(steps.at(-1)?.data).toMatchObject({ ok: false });
 });
 
 test("a film that ends well has no failure left in it", () => {

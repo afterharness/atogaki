@@ -72,3 +72,13 @@ export const codemod = (files: number) =>
     {},
     2000,
   );
+
+/** The whole suite fails, and only one of its files is run again after the fix. */
+export const narrowPass = () =>
+  sessionOf([
+    prompt("Fix the failing test suite"),
+    read("src/login.ts"),
+    run("npx vitest run", false, ["Tests  3 failed | 9 passed (12)"]),
+    edit("src/login.ts"),
+    run("npx vitest run test/login.test.ts", true, ["Tests  2 passed (2)"]),
+  ]);
