@@ -5,7 +5,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { listPacks, locatePack } from "@atogaki/packs";
 import { parsePackManifest, parseSounds, parseTheme, type Action, type Sounds, type Storyboard } from "@atogaki/schema";
-import { allowed, THEMES, type Theme } from "@atogaki/stage";
+import { allowed, pickOpening, THEMES, type Theme } from "@atogaki/stage";
 
 /** A pack found on disk. Its code has not been run, only located. */
 export interface PackRef {
@@ -23,6 +23,8 @@ export interface PackRef {
   sounds?: Sounds;
   /** Names of its animations by action, as its manifest lists them. */
   animations: Record<string, string[]>;
+  /** Its cold opens, each with a few words on what it looks like. */
+  openings: Record<string, string>;
 }
 
 /** A theme and the folder that its fonts are resolved from. */
@@ -115,6 +117,7 @@ export async function resolvePack(name: string, cwd = process.cwd()): Promise<Pa
     id: manifest.name,
     dir,
     animations: manifest.animations,
+    openings: manifest.openings,
     ...(typeof manifest.version === "string" ? { version: manifest.version } : {}),
     ...(typeof manifest.description === "string" ? { description: manifest.description } : {}),
     ...(manifest.entry ? { entry: partOf(dir, manifest.entry) } : {}),
@@ -129,7 +132,33 @@ export const packNames = async (): Promise<string[]> => ["core", ...(await listP
 /** The animations of the given packs, or of every pack on this computer, by action. */
 export async function listAnimations(names: string[], cwd?: string): Promise<{ pack: string; animations: Record<string, string[]> }[]> {
   const refs = await Promise.all((names.length > 0 ? names : await packNames()).map((name) => resolvePack(name, cwd)));
-  return refs.map(({ id, animations }) => ({ pack: id, animations }));
+  return refs.map(({ id, animations, openings }) => ({ pack: id, animations: { ...(Object.keys(openings).length > 0 ? { open: Object.keys(openings) } : {}), ...animations } }));
+}
+
+/** The packs of a film in the order that decides who goes first, and whether the core pack was asked for or only fills gaps. */
+export interface Cast {
+  packs: PackRef[];
+  coreJoins: boolean;
+}
+
+/** The packs in use, without those that have no code. The core stays last, unless it was asked for, or the main pack has nothing to play. */
+export function castOf(pack: PackRef, joining: PackRef[], core: PackRef): Cast {
+  const packs = [...new Map([pack, ...joining].filter((item) => item.entry && item.entry !== core.entry).map((item) => [item.entry, item])).values(), core];
+  return { packs, coreJoins: !pack.entry || pack.entry === core.entry };
+}
+
+/** The cold open that a storyboard gets, by its id, and the pack that it is from. */
+export function openingOf(board: Storyboard, { packs, coreJoins }: Cast): { id: string; pack: PackRef } | null {
+  const id = pickOpening(board, packs.map((pack) => ({ id: pack.id, openings: Object.keys(pack.openings) })), coreJoins);
+  const pack = packs.find((item) => id?.startsWith(`${item.id}/`) && Object.hasOwn(item.openings, id.slice(item.id.length + 1)));
+  return id && pack ? { id, pack } : null;
+}
+
+/** Tells when the cold open that a storyboard names is not there, so that another one plays. */
+export function openingProblems({ open }: Storyboard, { packs }: Cast): string[] {
+  const name = open?.animation;
+  if (!name || packs.some((pack) => Object.keys(pack.openings).some((opening) => `${pack.id}/${opening}` === name))) return [];
+  return [`The storyboard asks for the cold open ${name}, but it is not in ${packs.map((pack) => pack.id).join(", ")}. Another one plays instead.`];
 }
 
 /** An animation of a pack in use, and whether a storyboard's patterns let it play. */
