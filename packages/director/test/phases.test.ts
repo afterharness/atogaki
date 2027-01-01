@@ -1,12 +1,15 @@
 import { describe, expect, test } from "vitest";
-import type { Session } from "@atogaki/schema";
-import { actsOf, dropNoise, findStruggles, labelPhases, phaseString, returnsIn } from "../src/index.js";
+import type { Cut, Session, Step } from "@atogaki/schema";
+import { actsOf, direct, dropNoise, findStruggles, gather, labelPhases, phaseString, returnsIn } from "../src/index.js";
 import { codemod, edit, narrowPass, noChecks, prompt, read, run, search, sessionOf, stubborn, twoTasks, wandering } from "./helpers.js";
 
+const CUTS: Cut[] = ["teaser", "standard", "deep"];
 const FILMS: [string, Session][] = Object.entries({ stubborn: stubborn(6), wandering: wandering(), twoTasks: twoTasks(), narrowPass: narrowPass(), noChecks: noChecks(), codemod: codemod(60) });
 
 const shape = (session: Session) => phaseString(actsOf(session.events, findStruggles(session.events)));
 const by = (agent: string, event: object) => ({ ...event, agent }) as never;
+const isLook = (step: Step) => step.action === "read" || step.action === "search" || step.action === "web";
+const seconds = (steps: Step[]) => steps.reduce((sum, step) => sum + step.seconds, 0);
 
 describe("phases", () => {
   test("a struggle is a loop of changing and checking", () => {
@@ -66,5 +69,45 @@ describe("phases", () => {
     const acts = actsOf(events, findStruggles(events));
     expect(phaseString(acts)).toBe("E C V C V");
     expect(acts.some((act) => act.turned)).toBe(false);
+  });
+});
+
+describe("films by act", () => {
+  test.each(FILMS)("%s shows no step twice", (_, session) => {
+    for (const cut of CUTS) {
+      const from = direct(session, { cut }).steps.flatMap((step) => step.from ?? []);
+      expect(new Set(from).size).toBe(from.length);
+    }
+  });
+
+  test.each([["noChecks", noChecks()], ["codemod", codemod(60)], ["twoTasks", twoTasks()]])("no act is missing from %s", (_, session) => {
+    const { acts, moments } = gather(session);
+    const shown = new Set(direct(session).steps.flatMap((step) => step.from ?? []));
+    const able = new Set(moments.flatMap((moment) => (moment.action === "prompt" ? [] : [moment.act])));
+    for (const index of able) expect(acts[index]?.events.some((id) => shown.has(id))).toBe(true);
+  });
+
+  test("a long search takes up at most a third of the film, and the fix and the pass are in it", () => {
+    for (const cut of CUTS) {
+      const steps = direct(wandering(), { cut }).steps.slice(1, -1);
+      expect(seconds(steps.filter(isLook))).toBeLessThanOrEqual(seconds(steps) / 3);
+      const fix = steps.findIndex((step) => step.spotlight);
+      expect(steps[fix]?.data).toMatchObject({ path: "src/sum.ts" });
+      expect(steps.slice(fix).some((step) => step.action === "run" && step.data.ok)).toBe(true);
+    }
+  });
+
+  test("each request keeps its fix, and one of them is the turning point", () => {
+    const { steps } = direct(twoTasks());
+    const edits = steps.flatMap((step) => (step.action === "edit" ? [step.data.path] : []));
+    expect(edits).toEqual(expect.arrayContaining(["src/login.ts", "src/export.ts"]));
+    expect(steps.filter((step) => step.spotlight).map((step) => step.data)).toMatchObject([{ path: "src/export.ts" }]);
+  });
+
+  test("a teaser keeps the turning point when other requests were hard too", () => {
+    const task = (index: number) => [prompt(`Please fix part ${index} of the program`), edit(`src/p${index}.ts`, 20, 2), run("npm test", false), edit(`src/q${index}.ts`, 20, 2), run("npm test", true)];
+    const hardest = [prompt("Please fix the last part as well"), edit("src/z.ts"), run("npm test", false), edit("src/z.ts"), run("npm test", false), edit("src/y.ts"), run("npm test", true)];
+    const { steps } = direct(sessionOf([0, 1, 2, 3, 4, 5].flatMap(task).concat(hardest as never)), { cut: "teaser" });
+    expect(steps.find((step) => step.spotlight)?.data).toMatchObject({ path: "src/y.ts" });
   });
 });
