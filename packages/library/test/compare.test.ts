@@ -34,7 +34,7 @@ describe("comparing storyboards", () => {
   it("tells of another cold open, but not of another moment of it", () => {
     const open = (step: string, animation?: string) => board([run("s2", "a")], { open: { seconds: 1.3, step, ...(animation ? { animation } : {}) } });
     expect(compareBoards(board([run("s2", "a")]), open("s2")).film).toEqual([{ part: "open", from: null, to: "any" }]);
-    expect(compareBoards(open("s2"), open("s9", "core/skyline")).film).toEqual([{ part: "open", from: "any", to: "core/skyline" }]);
+    expect(compareBoards(open("s2"), open("s9", "core/ascent")).film).toEqual([{ part: "open", from: "any", to: "core/ascent" }]);
     expect(compareBoards(open("s2"), open("s9")).film).toEqual([]);
   });
 

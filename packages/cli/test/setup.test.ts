@@ -131,7 +131,7 @@ describe("the cold open", () => {
   it("is off unless someone asks for one of those that the packs have", async () => {
     const { options, at } = await row(answers());
     expect([options[at]?.label, options[1]?.label]).toEqual(["off", "any"]);
-    expect(options.slice(2).map(({ label }) => label)).toEqual(["core/power-cut", "core/searchlights", "core/skyline"]);
+    expect(options.slice(2).map(({ label }) => label)).toEqual(["core/power-cut", "core/ascent", "core/canyon"]);
     expect(options[2]).toMatchObject({ help: "The power fails, and one building keeps its light.", change: { open: "core/power-cut" } });
   });
 
@@ -139,8 +139,8 @@ describe("the cold open", () => {
     const shelf = { packs: await packs() };
     const labels = async (pack: string, open = "none") => (await row(answers({ pack, open }), shelf)).options.slice(2).map(({ label }) => label);
     expect(await labels("arcade")).toEqual(["arcade/boss"]);
-    expect(await labels("arcade", "core/skyline")).toEqual(["arcade/boss", "core/skyline"]);
-    expect(await labels("blueprint")).toEqual(["core/power-cut", "core/searchlights", "core/skyline"]);
+    expect(await labels("arcade", "core/ascent")).toEqual(["arcade/boss", "core/ascent"]);
+    expect(await labels("blueprint")).toEqual(["core/power-cut", "core/ascent", "core/canyon"]);
   });
 
   it("becomes any other when its pack is no longer in use", async () => {
@@ -294,7 +294,7 @@ describe("atogaki on its own", () => {
 
   it("finds mistakes in the options, and policies that allow no video, before it asks anything", async () => {
     const repo = work();
-    for (const [args, message] of [[["--size", "4:3"], "--size"], [["--out", "a.mov"], "--out must end"], [["--pack", "nowhere"], "nowhere"], [["--theme", "nowhere"], "unknown theme"], [["--animations", "core/scna"], '"core/scna"'], [["--open", "core/skylien"], "core/skyline"]] as [string[], string][]) {
+    for (const [args, message] of [[["--size", "4:3"], "--size"], [["--out", "a.mov"], "--out must end"], [["--pack", "nowhere"], "nowhere"], [["--theme", "nowhere"], "unknown theme"], [["--animations", "core/scna"], '"core/scna"'], [["--open", "core/asent"], "core/ascent"]] as [string[], string][]) {
       const { code, text, choose } = await run(args, () => null);
       expect(code).toBe(1);
       expect(text).toContain(message);

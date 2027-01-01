@@ -27,7 +27,7 @@ export const BoardView = z.object({
   seconds: z.number(),
   look: z.object({ pack: z.string(), with: z.array(z.string()), theme: z.string().nullable(), animations: z.array(z.string()), open: z.string().describe("The cold open: none, any, or the id of one"), seed: z.number() }),
   approved: z.boolean().describe("Whether the person has approved the text of this version"),
-  open: z.object({ seconds: z.number(), step: z.string().describe("Id of the step whose moment it shows") }).optional().describe("The cold open, which comes before the first step"),
+  open: z.object({ seconds: z.number(), step: z.string().describe("Id of the step that it takes its words from, if it has any") }).optional().describe("The cold open, which comes before the first step"),
   steps: z.array(StepView),
   notes: z.array(z.string()).describe("What the person should know"),
 });
@@ -68,7 +68,7 @@ export function describe({ project, version, title, mode, seconds, look, approve
   const named = [look.pack, ...look.with, ...(look.theme ? [look.theme] : [])].join(" + ");
   return [
     `"${title}": project ${project}, version ${version}, ${seconds} s, ${mode}, ${named}, text ${approved ? "approved" : "not approved"}`,
-    ...(open ? [`open  0.0 s  cold open  ${open.seconds} s  plays ${look.open}  shows ${open.step}`] : []),
+    ...(open ? [`open  0.0 s  cold open  ${open.seconds} s  plays ${look.open}`] : []),
     ...steps.flatMap((step) => [
       `${step.id}  ${step.start.toFixed(1)} s  ${step.action}  ${step.seconds} s${step.agent === "main" ? "" : `  by ${step.agent}`}${step.spotlight ? "  spotlight" : ""}${step.animation ? `  plays ${step.animation}` : ""}  ${step.sentences ? "" : step.text}`,
       ...(step.sentences ?? []).map((sentence, index) => `      ${index + 1}. ${sentence}`),

@@ -302,7 +302,7 @@ function openRow(answers: Answers, choices: Choices): Row {
     id: "open", label: "Cold open", group: "look", many: true,
     ...choice({ ...answers, open }, "open", [
       { value: NO_OPEN, label: "off", help: "Starts with the prompt." },
-      { value: ANY_OPEN, label: "any", help: "Starts with a flash of the moment that matters most. Atogaki picks how." },
+      { value: ANY_OPEN, label: "any", help: "Starts with a second of something striking. Atogaki picks one of these." },
       ...own.filter(({ value, isOffered }) => isOffered || value === open),
     ]),
   };

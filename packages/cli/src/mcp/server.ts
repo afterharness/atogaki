@@ -34,7 +34,7 @@ const Look = {
   theme: z.string().nullable().optional().describe("Colors and fonts, by a name from list_looks. Null for the pack's own"),
   with: z.array(z.string()).optional().describe("More packs whose animations join in. Empty for none"),
   animations: z.array(z.string()).optional().describe('Which animations may play: "core/scan", "core/*", or "!core/scan" to leave one out. Empty for all'),
-  open: z.string().min(1).optional().describe('The cold open, a flash of the moment that matters most before the first prompt: "any", the id of one from list_looks, or "none". Only when the user wants one'),
+  open: z.string().min(1).optional().describe('The cold open, a second of something striking before the first prompt: "any", the id of one from list_looks, or "none". Only when the user wants one'),
   seed: z.number().int().min(0).optional().describe("Another number gives another mix of animations"),
 };
 

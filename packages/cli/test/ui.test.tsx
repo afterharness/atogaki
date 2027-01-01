@@ -301,9 +301,9 @@ describe("the form", () => {
     await goTo(screen, "Cold open");
     expect(screen.text()).toMatch(/› Cold open +off/);
     await screen.type(" ");
-    expect(screen.text()).toMatch(/core\/searchlights +Two searchlights hunt/);
-    await screen.type(..."skyline", KEYS.enter, KEYS.tab, KEYS.enter);
-    expect(onDone.mock.calls).toEqual([[answers({ open: "core/skyline" })]]);
+    expect(screen.text()).toMatch(/core\/canyon +Low through the streets/);
+    await screen.type(..."ascent", KEYS.enter, KEYS.tab, KEYS.enter);
+    expect(onDone.mock.calls).toEqual([[answers({ open: "core/ascent" })]]);
   });
 
   it("stops with Ctrl+C, from a list too", async () => {

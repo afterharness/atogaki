@@ -21,7 +21,7 @@ A pack is a folder with any combination of these parts.
 | --- | --- | --- |
 | [Theme](#themes) | Colors and fonts | None, one JSON file |
 | [Animations](#animations) | Visual effects for actions such as a file read | One function each |
-| [Cold opens](#cold-opens) | Flashes of a later moment before the film begins | One function each |
+| [Cold opens](#cold-opens) | A striking second before the film begins | One function each |
 | [World](#worlds) | Scene layout and agent movement | A few functions |
 | [Sounds](#sounds) | Sound effects and timing | None, one JSON file |
 
@@ -232,7 +232,7 @@ All of these come from `@atogaki/stage`.
 
 ## Cold opens
 
-A cold open is a flash of the moment that matters most, for about a second before the first prompt: a failure that the film gets past, the turning point, or the result. People [ask for one](https://atogaki.dev/looks/#cold-opens), as films have none by themselves. A pack without any gets those of the city.
+A cold open is a little over a second of something striking before the first prompt, to make people want to see the rest. Most are a scene from the world of the pack that the film itself does not have, such as the door of a vault as it opens. Others are about a moment of the film. People [ask for one](https://atogaki.dev/looks/#cold-opens), as films have none by themselves. A pack without any gets those of the city.
 
 This one cuts the picture into strips that slide back into place:
 
@@ -259,7 +259,7 @@ export default definePack({ id: "my-pack", name: "My pack", animations: [], open
 
 List it in the manifest with a few words on what it looks like, which people see when they choose one: `"openings": { "strips": "The picture falls into strips" }`.
 
-Before `draw`, the stage draws the film at the moment that is shown, in slow motion. Your opening goes on top. Then comes a hard cut to the first prompt, so there is nothing to fade out.
+Before `draw`, the stage draws a later moment of the film, in slow motion: a failure that the film gets past, the turning point, or the result. Your opening goes on top, and can cover all of it. Then comes a hard cut to the first prompt, so there is nothing to fade out.
 
 | In the shot | |
 | --- | --- |
@@ -275,12 +275,15 @@ Before `draw`, the stage draws the film at the moment that is shown, in slow mot
 
 `headline(g, shot, options)` writes the words as large as they fit, with the note below them. `fitText` only finds the size and the lines, for words that you draw in your own way. In [abstract mode](#abstract-mode), both work with hidden text, as long as you draw it with `write`.
 
+`vignette(g, frame, at, color, strength)` lets the edges of the frame sink into the dark, which keeps the eye in one place.
+
 `affect` can shake the camera and darken the scene, as in an animation. It can also hold a `lens` over the whole picture, which works in every world: `zoom` closes in, on the place of the moment or on `at`, and `turn` tilts it, in radians. With `alone: true`, the animation of the step stays away, and only the world is underneath.
 
 ### What makes a good one
 
-- **Start with the best frame.** The first frame is the cover of the video wherever it is shared. The words have to be there already, and readable.
-- **Work with every kind of moment.** The words can be three long lines or one short name.
+- **Show one thing, and let it happen.** A last pin that is lifted into place says more in a second than three effects do. Build up to something, and cut right after it.
+- **Start with the best frame.** The first frame is the cover of the video wherever it is shared, so begin in the middle of the action.
+- **Do without words if you can.** An error message means little to people who do not know the code. If you use the words of the moment, have them readable in the first frame, and expect anything from three long lines to one short name.
 - **Do not flash more than three times a second.** Faster flashes can cause seizures.
 - **Add no words of your own**, as everywhere else. What `words` and `note` say is part of the text that people approve.
 

@@ -83,9 +83,9 @@ Style, for plan, preview, and render
   --with <pack,...>             let the animations of more packs join in
   --animations <id,...>         choose animations: core/scan, core/*, or !core/scan
   --theme <name>                dawn, night, the theme of any pack, or a JSON file
-  --open <id>                   open cold, with a flash of the moment that matters
-                                most before the first prompt: any, one by its name,
-                                such as core/power-cut, or none (default: none)
+  --open <id>                   open cold, with a second from the world of the pack
+                                before the first prompt: any, one by its name, such
+                                as core/power-cut, or none (default: none)
 
 Rendering
   --size 16:9|1:1|9:16          frame shape (default: 16:9)

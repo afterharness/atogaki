@@ -31,9 +31,9 @@ test("a cold open comes before every step and adds no text", () => {
 
 test("the choice can be taken back, and another opening keeps the moment", () => {
   const plain = board(check("a", false), change("b"), check("c", true));
-  const named = withOpen(withOpen(plain, "any"), "core/skyline");
-  expect(named.open).toEqual({ seconds: 1.3, step: "a", animation: "core/skyline" });
-  expect([openOf(plain), openOf(withOpen(plain, "any")), openOf(named)]).toEqual(["none", "any", "core/skyline"]);
+  const named = withOpen(withOpen(plain, "any"), "core/ascent");
+  expect(named.open).toEqual({ seconds: 1.3, step: "a", animation: "core/ascent" });
+  expect([openOf(plain), openOf(withOpen(plain, "any")), openOf(named)]).toEqual(["none", "any", "core/ascent"]);
   expect(withOpen(named, "none")).toEqual(plain);
 });
 
@@ -50,7 +50,7 @@ test("a cold open whose step is removed shows the best moment that is left", () 
   const before = withOpen(board(check("a", false), change("b", { spotlight: true }), check("c", true)), "any");
   expect(applyEdits(before, [{ kind: "remove_step", step: "a" }]).open?.step).toBe("b");
   expect(applyEdits(before, [{ kind: "set_look", open: "none" }]).open).toBeUndefined();
-  expect(applyEdits(before, [{ kind: "set_look", open: "core/skyline" }]).open).toMatchObject({ step: "a", animation: "core/skyline" });
+  expect(applyEdits(before, [{ kind: "set_look", open: "core/ascent" }]).open).toMatchObject({ step: "a", animation: "core/ascent" });
 });
 
 test("abstract mode keeps the moment, and nothing that was typed into it", () => {
@@ -58,5 +58,5 @@ test("abstract mode keeps the moment, and nothing that was typed into it", () =>
   const hidden = toAbstract({ ...named, open: { seconds: 1.3, step: "my secret step", animation: "a secret" } });
   expect(hidden.steps.find(({ id }) => id === hidden.open?.step)?.action).toBe("run");
   expect(JSON.stringify(hidden)).not.toContain("secret");
-  expect(toAbstract(withOpen(named, "core/skyline")).open?.animation).toBe("core/skyline");
+  expect(toAbstract(withOpen(named, "core/ascent")).open?.animation).toBe("core/ascent");
 });

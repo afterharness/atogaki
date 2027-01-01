@@ -183,10 +183,10 @@ describe("a storyboard", () => {
   it("opens cold only when asked to, which needs no new approval", async () => {
     expect(planned.look.open).toBe("none");
     await approve((await openProject(storyboard("mine"))).board);
-    const { data, text } = await edit([{ kind: "set_look", open: "core/skyline" }]);
-    expect(data).toMatchObject({ approved: true, look: { open: "core/skyline" }, open: { seconds: 1.3 } });
+    const { data, text } = await edit([{ kind: "set_look", open: "core/ascent" }]);
+    expect(data).toMatchObject({ approved: true, look: { open: "core/ascent" }, open: { seconds: 1.3 } });
     expect(data.seconds).toBeCloseTo(planned.seconds + 1.3);
-    expect(text).toContain("plays core/skyline");
+    expect(text).toContain("plays core/ascent");
     expect((await edit([{ kind: "set_look", open: "core/nothing" }], 2)).text).toContain("core/power-cut");
     expect((await edit([{ kind: "set_look", open: "none" }], 2)).data).toMatchObject({ look: { open: "none" }, seconds: planned.seconds });
     expect((await call("plan_video", { session: "latest", look: { open: "any" } })).data.look.open).toBe("any");
@@ -233,6 +233,6 @@ describe("a storyboard", () => {
 
 it("list_looks names packs, themes, and animations", async () => {
   const { data } = await call<{ packs: { name: string; animations: Record<string, string[]> }[]; themes: string[] }>("list_looks");
-  expect(data.packs[0]).toMatchObject({ name: "core", animations: { read: expect.arrayContaining(["core/scan"]) }, openings: { "core/skyline": expect.any(String) } });
+  expect(data.packs[0]).toMatchObject({ name: "core", animations: { read: expect.arrayContaining(["core/scan"]) }, openings: { "core/ascent": expect.any(String) } });
   expect(data.themes).toEqual(expect.arrayContaining(["dawn", "night"]));
 });
