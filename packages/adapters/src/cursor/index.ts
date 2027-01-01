@@ -16,8 +16,8 @@ import { listIde, readIde } from "./ide.js";
  *
  * Cursor publishes none of these formats. This was written from what other
  * projects found out about them, and checked against the editor's database of
- * 2025. Cursor became Grok Build on November 30, 2026, whose new chats are in
- * a format that this does not read.
+ * 2025. Cursor became Grok Build on November 30, 2026, whose new chats the
+ * adapter of that name reads.
  */
 export const cursor: Adapter = {
   id: "cursor",

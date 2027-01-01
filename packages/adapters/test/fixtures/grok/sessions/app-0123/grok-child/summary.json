@@ -1,0 +1,8 @@
+{
+  "info": {
+    "id": "grok-child",
+    "cwd": "/Users/sam/code/app"
+  },
+  "session_kind": "subagent",
+  "current_model_id": "test-model-2"
+}

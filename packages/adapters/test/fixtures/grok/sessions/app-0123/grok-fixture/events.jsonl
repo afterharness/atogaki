@@ -1,0 +1,2 @@
+{"ts":"2026-01-05T10:00:10.000Z","type":"tool_completed","tool_name":"read_file","duration_ms":700,"outcome":"success","tool_call_id":"c1"}
+{"ts":"2026-01-05T10:00:25.000Z","type":"tool_completed","tool_name":"run_terminal_command","duration_ms":0,"outcome":"permission_rejected","tool_call_id":"c8"}

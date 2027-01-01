@@ -261,6 +261,48 @@ exports[`gemini 2025 > translates the recorded session > header 1`] = `
 }
 `;
 
+exports[`grok > translates the recorded session > events 1`] = `
+[
+  "0 - main prompt {"text":"Make the parser accept empty input"}",
+  "7000 1000 main think {"model":"test-model-1"}",
+  "8000 - main say {"text":"Let me look.","model":"test-model-1"}",
+  "8000 700 main read {"ok":true,"path":"src/parser.ts","model":"test-model-1"}",
+  "8000 2000 main search {"ok":true,"hits":1,"query":"parse\\\\(","model":"test-model-1"}",
+  "8000 2000 main search {"ok":true,"query":"src","model":"test-model-1"}",
+  "11000 3000 main shell {"exit":1,"ok":false,"command":"npm test","model":"test-model-1","class":"test","tail":["1 failed","Error: empty input"]}",
+  "16000 1000 main edit {"ok":true,"path":"src/parser.ts","op":"modify","added":1,"removed":0,"hunks":[[{"op":" ","text":"function parse(text) {"},{"op":"+","text":"  if (!text) return [];"},{"op":" ","text":"  return read(text);"},{"op":" ","text":"}"}]],"model":"test-model-1"}",
+  "20000 3000 main shell {"exit":0,"ok":true,"command":"npm test","model":"test-model-1","class":"test","tail":["4 passed"]}",
+  "23000 0 main gate {"ok":false,"op":"denied","what":"git push","model":"test-model-1"}",
+  "24000 1000 main net {"ok":true,"method":"GET","host":"docs.example.com","model":"test-model-1"}",
+  "25000 0 main tool {"ok":true,"name":"tracker: get_issue","summary":"status","model":"test-model-1"}",
+  "25000 0 main plan {"ok":true,"tasks":["Fix the parser","Update the docs"],"done":1,"total":2,"model":"test-model-1"}",
+  "25000 0 main tool {"ok":true,"name":"search_tool","summary":"issues","model":"test-model-1"}",
+  "26000 - main agent {"role":"Check the docs","child":"grok-child","op":"spawned","model":"test-model-1"}",
+  "27000 1000 grok-child read {"ok":true,"path":"README.md","model":"test-model-1"}",
+  "29000 - main agent {"role":"Check the docs","child":"grok-child","ok":true,"op":"finished","model":"test-model-1"}",
+  "31000 - main say {"text":"Empty input now parses.","model":"test-model-1"}",
+  "51000 - main prompt {"text":"Thanks"}",
+  "52000 - main say {"text":"You're welcome.","model":"test-model-1"}",
+]
+`;
+
+exports[`grok > translates the recorded session > header 1`] = `
+{
+  "fidelity": {
+    "agents": true,
+    "hunks": true,
+    "output": true,
+    "time": true,
+  },
+  "harness": "grok",
+  "model": "test-model-1",
+  "session": "grok-fixture",
+  "started": "2026-01-05T10:00:01.000Z",
+  "title": "Accept empty input",
+  "v": 1,
+}
+`;
+
 exports[`opencode export > translates the recorded session > events 1`] = `
 [
   "0 - main prompt {"text":"Add a /health route"}",
