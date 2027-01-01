@@ -121,6 +121,18 @@ export type StepOf<A extends Action> = Extract<Step, { action: A }>;
 export const ACTIONS: Action[] = ["prompt", "read", "search", "edit", "run", "web", "commit", "spawn", "end"];
 
 /**
+ * A flash of a later moment before the film begins. It names the step that it
+ * shows instead of repeating it, so that its words are always those of a step
+ * that the film has, and are approved and hidden along with it.
+ */
+export const ColdOpen = z.strictObject({
+  seconds: z.number().min(0.5).max(3),
+  step: z.string().describe("Id of the step that it shows. When there is none, it shows the last step"),
+  animation: z.string().max(120).optional().describe('The opening that plays, such as "core/power-cut", instead of one that is chosen. One that is missing is passed over'),
+});
+export type ColdOpen = z.infer<typeof ColdOpen>;
+
+/**
  * The editable cut. Everything the video will show is in here, which is what
  * makes the on-screen text review complete and a re-render independent of the
  * original session.
@@ -155,6 +167,7 @@ export const Storyboard = z.object({
     .boolean()
     .optional()
     .describe("Plays one step at a time. Otherwise steps of different subagents play side by side, which gets too busy to follow with more than two"),
+  open: ColdOpen.optional().describe("Plays before the first step. Without it, the film starts with that step"),
   steps: z.array(Step).min(2).max(160),
 });
 export type Storyboard = z.infer<typeof Storyboard>;

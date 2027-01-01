@@ -120,6 +120,10 @@ export function toAbstract(board: Storyboard): Storyboard {
       ...(meanwhile ? { meanwhile: meanwhile.map((deed) => ({ ...deed, agent: agent(deed.agent), text: deed.action === "read" || deed.action === "edit" ? path(deed.text) : words(3) })) } : {}),
     } as Step;
   });
+  const { open, ...rest } = board;
+  // The moment is known by the new id of its step, as the old one may be text.
+  const moment = ids[board.steps.findIndex(({ id }) => id === open?.step)] ?? (ids.at(-1) as string);
+  const opening = open && { open: { seconds: open.seconds, step: moment, ...(open.animation && ANIMATION.test(open.animation) ? { animation: open.animation } : {}) } };
   const repo = board.repo?.map((file) => ({ ...file, path: path(file.path) }));
-  return { ...board, ...(repo ? { repo } : {}), mode: "abstract", title: "A coding session", source: { harness: board.source.harness in HARNESSES ? board.source.harness : "agent" }, steps };
+  return { ...rest, ...opening, ...(repo ? { repo } : {}), mode: "abstract", title: "A coding session", source: { harness: board.source.harness in HARNESSES ? board.source.harness : "agent" }, steps };
 }

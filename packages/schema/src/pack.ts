@@ -9,9 +9,11 @@ import { ACTIONS, type Action } from "./storyboard.js";
  *
  * Version 2 added abstract mode: `abstract` in animations, `glyph`, and
  * `typeOnly`. Version 3 added upright frames: `frame.safe`, `safeArea`,
- * `safeBottom`, and `codeLane`.
+ * `safeBottom`, and `codeLane`. Version 4 added cold opens: `openings` in the
+ * manifest, in packs, and in sounds, `defineOpening`, `fitText`, and
+ * `headline`.
  */
-export const PACK_API = 3;
+export const PACK_API = 4;
 
 /** The oldest version that still works here. It goes up only when packs made for it no longer do. */
 export const OLDEST_PACK_API = 1;
@@ -37,10 +39,12 @@ export const PackManifest = z
     theme: z.string().optional().describe("The JSON file with the colors and fonts"),
     sounds: z.string().optional().describe("The JSON file with the sounds"),
     animations: z.partialRecord(z.enum(ACTIONS as [Action, ...Action[]]), z.array(z.string())).default({}).describe("Names of the animations by action, without the name of the pack"),
+    openings: z.record(z.string().regex(/^[\w.-]+$/), z.string().min(1).max(100)).default({}).describe("Names of the cold opens, each with a few words on what it looks like"),
   })
-  .superRefine(({ entry, theme, sounds, animations }, context) => {
+  .superRefine(({ entry, theme, sounds, animations, openings }, context) => {
     if (!entry && !theme && !sounds) context.addIssue({ code: "custom", message: "a pack needs an entry, a theme, or sounds" });
     if (!entry && Object.keys(animations).length > 0) context.addIssue({ code: "custom", path: ["animations"], message: "there is no entry that could hold these animations" });
+    if (!entry && Object.keys(openings).length > 0) context.addIssue({ code: "custom", path: ["openings"], message: "there is no entry that could hold these openings" });
   });
 export type PackManifest = z.infer<typeof PackManifest>;
 

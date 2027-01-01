@@ -42,6 +42,15 @@ export interface Slot {
   end: number;
 }
 
+/** Seconds that a cold open takes unless the storyboard says otherwise: whole frames at the usual rates. */
+export const OPEN_SECONDS = 1.3;
+
+/** Seconds before the first step, which is how long the cold open takes, if there is one. */
+export const leadOf = ({ open }: Pick<Storyboard, "open">): number => open?.seconds ?? 0;
+
+/** The step that a cold open shows. Steps can be deleted by hand, so this falls back on the last one. */
+export const openedStep = ({ steps, open }: Pick<Storyboard, "steps" | "open">): Step => steps.find(({ id }) => id === open?.step) ?? (steps.at(-1) as Step);
+
 /**
  * Lays the steps out in time.
  *
@@ -51,14 +60,16 @@ export interface Slot {
  * an edit waits while two others show their code, since nobody can read three.
  * A storyboard can also have its agents take turns, and then nothing overlaps.
  *
+ * A cold open comes before all of that and moves every step back.
+ *
  * This module is the part of the package that runs in the rendered page: it
  * has no validation, and so no dependencies.
  */
 export function schedule(board: Storyboard): Slot[] {
   const free = new Map<string, number>();
   const reading: number[] = [];
-  let previous = 0;
-  let latest = 0;
+  let previous = leadOf(board);
+  let latest = previous;
   return board.steps.map((step) => {
     const waits = board.inTurn || step.action === "commit" || step.action === "end" || step.action === "prompt";
     const code = step.action === "edit" && step.data.lines.length > 0;

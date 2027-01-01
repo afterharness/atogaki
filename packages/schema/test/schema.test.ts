@@ -49,11 +49,13 @@ test("a theme with a missing color, a color that is none, or no font file is ref
 });
 
 test("a pack's manifest has to bring something, and has no unknown parts", () => {
-  expect(parsePackManifest({ theme: "theme.json" })).toEqual({ api: PACK_API, theme: "theme.json", animations: {} });
+  expect(parsePackManifest({ theme: "theme.json" })).toEqual({ api: PACK_API, theme: "theme.json", animations: {}, openings: {} });
   expect(() => parsePackManifest({})).toThrow(/needs an entry, a theme, or sounds/);
   expect(() => parsePackManifest({ entry: "index.js", sound: "sounds.json" })).toThrow(/sound/);
   expect(() => parsePackManifest({ entry: "index.js", animations: { reads: ["scan"] } })).toThrow(/reads/);
   expect(() => parsePackManifest({ theme: "theme.json", animations: { read: ["scan"] } })).toThrow(/no entry/);
+  expect(parsePackManifest({ entry: "index.js", openings: { flash: "A flash" } }).openings).toEqual({ flash: "A flash" });
+  expect(() => parsePackManifest({ theme: "theme.json", openings: { flash: "A flash" } })).toThrow(/no entry that could hold these openings/);
 });
 
 test("a pack for another version of the API says so, whatever else is new in it", () => {

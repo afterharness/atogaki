@@ -120,6 +120,31 @@
       "description": "Plays one step at a time. Otherwise steps of different subagents play side by side, which gets too busy to follow with more than two",
       "type": "boolean"
     },
+    "open": {
+      "description": "Plays before the first step. Without it, the film starts with that step",
+      "type": "object",
+      "properties": {
+        "seconds": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 3
+        },
+        "step": {
+          "type": "string",
+          "description": "Id of the step that it shows. When there is none, it shows the last step"
+        },
+        "animation": {
+          "description": "The opening that plays, such as \"core/power-cut\", instead of one that is chosen. One that is missing is passed over",
+          "type": "string",
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "seconds",
+        "step"
+      ],
+      "additionalProperties": false
+    },
     "steps": {
       "minItems": 2,
       "maxItems": 160,
