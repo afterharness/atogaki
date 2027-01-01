@@ -76,8 +76,8 @@ async function checkRepeats(film: ComposeOptions & { board: Storyboard }): Promi
  * Tests a pack the way it will be used, on invented sessions.
  *
  * In each output size, it plays a film with every animation of the pack, one
- * with every action, one with almost no data, one with all text hidden, and a
- * tiny one that fails. It looks for script errors, blocked requests, and text
+ * with every action, one with almost no data, one with all text hidden, one
+ * with a large team, and a tiny one that fails. It looks for script errors, blocked requests, and text
  * that is too small or too pale. The pack is also tried in the other default
  * themes, its own theme on the other worlds, and frames are compared, since a
  * render must be repeatable.

@@ -235,22 +235,47 @@ const columnsOf = ({ width, height }: Frame, count: number) => (width > height ?
 
 const CELL = 84;
 
+/** Height of a cell with a single line in it. */
+const SLIM = 46;
+
+/** Whether the strip has one line for each subagent. In a square frame, the room for two lines each is better spent on the world and the code. */
+const isSlim = ({ width, height }: Frame, count: number) => width <= height && count > 2;
+
+const cellOf = (frame: Frame, count: number) => (isSlim(frame, count) ? SLIM : CELL);
+
 /** Height of the strip that `crewStrip` draws, with the space around it. */
-export const stripRoom = (frame: Frame, count: number): number => 28 + Math.ceil(count / columnsOf(frame, count)) * (CELL + 12);
+export const stripRoom = (frame: Frame, count: number): number => 28 + Math.ceil(count / columnsOf(frame, count)) * (cellOf(frame, count) + 12);
+
+/** Room for the lines that a subagent has added, next to its name. */
+const COUNT = "+10,000".length;
+
+/** One member in a single line: its name and the lines it has added, over its track. */
+function crewLine(g: Brush, scene: Scene, crew: Crew, member: CrewMember, name: string, box: Box, size: number): void {
+  const { colors } = scene.theme;
+  const [left, right, y] = [box.x + size * 1.9, box.x + box.w - size * 0.7, box.y + box.h * 0.43];
+  crewSign(g, scene, member, box.x + size, y, size * 0.9);
+  write(g, scene, name, left, y, { size, color: colors.onPanel, weight: 800 });
+  const lines = crewLines({ added: member.added, removed: 0 });
+  if (lines) write(g, scene, lines, right, y, { size, color: colors.good, align: "right" });
+  crewTrack(g, scene, crew, member, { x: left, y: box.y + box.h - 8, w: right - left, h: 4 });
+}
 
 /**
  * The overview for worlds that have none of their own: a strip along the top
  * of the frame with a cell for every subagent. `plate` draws the backing of a
- * cell, for worlds that only want another look.
+ * cell, for worlds that only want another look. Cells are lower in a square
+ * frame with three subagents or more.
  */
 export function crewStrip(g: Brush, scene: Scene, crew: Crew, plate?: (box: Box, member: CrewMember) => void): void {
   const { frame, theme } = scene;
   const count = crew.members.length;
   const columns = columnsOf(frame, count);
   const rows = Math.ceil(count / columns);
-  const high = rows * CELL + (rows - 1) * 12;
+  const slim = isSlim(frame, count);
+  const high = rows * cellOf(frame, count) + (rows - 1) * 12;
   const cells = crewCells({ x: 36, y: 28 - (1 - crew.presence) * (high + 40), w: frame.width - 72, h: high }, count, columns);
-  const names = crewNames(crew.members.map(({ name }) => name), Math.floor(((cells[0] as Box).w - 22 * 2.6) / (22 * 0.6)));
+  const size = slim ? 20 : 22;
+  const names = crewNames(crew.members.map(({ name }) => name), Math.floor(((cells[0] as Box).w - size * 2.6) / (size * 0.6)) - (slim ? COUNT + 1 : 0));
   for (const [index, member] of crew.members.entries()) {
     const box = cells[index] as Box;
     g.save();
@@ -264,7 +289,7 @@ export function crewStrip(g: Brush, scene: Scene, crew: Crew, plate?: (box: Box,
       rounded(g, { ...box, w: 7 }, 3);
       g.fill();
     }
-    crewEntry(g, scene, crew, member, names[index] as string, box);
+    (slim ? crewLine : crewEntry)(g, scene, crew, member, names[index] as string, box, size);
     g.restore();
   }
 }
