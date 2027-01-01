@@ -4,7 +4,7 @@ import * as change from "./change.js";
 import { city } from "./city.js";
 import * as light from "./light.js";
 import * as look from "./look.js";
-import { powerCut, searchlights, skyline } from "./openings.js";
+import { ascent, canyon, powerCut } from "./openings.js";
 import * as signal from "./signal.js";
 
 /**
@@ -27,5 +27,5 @@ export default definePack({
     works.constellation, works.periscope, works.echoMap, works.lift,
     works.vault, works.brownout, works.courier, works.hangar,
   ],
-  openings: [powerCut, searchlights, skyline],
+  openings: [powerCut, ascent, canyon],
 });
