@@ -176,6 +176,7 @@ atogaki library add reels
 | Codex | `~/.codex/sessions`, 2025 and 2026 formats | Real sessions |
 | OpenCode | Version 2 database, or an exported version 1 JSON file | Real sessions (database), fixture (export) |
 | Pi | `~/.pi/agent/sessions`, format version 3 | Fixtures written from its documentation |
+| Gemini CLI | `~/.gemini/tmp/<project>/chats`, JSONL and the older JSON | Fixtures written from the source of version 0.74, and one published session |
 
 Sessions are only ever read. Atogaki's own files live in `~/.atogaki`.
 
