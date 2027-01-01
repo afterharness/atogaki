@@ -420,6 +420,18 @@ export function glow(g: Brush, at: Point, radius: number, color: string, strengt
   g.restore();
 }
 
+/**
+ * Lets the edges of the frame sink into a color, which keeps the eye at one
+ * place. `strength` is how much is left of the color in the corners.
+ */
+export function vignette(g: Brush, { width, height }: { width: number; height: number }, at: Point, color: string, strength: number): void {
+  const shade = g.createRadialGradient(at.x, at.y, Math.min(width, height) * 0.32, at.x, at.y, Math.hypot(width, height) * 0.58);
+  shade.addColorStop(0, fade(color, 0));
+  shade.addColorStop(1, fade(color, strength));
+  g.fillStyle = shade;
+  g.fillRect(0, 0, width, height);
+}
+
 /** A point on a curve that rises from `a` and comes down on `b`. */
 export function arc(a: Point, b: Point, k: number, lift = 0.35): Point {
   const height = Math.hypot(b.x - a.x, b.y - a.y) * lift;

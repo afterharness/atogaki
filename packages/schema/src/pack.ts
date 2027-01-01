@@ -10,8 +10,8 @@ import { ACTIONS, type Action } from "./storyboard.js";
  * Version 2 added abstract mode: `abstract` in animations, `glyph`, and
  * `typeOnly`. Version 3 added upright frames: `frame.safe`, `safeArea`,
  * `safeBottom`, and `codeLane`. Version 4 added cold opens: `openings` in the
- * manifest, in packs, and in sounds, `defineOpening`, `fitText`, and
- * `headline`.
+ * manifest, in packs, and in sounds, `defineOpening`, `fitText`,
+ * `headline`, and `vignette`.
  */
 export const PACK_API = 4;
 
