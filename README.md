@@ -80,7 +80,7 @@ With version 0.3.0 or older, run the installer again instead. What is new in eac
 | --- | --- |
 | `--cut teaser` / `standard` / `deep` | Length |
 | `--commit <sha>` | Only the work behind one commit |
-| `--size 16:9` / `1:1` | Frame shape |
+| `--size 16:9` / `1:1` / `9:16` | Frame shape: wide, square, or upright for Shorts, Reels, and TikTok |
 | `--out reel.gif` | A small GIF, for pull requests |
 | `--mute` | No sound |
 

@@ -90,8 +90,8 @@ export interface RenderOptions {
   signal?: AbortSignal | undefined;
 }
 
-/** Width of GIFs. Full-size GIFs are too heavy for a pull request. */
-const GIF_WIDTH = 800;
+/** Width of GIFs, which is smaller for upright ones, as they are that much higher. Full-size GIFs are too heavy for a pull request. */
+const GIF_WIDTH = "'if(lt(iw,ih),540,800)'";
 
 /**
  * Renders a composition folder to a video file.

@@ -372,7 +372,7 @@ Making packs
 
 For pack test
   --animations <id,...>         test only these animations, which is faster
-  --size 16:9|1:1               test only this frame shape
+  --size 16:9|1:1|9:16          test only this frame shape
   --stills <folder>             save pictures of every animation and of a whole film
 
 Planning
@@ -393,7 +393,7 @@ Style, for plan, preview, and render
   --theme <name>                dawn, night, the theme of any pack, or a JSON file
 
 Rendering
-  --size 16:9|1:1               frame shape (default: 16:9)
+  --size 16:9|1:1|9:16          frame shape (default: 16:9)
   --out <file>                  output file; a .gif name makes a GIF
   --fps 30|60                   frames per second
   --mute                        leave out the pack's sounds; GIFs never have any

@@ -224,7 +224,7 @@ describe("the form", () => {
     await goTo(screen, "Shape");
     await screen.type(KEYS.left);
     await screen.type(KEYS.tab, KEYS.enter);
-    expect(onDone).toHaveBeenCalledWith(answers({ abstract: true, size: "1:1" }));
+    expect(onDone).toHaveBeenCalledWith(answers({ abstract: true, size: "9:16" }));
   });
 
   it("has a list to search for the world and the colors, which starts at the one of now", async () => {

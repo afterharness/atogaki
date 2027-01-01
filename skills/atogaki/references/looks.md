@@ -38,7 +38,7 @@ A pack is code from someone else. Tell the user its name and author, and ask bef
 | `--abstract` | `plan`, `render` | Hides all names, code, and text. The film then shows the work as light and invented signs |
 | `--cut teaser` / `standard` / `deep` | `plan` | Length |
 | `--seed <number>` | `plan` | A different mix of animations |
-| `--size 16:9` / `1:1` | `render` | Frame shape |
+| `--size 16:9` / `1:1` / `9:16` | `render` | Frame shape: wide, square, or upright. Use `9:16` for YouTube Shorts, Instagram Reels, and TikTok |
 | `--out <file>` | `render` | `.mp4`, or `.gif` for pull requests |
 | `--mute` | `render` | No sound. GIFs never have any |
 
