@@ -5,6 +5,7 @@ import { basename, dirname, extname, isAbsolute, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import type { RawEvent, SessionRef } from "../adapter.js";
+import { idsOf, parseFields, textOf } from "../protobuf.js";
 import { withDatabase } from "../sqlite.js";
 import { findJsonl, isObject, parseObject, peek, readJsonl, type Json } from "../util.js";
 import { changedAt } from "./ide.js";
@@ -17,7 +18,8 @@ function configFolders(): string[] {
   return [...new Set([...(own ? [own] : []), join(homedir(), ".cursor")])];
 }
 
-const partsOf = (content: unknown): Json[] => (Array.isArray(content) ? content.filter(isObject) : typeof content === "string" ? [{ type: "text", text: content }] : []);
+/** The parts of a message. One that is only text is a single part. */
+export const partsOf = (content: unknown): Json[] => (Array.isArray(content) ? content.filter(isObject) : typeof content === "string" ? [{ type: "text", text: content }] : []);
 
 /**
  * What a person typed, or an empty string. Cursor puts it in a tag, next to
@@ -33,13 +35,13 @@ function promptText(content: unknown): string {
 }
 
 /** How a call ended, as the model was told. */
-interface Reply {
+export interface Reply {
   text: string;
   isError: boolean;
 }
 
 /** Adds the result of a call to it, when it has one. */
-function settle(call: Call, reply: Reply | undefined): Call {
+export function settle(call: Call, reply: Reply | undefined): Call {
   if (!reply) return call;
   const ok = !reply.isError && !/^Error: /.test(reply.text);
   if (call.name !== "Shell") return { ...call, ok };
@@ -48,8 +50,8 @@ function settle(call: Call, reply: Reply | undefined): Call {
   return report ? { ...call, exit: Number(report[1]), output: report[2] ?? "" } : { ...call, ok, output: reply.text };
 }
 
-/** Translates messages in the order they were sent, from the chat store or a transcript. */
-function messageEvents(messages: Json[], who: { agent: string; parent?: string }, children: string[] = []): RawEvent[] {
+/** The results in these messages, by the id of their call. */
+export function repliesOf(messages: Json[]): Map<string, Reply> {
   const replies = new Map<string, Reply>();
   for (const message of messages) {
     if (message.role !== "tool") continue;
@@ -61,6 +63,12 @@ function messageEvents(messages: Json[], who: { agent: string; parent?: string }
       replies.set(String(part.toolCallId), { text, isError });
     }
   }
+  return replies;
+}
+
+/** Translates messages in the order they were sent, from the chat store or a transcript. */
+function messageEvents(messages: Json[], who: { agent: string; parent?: string }, children: string[] = []): RawEvent[] {
+  const replies = repliesOf(messages);
   const events: RawEvent[] = [];
   for (const [index, { role, content }] of messages.entries()) {
     const id = `${who.agent === "main" ? "" : `${who.agent}.`}m${index + 1}`;
@@ -91,40 +99,6 @@ function messageEvents(messages: Json[], who: { agent: string; parent?: string }
   return events;
 }
 
-/** Reads a number in the format that protobuf packs them in; null at the end of the data. */
-function varint(data: Uint8Array, start: number): { value: number; next: number } | null {
-  let value = 0;
-  for (let at = start, scale = 1; at < data.length; at++, scale *= 128) {
-    const byte = data[at] as number;
-    value += (byte & 127) * scale;
-    if (byte < 128) return { value, next: at + 1 };
-  }
-  return null;
-}
-
-/** The fields of a protobuf message that hold bytes, in order; null when it is not one. */
-function byteFields(data: Uint8Array): { field: number; bytes: Uint8Array }[] | null {
-  const fields: { field: number; bytes: Uint8Array }[] = [];
-  for (let at = 0; at < data.length; ) {
-    const key = varint(data, at);
-    if (!key) return null;
-    const wire = key.value % 8;
-    at = key.next;
-    if (wire === 1) at += 8;
-    else if (wire === 5) at += 4;
-    else if (wire === 0 || wire === 2) {
-      const number = varint(data, at);
-      if (!number) return null;
-      at = number.next;
-      if (wire === 0) continue;
-      if (at + number.value > data.length) return null;
-      fields.push({ field: Math.floor(key.value / 8), bytes: data.subarray(at, at + number.value) });
-      at += number.value;
-    } else return null;
-  }
-  return fields;
-}
-
 /** Settings of a chat, which its store keeps as JSON written in hexadecimal. */
 const storeMeta = (db: DatabaseSync): Json => parseObject(Buffer.from(String(db.prepare("select value from meta where key = '0'").get()?.value ?? ""), "hex").toString("utf8"));
 
@@ -148,13 +122,13 @@ function readMessages(db: DatabaseSync): { messages: Json[]; cwd?: string } {
   const order = new Set<string>();
   let cwd: string | undefined;
   for (const list of lists) {
-    const fields = byteFields(list) ?? [];
-    const ids = fields.filter(({ field, bytes }) => field === 1 && bytes.length === 32).map(({ bytes }) => Buffer.from(bytes).toString("hex"));
+    const fields = parseFields(list);
+    const ids = idsOf(fields, 1);
     if (ids.length === 0 || !ids.every((id) => messages.has(id))) continue;
     for (const id of ids) order.add(id);
-    const address = fields.find(({ field }) => field === 9);
+    const address = textOf(fields, 9);
     try {
-      if (address) cwd = fileURLToPath(Buffer.from(address.bytes).toString("utf8"));
+      if (address !== "") cwd = fileURLToPath(address);
     } catch {
       // A folder on another computer.
     }

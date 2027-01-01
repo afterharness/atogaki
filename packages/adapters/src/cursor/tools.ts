@@ -26,6 +26,7 @@ export interface Common {
   agent: string;
   parent?: string;
   t: number | null;
+  ms?: number;
 }
 
 /** The first of these arguments that is a string with something in it. */
@@ -40,6 +41,11 @@ const pathOf = (input: Json) => pick(input, "path", "targetFile", "target_file",
  */
 export function callEvents(call: Call, own: Common): RawEvent[] {
   const { name, input, ok } = call;
+  if (name === "CallDynamicTool" && typeof input.toolName === "string") {
+    const inner: Json = isObject(input.arguments) ? input.arguments : {};
+    // The agent's own tools can be called this way too.
+    if (input.namespace === "cursor") return callEvents({ ...call, name: input.toolName, input: inner }, own);
+  }
   const common = { ...own, ...(ok === undefined ? {} : { ok }) };
   if (call.denied) return [{ ...own, ok: false, kind: "gate", op: "denied", what: pick(input, "command") || pathOf(input) || summarize(input) || name }];
   switch (name) {
@@ -119,9 +125,11 @@ export function callEvents(call: Call, own: Common): RawEvent[] {
     case "task":
     case "task_v2": {
       const about = { kind: "agent" as const, role: pick(input, "description", "subagent_type", "subagentType", "name") || "agent", ...(call.child ? { child: call.child } : {}) };
-      const spawned: RawEvent = { ...own, ...about, op: "spawned" };
-      return ok === undefined ? [spawned] : [spawned, { ...common, ...about, id: `${own.id}.end`, op: "finished" }];
+      const { ms: _ms, ...start } = own;
+      const spawned: RawEvent = { ...start, ...about, op: "spawned" };
+      return ok === undefined ? [spawned] : [spawned, { ...start, ok, ...about, id: `${own.id}.end`, op: "finished" }];
     }
+    case "CallDynamicTool":
     case "CallMcpTool":
     case "call_mcp_tool": {
       const tool = pick(input, "toolName", "tool_name");
