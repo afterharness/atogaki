@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { formatSession, type SessionEvent } from "@atogaki/schema";
 import { userFolder } from "../src/cursor/ide.js";
 import { capture, cursor } from "../src/index.js";
+import { proto } from "./proto.js";
 
 const time = Date.parse("2026-01-05T10:00:00.000Z");
 let home: string;
@@ -182,6 +183,46 @@ test("reads a chat of the CLI, with what was summarized away and its subagent", 
   expect(refs).toMatchObject([{ id: CHAT, title: "Accept empty input", cwd: "/work/app", fidelity: { time: false, output: true } }]);
   const session = await capture(cursor, refs[0]!);
   expect(formatSession(session)).not.toContain("PRIVATE REASONING");
+  expect(session.events.map(line)).toMatchSnapshot();
+});
+
+/** Saves a chat the way the CLI of December 2026 does, with the details of each result for programs. */
+function save(id: string, meta: object, messages: object[]): void {
+  const db = database(join(home, ".cursor", "chats", "0123", id, "store.db"), "create table blobs (id text primary key, data blob); create table meta (key text primary key, value text);");
+  const put = (data: Buffer) => {
+    const hash = createHash("sha256").update(data).digest();
+    db.prepare("insert or ignore into blobs values (?, ?)").run(hash.toString("hex"), data);
+    return hash;
+  };
+  put(proto(...messages.map((message): [number, Buffer] => [1, put(Buffer.from(JSON.stringify(message)))]), [9, "file:///work/app"]));
+  db.prepare("insert into meta values ('0', ?)").run(Buffer.from(JSON.stringify({ agentId: id, ...meta })).toString("hex"));
+  db.close();
+}
+
+test("reads the details that newer versions of the CLI save, and a subagent from its own store", async () => {
+  const native = (toolName: string, args: object) => ["CallDynamicTool", { namespace: "cursor", toolName, arguments: args }] as const;
+  const asks = (...calls: (readonly [string, object])[]) => ({ role: "assistant", content: calls.map(([toolName, args], index) => ({ type: "tool-call", toolCallId: `${toolName}${index}${JSON.stringify(args).length}`, toolName, args })) });
+  const step = (call: readonly [string, object], text: string, output: object, isError = false) => {
+    const asked = asks(call);
+    return [asked, { role: "tool", content: [{ type: "tool-result", toolCallId: asked.content[0]!.toolCallId, result: text }], providerOptions: { cursor: { highLevelToolCallResult: { output, isError } } } }];
+  };
+  const query = (text: string) => ({ role: "user", content: `<user_query>${text}</user_query>` });
+  const todos = (...done: string[]) => ["Look", "Fix"].map((content, index) => ({ id: String(index), content, status: done[index] }));
+  save("main", { name: "Accept empty input" }, [
+    query("Make the parser accept empty input"),
+    ...step(native("TodoWrite", { merge: false, todos: todos("in_progress", "pending") }), "Updated", { success: { todos: todos("in_progress", "pending") } }),
+    ...step(["Shell", { command: "git push" }], "Rejected: not now", { rejected: { command: "git push", reason: "not now" } }, true),
+    ...step(["StrReplace", { path: "/work/app/a.ts", old_string: "two", new_string: "2" }], "Updated", { success: { beforeFullFileContent: "one\ntwo\n", afterFullFileContent: "one\n2\n" } }),
+    ...step(["Write", { path: "/work/app/b.ts", contents: "new\n" }], "Wrote", { success: { afterFullFileContent: "new\n" } }),
+    ...step(native("TodoWrite", { merge: true, todos: [{ id: "0", status: "completed" }] }), "Updated", { success: { todos: todos("completed", "pending"), wasMerge: true } }),
+    ...step(native("Shell", { command: "npm test" }), "Exit code: 1\n\nCommand output:\n\n```\n1 failed\n```\n", { failure: { exitCode: 1 } }),
+    ...step(native("Task", { description: "Check the docs" }), "The docs are fine.", { success: { agentId: "helper" } }),
+  ]);
+  save("helper", { subagentInfo: { parentAgentId: "main", typeName: "explore" } }, [query("Check the docs"), ...step(["Read", { path: "/work/app/README.md" }], "text", { success: {} })]);
+  const refs = await cursor.list();
+  expect(refs.map(({ id }) => id)).toEqual(["main"]);
+  const session = await capture(cursor, refs[0]!);
+  expect(formatSession(session)).not.toContain("not now");
   expect(session.events.map(line)).toMatchSnapshot();
 });
 

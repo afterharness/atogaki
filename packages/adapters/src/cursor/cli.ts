@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import type { RawEvent, SessionRef } from "../adapter.js";
 import { idsOf, parseFields, textOf } from "../protobuf.js";
 import { withDatabase } from "../sqlite.js";
-import { findJsonl, isObject, parseObject, peek, readJsonl, type Json } from "../util.js";
+import { diffHunks, findJsonl, isObject, parseObject, peek, readJsonl, type Json } from "../util.js";
 import { changedAt } from "./ide.js";
 import { callEvents, type Call } from "./tools.js";
 
@@ -38,13 +38,29 @@ function promptText(content: unknown): string {
 export interface Reply {
   text: string;
   isError: boolean;
+  /** The same for programs, which newer versions save next to it: one field that says how it ended, with the details. */
+  output: Json;
+}
+
+/** What the details of a result add to a call: the file before and after, all tasks, and the subagent. */
+function detailsOf({ success }: Json): Partial<Call> {
+  if (!isObject(success)) return {};
+  const { beforeFullFileContent: before, afterFullFileContent: after, todos, agentId } = success;
+  return {
+    ...(typeof after === "string" ? { change: { op: typeof before === "string" ? "modify" : "create", hunks: diffHunks(typeof before === "string" ? before : "", after) } } : {}),
+    ...(Array.isArray(todos) ? { todos } : {}),
+    ...(typeof agentId === "string" ? { child: agentId } : {}),
+  };
 }
 
 /** Adds the result of a call to it, when it has one. */
-export function settle(call: Call, reply: Reply | undefined): Call {
-  if (!reply) return call;
+export function settle(asked: Call, reply: Reply | undefined): Call {
+  if (!reply) return asked;
+  const call = { ...detailsOf(reply.output), ...asked };
   const ok = !reply.isError && !/^Error: /.test(reply.text);
-  if (call.name !== "Shell") return { ...call, ok };
+  if (reply.output.rejected) return { ...call, ok: false, denied: true };
+  const name = call.name === "CallDynamicTool" && call.input.namespace === "cursor" ? call.input.toolName : call.name;
+  if (name !== "Shell") return { ...call, ok };
   // The output is between two fences, and may have fences in it too.
   const report = /^Exit code: (-?\d+)(?:\n+Command output:\n+```\n([\s\S]*)\n```)?/.exec(reply.text);
   return report ? { ...call, exit: Number(report[1]), output: report[2] ?? "" } : { ...call, ok, output: reply.text };
@@ -59,8 +75,8 @@ export function repliesOf(messages: Json[]): Map<string, Reply> {
       if (part.type !== "tool-result") continue;
       const shown = partsOf(part.experimental_content).map((item) => String(item.text ?? "")).join("\n");
       const text = typeof part.result === "string" ? part.result : shown || JSON.stringify(part.result ?? "");
-      const isError = part.isError === true || message.providerOptions?.cursor?.highLevelToolCallResult?.isError === true;
-      replies.set(String(part.toolCallId), { text, isError });
+      const detailed = (part.providerOptions ?? message.providerOptions)?.cursor?.highLevelToolCallResult;
+      replies.set(String(part.toolCallId), { text, isError: part.isError === true || detailed?.isError === true, output: isObject(detailed?.output) ? detailed.output : {} });
     }
   }
   return replies;
@@ -136,14 +152,17 @@ function readMessages(db: DatabaseSync): { messages: Json[]; cwd?: string } {
   return { messages: [...order].map((id) => parseObject(messages.get(id))), ...(cwd ? { cwd } : {}) };
 }
 
-/** Opens a chat of the CLI; null when the database is not one. */
-export async function openStore(path: string): Promise<SessionRef | null> {
+/** The chat that started this one, when it is a subagent's. */
+const parentOf = (meta: Json): string | undefined => (isObject(meta.subagentInfo) && typeof meta.subagentInfo.parentAgentId === "string" ? meta.subagentInfo.parentAgentId : undefined);
+
+/** Opens a chat of the CLI; null when the database is not one, or is a subagent's. */
+export async function openStore(path: string, { agents = false } = {}): Promise<SessionRef | null> {
   const beside = parseObject(await readFile(join(dirname(path), "meta.json"), "utf8").catch(() => ""));
   const updated = await changedAt(path);
   try {
     return withDatabase(path, (db) => {
       const meta = storeMeta(db);
-      if (typeof meta.agentId !== "string") return null;
+      if (typeof meta.agentId !== "string" || (!agents && parentOf(meta))) return null;
       const { messages, cwd: named } = readMessages(db);
       const prompt = messages.filter(({ role }) => role === "user").map(({ content }) => promptText(content)).find((text) => text !== "");
       if (!prompt) return null;
@@ -164,8 +183,14 @@ export async function openStore(path: string): Promise<SessionRef | null> {
   }
 }
 
-/** The transcripts of a chat's subagents, by id. Both the CLI and the editor write them. */
-async function subagents(id: string, beside?: string): Promise<Map<string, string>> {
+/**
+ * The chats of a chat's subagents, by id. Both the CLI and the editor write
+ * transcripts of them, and newer versions of the CLI also give each a store
+ * like its parent's, which has results.
+ */
+async function subagents(id: string, path: string): Promise<Map<string, string>> {
+  const isStore = extname(path) === ".db";
+  const beside = isStore ? undefined : dirname(path);
   const folders = beside ? [beside] : [];
   for (const config of configFolders()) {
     for (const project of await readdir(join(config, "projects")).catch(() => [])) {
@@ -178,6 +203,15 @@ async function subagents(id: string, beside?: string): Promise<Map<string, strin
       if (name.endsWith(".jsonl")) found.set(basename(name, ".jsonl"), join(folder, "subagents", name));
     }
   }
+  const chats = dirname(dirname(path));
+  for (const name of isStore ? await readdir(chats).catch(() => []) : []) {
+    const store = join(chats, name, "store.db");
+    try {
+      if (existsSync(store) && withDatabase(store, (db) => parentOf(storeMeta(db))) === id) found.set(name, store);
+    } catch {
+      // One that cannot be read has its transcript.
+    }
+  }
   return found;
 }
 
@@ -187,13 +221,15 @@ const readTranscript = async (path: string): Promise<Json[]> => {
   return rows;
 };
 
-export async function readCli(ref: SessionRef): Promise<RawEvent[]> {
-  const isStore = extname(ref.path) === ".db";
-  const messages = isStore ? withDatabase(ref.path, (db) => readMessages(db).messages) : await readTranscript(ref.path);
-  const children = await subagents(ref.id, isStore ? undefined : dirname(ref.path));
-  const events = messageEvents(messages, { agent: "main" }, [...children.keys()]);
-  for (const [agent, path] of children) {
-    const inner = messageEvents(await readTranscript(path), { agent, parent: "main" });
+/** Reads a chat, and the chats of its subagents where they were started. */
+export async function readCli({ id, path }: { id: string; path: string }, who: { agent: string; parent?: string } = { agent: "main" }, seen = new Set<string>()): Promise<RawEvent[]> {
+  if (seen.has(path)) return [];
+  seen.add(path);
+  const messages = extname(path) === ".db" ? withDatabase(path, (db) => readMessages(db).messages) : await readTranscript(path);
+  const children = await subagents(id, path);
+  const events = messageEvents(messages, who, [...children.keys()]);
+  for (const [agent, own] of children) {
+    const inner = await readCli({ id: agent, path: own }, { agent, parent: who.agent }, seen);
     // Without a clock, the order of the events is all that says when something happened.
     const start = events.findIndex((event) => event.kind === "agent" && event.child === agent);
     events.splice(start < 0 ? events.length : start + 1, 0, ...inner);

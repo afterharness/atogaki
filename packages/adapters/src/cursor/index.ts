@@ -16,7 +16,7 @@ import { listIde, readIde } from "./ide.js";
  *
  * Cursor publishes none of these formats. This was written from what other
  * projects found out about them, and checked against the editor's database of
- * 2025. Cursor became Grok Build on November 30, 2026, whose new chats the
+ * 2025 and a chat of the CLI of December 2026. Cursor became Grok Build on November 30, 2026, whose new chats the
  * adapter of that name reads.
  */
 export const cursor: Adapter = {
@@ -33,7 +33,7 @@ export const cursor: Adapter = {
   },
 
   async open(path) {
-    if (basename(path) === "store.db") return openStore(path);
+    if (basename(path) === "store.db") return openStore(path, { agents: true });
     return extname(path) === ".jsonl" ? openTranscript(path) : null;
   },
 

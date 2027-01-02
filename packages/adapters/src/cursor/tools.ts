@@ -16,6 +16,8 @@ export interface Call {
   hits?: number;
   /** What an edit did, when the store knows better than the arguments. */
   change?: { op: "create" | "modify"; hunks: DiffLine[][] };
+  /** The whole list of tasks after this call, as a call can name only those that changed. */
+  todos?: unknown[];
   /** The subagent it started. */
   child?: string;
 }
@@ -113,7 +115,7 @@ export function callEvents(call: Call, own: Common): RawEvent[] {
       }));
     case "TodoWrite":
     case "todo_write": {
-      const todos: Json[] = Array.isArray(input.todos) ? input.todos.filter((todo: unknown) => isObject(todo) && typeof todo.content === "string") : [];
+      const todos: Json[] = [call.todos, input.todos].find(Array.isArray)?.filter((todo: unknown) => isObject(todo) && typeof todo.content === "string") ?? [];
       if (todos.length === 0) break;
       const done = todos.filter((todo) => /completed/i.test(String(todo.status))).length;
       return [{ ...common, kind: "plan", tasks: todos.map((todo) => todo.content), done, total: todos.length }];
