@@ -116,6 +116,22 @@ test("reads tools in the formats of older versions, on their own and inside a re
   expect((await capture(antigravity, ref!)).events.map(line)).toMatchSnapshot("events");
 });
 
+test("looks up the middle of a long output in the session's own folder, and nowhere else", async () => {
+  const cut = "Command exited with code 1.\n\nCommand output:\nstart\n<truncated 9000 bytes>\nend\n";
+  const path = save("long", [
+    prompt("Run the tests", 0),
+    tool("run_command", { CommandLine: "npm test" }, [1, 2], cut, [`${core}.RunCommand`, proto([1, 1])]),
+    { ...tool("run_command", { CommandLine: "npm run lint" }, [3, 4], ""), payload: [[140, proto([2, proto([1, cut], [7, `file://${join(home, "secret.txt")}`])])]] },
+  ]);
+  writeFileSync(join(home, "secret.txt"), "a secret");
+  const step = join(app, "brain", "long", ".system_generated", "steps", "1");
+  mkdirSync(step, { recursive: true });
+  writeFileSync(join(step, "output.txt"), "Command exited with code 1.\n\nCommand output:\nstart\nFAIL the middle\nend\n");
+  const ref = await antigravity.open(path);
+  const tails = (await capture(antigravity, ref!)).events.flatMap((event) => (event.kind === "shell" ? [event.tail] : []));
+  expect(tails).toEqual([["start", "FAIL the middle", "end"], ["start", "<truncated 9000 bytes>", "end"]]);
+});
+
 test("lists a conversation once that two apps have, and one from before databases by its transcript", async () => {
   save("shared", [prompt("Fix it", 0)], [], join(home, ".gemini", "antigravity"));
   save("shared", [prompt("Fix it", 0)]);

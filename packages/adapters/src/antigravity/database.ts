@@ -9,7 +9,7 @@ import { changedAt } from "../cursor/ide.js";
 import { bytesOf, messageOf, messagesOf, numberOf, numbersOf, parseFields, textOf, type Field } from "../protobuf.js";
 import { withDatabase } from "../sqlite.js";
 import { parseObject, splitHunks } from "../util.js";
-import { callEvents, finishedTask, promptText, rolesIn, taskOf, type Call } from "./tools.js";
+import { callEvents, finishedTask, promptText, rolesIn, taskOf, wholeResult, type Call } from "./tools.js";
 
 /** Types of steps that are not a tool. */
 const PROMPT = 14;
@@ -153,6 +153,7 @@ export function readDatabase(path: string, who: { agent: string; parent?: string
     }),
   );
   const prefix = who.agent === "main" ? "" : `${who.agent}.`;
+  const folder = join(dirname(dirname(path)), "brain", basename(path, ".db"));
   const events: RawEvent[] = [];
   let last: number | null = null;
   for (const step of steps) {
@@ -190,7 +191,8 @@ export function readDatabase(path: string, who: { agent: string; parent?: string
     const task = taskOf(call.result ?? "");
     const end = task === undefined ? undefined : finished.get(task);
     const until = end?.t ?? ended;
-    events.push(...callEvents({ ...call, name, input, ...(end ? { result: end.result, output: "" } : {}) }, { ...own, ...(started !== undefined && until !== undefined ? { ms: Math.max(0, until - started) } : {}) }));
+    const result = wholeResult(folder, index, end?.result ?? call.result ?? "");
+    events.push(...callEvents({ ...call, name, input, result, ...(end ? { output: "" } : {}) }, { ...own, ...(started !== undefined && until !== undefined ? { ms: Math.max(0, until - started) } : {}) }));
   }
   return events;
 }

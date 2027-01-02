@@ -3,7 +3,7 @@ import { basename, dirname } from "node:path";
 import type { RawEvent, SessionRef } from "../adapter.js";
 import { isObject, millis, pick, readJsonl, type Json } from "../util.js";
 import { summaryOf } from "./database.js";
-import { callEvents, finishedTask, promptText, rolesIn, taskOf, type Call } from "./tools.js";
+import { callEvents, finishedTask, promptText, rolesIn, taskOf, wholeResult, type Call } from "./tools.js";
 
 /** The folder of a conversation's own files, which has its id, from the path of its transcript. */
 const ownFolder = (path: string): string => dirname(dirname(dirname(path)));
@@ -81,7 +81,8 @@ export async function* readTranscript(path: string): AsyncIterable<RawEvent> {
       }
       const task = finished.get(taskOf(came.result ?? "") ?? -1);
       const ms = task?.t && common.t ? { ms: Math.max(0, task.t - common.t) } : {};
-      yield* callEvents({ ...came, name, input, ...(task ? { result: task.result } : {}) }, { ...common, ...ms });
+      const text = wholeResult(ownFolder(path), result?.step_index ?? -1, task?.result ?? came.result ?? "");
+      yield* callEvents({ ...came, name, input, result: text }, { ...common, ...ms });
     }
   }
 }

@@ -1,3 +1,5 @@
+import { readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import type { DiffLine } from "@atogaki/schema";
 import type { RawEvent } from "../adapter.js";
 import { countHunks, hostOf, isObject, pick, replaceHunk, summarize, toLines, type Json } from "../util.js";
@@ -51,6 +53,26 @@ function cleanOutput(result: string): string {
   const [head = "", ...output] = result.split(/^Command output:\n/m);
   const text = output.length > 0 ? output.join("Command output:\n") : head.split("\n").filter((line) => !AROUND.test(line)).join("\n");
   return text.replace(/\n\s*Log: file:\S+\s*$/, "").trim();
+}
+
+/** More than this is not worth reading for the few lines that a video shows. */
+const MAX_OUTPUT = 5_000_000;
+
+/**
+ * A result in full. Antigravity cuts the middle out of a long one, where the
+ * test that failed can be, and keeps all of it in a file of its own.
+ *
+ * The result names that file, but only the place where it should be is looked
+ * at: a session can come from someone else, and could name any file.
+ */
+export function wholeResult(folder: string, step: number, result: string): string {
+  if (!/<truncated \d+ /.test(result)) return result;
+  const path = join(folder, ".system_generated", "steps", String(step), "output.txt");
+  try {
+    return statSync(path).size > MAX_OUTPUT ? result : readFileSync(path, "utf8");
+  } catch {
+    return result;
+  }
 }
 
 /** The exit code that the text of a result names; undefined when it does not tell. */
