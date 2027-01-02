@@ -1,5 +1,5 @@
 import type { Cut, Deed, FileChange, Session, SessionEvent, Step, Storyboard, Tier } from "@atogaki/schema";
-import { duration } from "@atogaki/schema/browser";
+import { duration, OPEN_SECONDS } from "@atogaki/schema/browser";
 import { creditModels } from "./credit.js";
 import type { Slice } from "./slice.js";
 import { CROWD, fileChanges, gather, type Material, type Moment } from "./moments.js";
@@ -8,6 +8,7 @@ import type { Act } from "./phases.js";
 import { CHECKS, covers, scopeOf } from "./scope.js";
 import { measure, score, tierOf } from "./score.js";
 import { TEST_FILE } from "./struggle.js";
+import { NO_OPEN, withOpen } from "./open.js";
 import { clip, hash, shortenPrompt } from "./text.js";
 
 /** Seconds of video each tier earns, from its easiest session to its hardest. */
@@ -67,6 +68,8 @@ export interface DirectOptions {
   /** The commit this film is about. Its subject is shown where a prompt would be. */
   commit?: { sha: string; subject: string };
   seed?: number;
+  /** The cold open: "any", the id of an opening, or "none", which is the same as leaving it out. */
+  open?: string;
   /** The storyboard will be made abstract, so edits need no time for reading code. */
   abstract?: boolean;
 }
@@ -441,7 +444,7 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
   const words = text.split(/\s+/).length;
   const opening = text ? tidy(commit ? 2 : Math.min(5, 1.6 + words * 0.11)) : 0;
   const rest = material.moments.filter((moment) => moment.action !== "prompt" || (!commit && moment.data.text !== text));
-  const room = target(value, tier, cut) - opening - ENDING;
+  const room = target(value, tier, cut) - opening - ENDING - (options.open && options.open !== NO_OPEN ? OPEN_SECONDS : 0);
   const inTurn = isCrowd(rest);
   const chosen = explain(rest, choose(rest, material.acts, room, inTurn), room, commit !== undefined, inTurn);
   const also = background(material.moments, chosen, material.files, inTurn ? ALSO_IN_CROWD : ALSO);
@@ -464,7 +467,7 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
   const repo = (session.repo ?? []).filter((file, index) => shown.has(file.path) || index < SCENERY);
   const models = creditModels(session.events, session.header.model);
   const title = titleOf(options.title ?? commit?.subject ?? session.header.title ?? text);
-  return {
+  const board: Storyboard = {
     v: 2,
     title,
     source: {
@@ -485,4 +488,5 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
     ...(inTurn ? { inTurn } : {}),
     steps: drafts.map((draft, index) => ({ id: `s${index + 1}`, ...draft }) as Step),
   };
+  return options.open ? withOpen(board, options.open) : board;
 }

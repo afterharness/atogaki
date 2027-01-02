@@ -19,6 +19,11 @@ export interface FilmData {
   strict?: Record<string, Record<string, string[]>>;
   /** Set by pack tests to play certain animations instead of choosing some. */
   cast?: Casting;
+  /**
+   * The cold opens before the film: one at most, except in pack tests, which
+   * play all of them after each other.
+   */
+  openings?: { id: string; step: string; seconds: number }[];
 }
 
 /** How often the camera's path is worked out, per second. */
@@ -134,12 +139,14 @@ export class Film {
   private readonly course: Course | undefined;
 
   constructor(data: FilmData, private readonly world: World, private readonly worldId = "") {
-    this.board = data.board;
+    // The film's own clock starts with its first step, whatever comes before that.
+    const { open: _open, ...board } = data.board;
+    this.board = board;
     this.theme = data.theme;
     this.frame = FRAMES[data.size];
-    this.slots = schedule(data.board);
-    this.duration = duration(data.board);
-    this.steps = data.board.steps.map((step, index) => ({ step, ...(this.slots[index] as Slot) }));
+    this.slots = schedule(board);
+    this.duration = duration(board);
+    this.steps = board.steps.map((step, index) => ({ step, ...(this.slots[index] as Slot) }));
     this.files = this.trackFiles();
     this.byPath = new Map(this.files.map((file) => [file.info.path, file]));
     this.verdicts = this.judge();

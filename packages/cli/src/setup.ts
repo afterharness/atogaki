@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
-import { titleOf, toAbstract } from "@atogaki/director";
+import { ANY_OPEN, NO_OPEN, titleOf, toAbstract } from "@atogaki/director";
 import { listPacks } from "@atogaki/packs";
-import { matches, playable, resolvePack, resolveTheme, type PackRef } from "@atogaki/render";
+import { matches, openingIds, playable, resolvePack, resolveTheme, type PackRef } from "@atogaki/render";
 import { Cut, duration, Size } from "@atogaki/schema";
 import type { Policy, Style } from "./policy.js";
 import { commitWorks, draft, wholeSession, type Opened, type Work } from "./sessions.js";
@@ -25,6 +25,8 @@ export interface Answers {
   theme: string | null;
   joining: string[];
   animations: string[];
+  /** "none", "any", or the id of a cold open, which may be one of a pack that is no longer in use. */
+  open: string;
   size: Size;
   format: Format;
   /** Null for the usual rate of the format. */
@@ -112,7 +114,7 @@ function inUse({ pack, joining }: Answers, { packs }: Choices): PackRef[] {
 }
 
 /** The look that was chosen. What only concerns packs that are no longer in use is left out, as a storyboard may not mention it. */
-export function styleOf(answers: Answers, choices: Choices): Style {
+export function styleOf(answers: Answers, choices: Choices): Omit<Style, "open"> {
   const joining = answers.joining.filter((name) => name !== answers.pack && name !== "core");
   const ids = playable([], inUse(answers, choices)).map(({ id }) => id);
   const animations = answers.animations.filter((pattern) => ids.some((id) => matches(id, pattern.replace(/^!/, ""))));
@@ -124,9 +126,14 @@ export function styleOf(answers: Answers, choices: Choices): Style {
   };
 }
 
+/** The cold open that was chosen. One that went with its pack makes room for any other. */
+const openIn = (answers: Answers, choices: Choices): string =>
+  [NO_OPEN, ANY_OPEN, ...inUse(answers, choices).flatMap(openingIds)].includes(answers.open) ? answers.open : ANY_OPEN;
+
 /** The planning options that were chosen. */
-export const planOf = (answers: Answers) => ({
+export const planOf = (answers: Answers, choices: Choices) => ({
   cut: answers.cut,
+  ...(answers.open === NO_OPEN ? {} : { open: openIn(answers, choices) }),
   ...(answers.title.trim() ? { title: answers.title.trim() } : {}),
   ...(answers.seed ? { seed: Number(answers.seed) } : {}),
   ...(answers.abstract ? { abstract: true } : {}),
@@ -141,18 +148,18 @@ interface Outline {
 const outlines = new WeakMap<Work, Map<string, Outline>>();
 
 /**
- * Plans a work, once for every length with and without its text. The form asks
+ * Plans a work, once for every length with and without its text, and with and without a cold open. The form asks
  * with every key, and planning a session of many hours takes longer than
  * typing a letter does.
  * @throws when it has nothing to show.
  */
-function planned(work: Work, cut: Cut, abstract: boolean): Outline {
+function planned(work: Work, cut: Cut, abstract: boolean, open = NO_OPEN): Outline {
   const known = outlines.get(work) ?? new Map<string, Outline>();
   outlines.set(work, known);
-  const key = `${cut} ${abstract}`;
+  const key = `${cut} ${abstract} ${open}`;
   let found = known.get(key);
   if (!found) {
-    const full = draft(work, { cut, abstract });
+    const full = draft(work, { cut, abstract, open });
     const board = abstract ? toAbstract(full) : full;
     found = { title: board.title, seconds: duration(board) };
     known.set(key, found);
@@ -163,7 +170,7 @@ function planned(work: Work, cut: Cut, abstract: boolean): Outline {
 /** The title and the length that a video will have, before it is planned for good. */
 export function outline(answers: Answers, choices: Choices): Outline {
   const abstract = isAbstract(answers, choices);
-  const { title, seconds } = planned(workOf(answers, choices), answers.cut, abstract);
+  const { title, seconds } = planned(workOf(answers, choices), answers.cut, abstract, answers.open === NO_OPEN ? NO_OPEN : ANY_OPEN);
   const typed = answers.title.trim();
   // An abstract film goes by a title of its own, whatever is typed.
   return { title: typed && !abstract ? titleOf(typed) : title, seconds };
@@ -280,6 +287,27 @@ function animationsRow(answers: Answers, choices: Choices): Row {
   };
 }
 
+/**
+ * The cold opens of the packs in use. Those of the core pack are only offered
+ * where there are no others, as they are made for the city, but one that was
+ * asked for by name stays.
+ */
+function openRow(answers: Answers, choices: Choices): Row {
+  const packs = inUse(answers, choices);
+  const offered = packs.filter(({ id }) => id !== "core" || answers.pack === "core");
+  const from = offered.some((pack) => openingIds(pack).length > 0) ? offered : packs;
+  const open = openIn(answers, choices);
+  const own = packs.flatMap((pack) => Object.entries(pack.openings).map(([name, help]) => ({ value: `${pack.id}/${name}`, label: `${pack.id}/${name}`, help: `${help}.`, isOffered: from.includes(pack) })));
+  return {
+    id: "open", label: "Cold open", group: "look", many: true,
+    ...choice({ ...answers, open }, "open", [
+      { value: NO_OPEN, label: "off", help: "Starts with the prompt." },
+      { value: ANY_OPEN, label: "any", help: "Starts with a second of something striking. Atogaki picks one of these." },
+      ...own.filter(({ value, isOffered }) => isOffered || value === open),
+    ]),
+  };
+}
+
 function fpsRow(answers: Answers): Row {
   const usual = answers.format === "gif" ? 15 : 30;
   const rates = [usual, usual * 2];
@@ -321,6 +349,7 @@ export function rowsOf(answers: Answers, choices: Choices): Row[] {
     themeRow(answers, choices),
     joiningRow(answers, choices),
     animationsRow(answers, choices),
+    openRow(answers, choices),
     { id: "seed", label: "Mix", group: "look", kind: "text", text: answers.seed, empty: "automatic", help: "Any number gives another mix of the same animations.", change: (typed) => ({ seed: typed.replace(/\D/g, "").slice(0, 9) }) },
     { id: "size", label: "Shape", group: "file", ...choice(answers, "size", [{ value: "16:9", label: "16:9", help: "Wide, 1920 × 1080." }, { value: "1:1", label: "1:1", help: "Square, 1080 × 1080." }, { value: "9:16", label: "9:16", help: "Upright, 1080 × 1920. For Shorts, Reels, and TikTok." }]) },
     {
@@ -348,10 +377,11 @@ export function rowsOf(answers: Answers, choices: Choices): Row[] {
 /** The answers in a few words, to be left in the terminal. */
 export function summary(answers: Answers, choices: Choices): string[] {
   const rows = rowsOf(answers, choices);
-  return ["pack", "theme", "abstract", "sha", "cut", "size", "format"].flatMap((id) => {
+  return ["pack", "theme", "open", "abstract", "sha", "cut", "size", "format"].flatMap((id) => {
     const row = rows.find((item) => item.id === id);
-    if (row?.kind !== "choice" || (row.at === 0 && ["theme", "sha"].includes(id))) return [];
+    if (row?.kind !== "choice" || (row.at === 0 && ["theme", "open", "sha"].includes(id))) return [];
     const label = row.options[row.at]?.label ?? "";
+    if (id === "open") return [`opens with ${label}`];
     return id === "abstract" ? (label === "abstract" ? [label] : []) : [label];
   });
 }

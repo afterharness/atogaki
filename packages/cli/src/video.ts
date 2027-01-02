@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { hasBlockedName } from "@atogaki/adapters";
-import { toAbstract } from "@atogaki/director";
+import { ANY_OPEN, NO_OPEN, toAbstract, withOpen } from "@atogaki/director";
 import type { Reel } from "@atogaki/library";
-import { compose, highlight, locate, pictures, render, sheet } from "@atogaki/render";
+import { castOf, compose, highlight, locate, openingIds, pictures, render, resolvePack, sheet } from "@atogaki/render";
 import { duration, harnessName, onScreenText, schedule, type Size, type Storyboard } from "@atogaki/schema";
 import { recordReel } from "./library.js";
 import type { Output, Rendered } from "./output.js";
@@ -25,7 +25,7 @@ export type Note = (text: string) => void;
  * stay as they are. Paths become absolute, because a storyboard is often
  * rendered from another folder.
  */
-export function restyle<T extends Partial<Style>>(board: T, { pack, theme, with: joining, animations }: Partial<Style>): T {
+export function restyle<T extends Partial<Omit<Style, "open">>>(board: T, { pack, theme, with: joining, animations }: Partial<Style>): T {
   return {
     ...board,
     ...(pack ? { pack: locate(pack) } : {}),
@@ -33,6 +33,30 @@ export function restyle<T extends Partial<Style>>(board: T, { pack, theme, with:
     ...(joining?.length ? { with: joining.map((name) => locate(name)) } : {}),
     ...(animations?.length ? { animations } : {}),
   };
+}
+
+/** One style on top of another, with the choice of a cold open too. */
+export const onTop = (style: Partial<Style>, over: Partial<Style>): Partial<Style> => ({ ...restyle(style, over), ...(over.open === undefined ? {} : { open: over.open }) });
+
+/** Gives a storyboard another look, and the cold open that goes with it. */
+export function dress(board: Storyboard, style: Partial<Style>): Storyboard {
+  const next = restyle(board, style);
+  return style.open === undefined ? next : withOpen(next, style.open);
+}
+
+/**
+ * Makes sure that a cold open someone just named is there, so that a typing
+ * mistake does not end up as another one.
+ * @throws naming those that there are.
+ */
+export async function checkOpen(name: string | undefined, { pack, with: joining = [] }: Pick<Style, "pack" | "with">): Promise<void> {
+  if (name === undefined || name === ANY_OPEN || name === NO_OPEN) return;
+  const [main, core, ...others] = await Promise.all([pack, "core", ...joining].map((item) => resolvePack(item)));
+  if (!main || !core) return;
+  const { packs } = castOf(main, others, core);
+  const ids = packs.flatMap(openingIds);
+  if (ids.includes(name)) return;
+  throw new Error(`there is no cold open "${name}" in ${packs.map(({ id }) => id).join(", ")}; there are ${ids.join(", ")}. For one of another pack, let that pack join in`);
 }
 
 /**
@@ -180,18 +204,21 @@ const spread = <T>(items: T[], room: number): T[] =>
   items.length <= room ? items : Array.from({ length: room }, (_, index) => items[Math.round((index * (items.length - 1)) / (room - 1))] as T);
 
 /**
- * Draws one picture of every step, at its best moment. Of a long film, it
+ * Draws one picture of the cold open and of every step, at its best moment. Of a long film, it
  * draws as many as fit on a sheet.
  * @param board the storyboard as it is to be drawn: styled, and with its
  * policy applied.
- * @param options.steps ids of the steps to draw, instead of all.
+ * @param options.steps ids of the steps to draw, instead of all. The cold open is "open".
  * @throws when its text is not approved, or there is no such step.
  */
 export async function takeFrames(project: Project, board: Storyboard, { size, steps = [], signal }: { size: Size; steps?: string[] | undefined; signal?: AbortSignal | undefined }, onNote: Note): Promise<Frames> {
   await checkApproval(board);
-  const missing = steps.find((id) => !board.steps.some((step) => step.id === id));
+  const all = [
+    ...(board.open ? [{ step: "open", second: highlight({ start: 0, end: board.open.seconds }) }] : []),
+    ...schedule(board).map((slot, index) => ({ step: board.steps[index]?.id as string, second: highlight(slot) })),
+  ];
+  const missing = steps.find((id) => !all.some(({ step }) => step === id));
   if (missing) throw new Error(`there is no step ${missing}`);
-  const all = schedule(board).map((slot, index) => ({ step: board.steps[index]?.id as string, second: highlight(slot) }));
   const frames = spread(steps.length > 0 ? all.filter(({ step }) => steps.includes(step)) : all, MOST_FRAMES);
   const dir = workFolder(project);
   try {

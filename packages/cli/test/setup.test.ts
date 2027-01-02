@@ -48,7 +48,7 @@ describe("the questions", () => {
   it("leave out what makes no difference", async () => {
     const ids = async (more: Partial<Answers>, choice: Partial<Choices> = {}) => rowsOf(answers(more), await choices(choice)).map(({ id }) => id);
     const all = await ids({});
-    expect(all).toEqual(["abstract", "sha", "cut", "title", "pack", "theme", "with", "animations", "seed", "size", "format", "fps", "mute", "draft", "docker", "file"]);
+    expect(all).toEqual(["abstract", "sha", "cut", "title", "pack", "theme", "with", "animations", "open", "seed", "size", "format", "fps", "mute", "draft", "docker", "file"]);
     expect(await ids({ format: "gif" })).toEqual(all.filter((id) => id !== "mute"));
     expect(await ids({ abstract: true })).toEqual(all.filter((id) => id !== "title"));
     expect(await ids({}, { works: (await choices()).works.slice(0, 1) })).toEqual(all.filter((id) => id !== "sha"));
@@ -120,6 +120,33 @@ describe("animations", () => {
     const now = answers({ pack: "arcade", joining: ["arcade", "blueprint"], animations: ["!arcade/boss", "!blueprint/plot", "!terminal/zen", "core/scan"] });
     expect(styleOf(now, all)).toEqual({ pack: "arcade", with: ["blueprint"], animations: ["!arcade/boss", "!blueprint/plot", "core/scan"], theme: undefined });
     expect(styleOf({ ...now, pack: "core", joining: [] }, all)).toEqual({ pack: "core", with: undefined, animations: ["core/scan"], theme: undefined });
+  });
+});
+
+describe("the cold open", () => {
+  const row = async (now: Answers, more: Partial<Choices> = {}) => rowOf(rowsOf(now, await choices(more)).find(({ id }) => id === "open"), "choice");
+  /** Arcade with an opening of its own, whichever version comes with Atogaki. */
+  const packs = async () => (await choices()).packs.map((pack) => (pack.name === "arcade" ? { ...pack, ref: { ...pack.ref, openings: { boss: "The boss is here" } } } : { ...pack, ref: { ...pack.ref, openings: pack.name === "core" ? pack.ref.openings : {} } }));
+
+  it("is off unless someone asks for one of those that the packs have", async () => {
+    const { options, at } = await row(answers());
+    expect([options[at]?.label, options[1]?.label]).toEqual(["off", "any"]);
+    expect(options.slice(2).map(({ label }) => label)).toEqual(["core/power-cut", "core/ascent", "core/canyon"]);
+    expect(options[2]).toMatchObject({ help: "The power fails, and one building keeps its light.", change: { open: "core/power-cut" } });
+  });
+
+  it("is one of the pack in use, or of the city for a pack without any", async () => {
+    const shelf = { packs: await packs() };
+    const labels = async (pack: string, open = "none") => (await row(answers({ pack, open }), shelf)).options.slice(2).map(({ label }) => label);
+    expect(await labels("arcade")).toEqual(["arcade/boss"]);
+    expect(await labels("arcade", "core/ascent")).toEqual(["arcade/boss", "core/ascent"]);
+    expect(await labels("blueprint")).toEqual(["core/power-cut", "core/ascent", "core/canyon"]);
+  });
+
+  it("becomes any other when its pack is no longer in use", async () => {
+    const all = await choices({ packs: await packs() });
+    expect(planOf(answers({ pack: "arcade", open: "arcade/boss" }), all)).toMatchObject({ open: "arcade/boss" });
+    expect(planOf(answers({ pack: "core", open: "arcade/boss" }), all)).toMatchObject({ open: "any" });
   });
 });
 
@@ -203,16 +230,16 @@ describe("atogaki on its own", () => {
     work();
     writeFileSync(join(root, "home", "config.json"), JSON.stringify({ style: { pack: "terminal", theme: "night", with: ["arcade"] } }));
     let first: Answers | undefined;
-    const { code, confirm, wait } = await run(["--pack", "blueprint", "--size", "1:1", "--out", "a.gif"], (_choices, start) => {
+    const { code, confirm, wait } = await run(["--pack", "blueprint", "--open", "any", "--size", "1:1", "--out", "a.gif"], (_choices, start) => {
       first = start;
       return { ...start, pack: "core", theme: null, joining: [], cut: "teaser", title: "My film", seed: "7" };
     });
-    expect(first).toEqual(answers({ pack: "blueprint", theme: "night", joining: ["arcade"], size: "1:1", format: "gif", file: "a.gif" }));
+    expect(first).toEqual(answers({ pack: "blueprint", theme: "night", joining: ["arcade"], open: "any", size: "1:1", format: "gif", file: "a.gif" }));
     expect(code).toBe(2);
     expect(confirm).toHaveBeenCalledOnce();
     expect(wait.mock.calls.map(([text]) => text)).toEqual(["Reading the session…"]);
     const board = planned();
-    expect(board).toMatchObject({ pack: "core", cut: "teaser", title: "My film", seed: 7, mode: "public" });
+    expect(board).toMatchObject({ pack: "core", cut: "teaser", title: "My film", seed: 7, mode: "public", open: { seconds: 1.3, step: expect.any(String) } });
     expect([board.theme, board.with]).toEqual([undefined, undefined]);
   });
 
@@ -267,7 +294,7 @@ describe("atogaki on its own", () => {
 
   it("finds mistakes in the options, and policies that allow no video, before it asks anything", async () => {
     const repo = work();
-    for (const [args, message] of [[["--size", "4:3"], "--size"], [["--out", "a.mov"], "--out must end"], [["--pack", "nowhere"], "nowhere"], [["--theme", "nowhere"], "unknown theme"], [["--animations", "core/scna"], '"core/scna"']] as [string[], string][]) {
+    for (const [args, message] of [[["--size", "4:3"], "--size"], [["--out", "a.mov"], "--out must end"], [["--pack", "nowhere"], "nowhere"], [["--theme", "nowhere"], "unknown theme"], [["--animations", "core/scna"], '"core/scna"'], [["--open", "core/asent"], "core/ascent"]] as [string[], string][]) {
       const { code, text, choose } = await run(args, () => null);
       expect(code).toBe(1);
       expect(text).toContain(message);
@@ -281,7 +308,8 @@ describe("atogaki on its own", () => {
   });
 });
 
-it("plans with only what was answered", () => {
-  expect(planOf(answers())).toEqual({ cut: "standard" });
-  expect(planOf(answers({ title: " A ", seed: "0", abstract: true, cut: "deep" }))).toEqual({ cut: "deep", title: "A", seed: 0, abstract: true });
+it("plans with only what was answered", async () => {
+  const all = await choices();
+  expect(planOf(answers(), all)).toEqual({ cut: "standard" });
+  expect(planOf(answers({ title: " A ", seed: "0", abstract: true, cut: "deep" }), all)).toEqual({ cut: "deep", title: "A", seed: 0, abstract: true });
 });

@@ -55,6 +55,7 @@ exports[`lists packs and animations 6`] = `
   "code": 0,
   "err": "",
   "out": "core
+  open     core/power-cut  core/ascent  core/canyon
   prompt   core/prompt  core/awaken  core/dispatch
   read     core/scan  core/pages  core/lock  core/periscope
   search   core/searchlight  core/pings  core/echo-map
@@ -343,7 +344,8 @@ exports[`prints help, and errors on stderr 1`] = `
   atogaki restore <video>       go back to the storyboard of a video you rendered
   atogaki library add <path...> add videos made earlier; a path is a file or a folder
   atogaki validate [storyboard] check a storyboard edited by hand or by a model
-  atogaki animations [pack...]  list the animations of these packs, or of all you have
+  atogaki animations [pack...]  list the animations of these packs, or of all you have,
+                                with their cold opens first
   atogaki update                get the latest version of Atogaki
   atogaki --version             print the version
 
@@ -371,7 +373,8 @@ Making packs
   atogaki pack guide            print where the guide and the code of your packs are
 
 For pack test
-  --animations <id,...>         test only these animations, which is faster
+  --animations <id,...>         test only these animations and cold opens, which is
+                                faster
   --size 16:9|1:1|9:16          test only this frame shape
   --stills <folder>             save pictures of every animation and of a whole film
 
@@ -391,6 +394,9 @@ Style, for plan, preview, and render
   --with <pack,...>             let the animations of more packs join in
   --animations <id,...>         choose animations: core/scan, core/*, or !core/scan
   --theme <name>                dawn, night, the theme of any pack, or a JSON file
+  --open <id>                   open cold, with a second from the world of the pack
+                                before the first prompt: any, one by its name, such
+                                as core/power-cut, or none (default: none)
 
 Rendering
   --size 16:9|1:1|9:16          frame shape (default: 16:9)

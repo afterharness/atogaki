@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { duration, parseSounds, type Sounds } from "@atogaki/schema";
-import { hits, loadRecordings, mix, RATE, resolvePack, sampleBoards, wav } from "@atogaki/render";
+import { hits, loadRecordings, openingHits, mix, RATE, resolvePack, sampleBoards, wav } from "@atogaki/render";
 
 const { full, bare, tiny } = sampleBoards("terminal");
 const beep = { layers: [{ wave: "sine", hz: 440, decay: 0.05 }] };
@@ -70,6 +70,25 @@ describe("the mix", () => {
     expect(peak).toBeGreaterThan(0.2);
     expect(peak).toBeLessThan(1);
     expect(wav(make()).equals(wav([left, right]))).toBe(true);
+  });
+});
+
+describe("a cold open", () => {
+  const own = sounds({ run: [{ voice: "a" }] }, { openings: { flash: [{ voice: "b", from: 0.5 }, { voice: "enter", when: { ok: true } }] } });
+  const open = { ...tiny, open: { seconds: 1.3, step: tiny.steps[2]!.id } };
+
+  test("is heard before the film, which is only moved back by it", () => {
+    expect(openingHits(open, own, "flash")).toMatchObject([{ voice: "b", at: 0.65 }]);
+    expect(hits(open, own).map(({ at }) => at)).toEqual(hits(tiny, own).map(({ at }) => at + 1.3));
+  });
+
+  test("can be silent", () => {
+    expect(openingHits(open, own, "other")).toEqual([]);
+    expect(openingHits(open, sounds({}), "flash")).toEqual([]);
+  });
+
+  test("has sounds that exist", () => {
+    expect(() => sounds({}, { openings: { flash: [{ voice: "nope" }] } })).toThrow(/no voice "nope"/);
   });
 });
 

@@ -1,4 +1,4 @@
-import { schedule, seedsOf, type Cue, type Sounds, type Step, type Storyboard } from "@atogaki/schema";
+import { leadOf, openedStep, schedule, seedsOf, type Cue, type Sounds, type Step, type Slot, type Storyboard } from "@atogaki/schema";
 import { clamp, createRng, lineWeight, pieces, type Rng } from "@atogaki/stage";
 
 /** One sound at one moment. */
@@ -90,43 +90,58 @@ function turn(voices: string | string[], rng: Rng, last: string | undefined): st
   return rng.pick(others.length > 0 ? others : voices);
 }
 
+/** The sounds of one cue, during the time from `start` to `end`. */
+function play(cue: Cue, step: Step, { start, end }: Slot, known: number, rng: Rng): Hit[] {
+  const from = start + (end - start) * cue.from;
+  const length = Math.max(0, end - start) * Math.max(0, cue.to - cue.from);
+  const found: Hit[] = [];
+  let free = -1;
+  let last: string | undefined;
+  for (const { k, kind, span } of beats(cue, step, known, length)) {
+    const at = from + length * clamp(k + span * cue.into);
+    const special = kind === "key" ? undefined : cue[kind];
+    // The end of a line is always heard; the keys around it make room.
+    if (at < free && kind !== "enter") continue;
+    const voice = special ?? turn(cue.voice, rng, last);
+    if (kind === "enter" && special === undefined) continue;
+    if (special === undefined) last = voice;
+    const shift = cue.climb ? (cue.climb[found.length % cue.climb.length] as number) : 0;
+    found.push({ at, voice, gain: cue.gain, pan: cue.pan, shift, ...(cue.stretch ? { hold: length * span * (1 - cue.into) } : {}) });
+    free = at + cue.every * rng.between(0.75, 1.7);
+  }
+  return found;
+}
+
+/**
+ * The sounds of a cold open, by the name it has in its pack. They come from
+ * that pack, also when the rest of the film sounds like another one.
+ */
+export function openingHits(board: Storyboard, sounds: Sounds, name: string): Hit[] {
+  const step = openedStep(board);
+  const slot = { start: 0, end: leadOf(board) };
+  const cues = sounds.openings && Object.hasOwn(sounds.openings, name) ? (sounds.openings[name] as Cue[]) : [];
+  return cues.flatMap((cue, nth) => (fits(cue, step) ? play(cue, step, slot, 0, createRng(board.seed, 1302, nth, 77)) : [])).sort((a, b) => a.at - b.at);
+}
+
 /**
  * Works out every sound of a film from the same storyboard the picture is
  * drawn from, so the two are in step without the page being involved.
  *
  * The choices depend only on the storyboard's seed. Hits that come faster
  * than a cue allows are thinned out with an uneven gap, because evenly spaced
- * keystrokes sound like a machine.
+ * keystrokes sound like a machine. What is heard during a cold open is not
+ * among them; see `openingHits`.
  */
 export function hits(board: Storyboard, sounds: Sounds): Hit[] {
   const slots = schedule(board);
   const seeds = seedsOf(board.steps);
   const known = new Set((board.repo ?? []).map((file) => file.path));
   const list = board.steps.flatMap((step, index) => {
-    const { start, end } = slots[index] as { start: number; end: number };
     const visited = step.action === "read" || step.action === "search" ? step.data.paths : step.action === "edit" ? [step.data.path] : [];
     for (const path of [...visited, ...(step.also ?? []).map((file) => file.path)]) known.add(path);
     return (sounds.cues[step.action] ?? []).flatMap((cue, nth): Hit[] => {
       if (!fits(cue, step)) return [];
-      const rng = createRng(board.seed, seeds[index] as number, nth, 77);
-      const from = start + (end - start) * cue.from;
-      const length = Math.max(0, end - start) * Math.max(0, cue.to - cue.from);
-      const found: Hit[] = [];
-      let free = -1;
-      let last: string | undefined;
-      for (const { k, kind, span } of beats(cue, step, known.size, length)) {
-        const at = from + length * clamp(k + span * cue.into);
-        const special = kind === "key" ? undefined : cue[kind];
-        // The end of a line is always heard; the keys around it make room.
-        if (at < free && kind !== "enter") continue;
-        const voice = special ?? turn(cue.voice, rng, last);
-        if (kind === "enter" && special === undefined) continue;
-        if (special === undefined) last = voice;
-        const shift = cue.climb ? (cue.climb[found.length % cue.climb.length] as number) : 0;
-        found.push({ at, voice, gain: cue.gain, pan: cue.pan, shift, ...(cue.stretch ? { hold: length * span * (1 - cue.into) } : {}) });
-        free = at + cue.every * rng.between(0.75, 1.7);
-      }
-      return found;
+      return play(cue, step, slots[index] as Slot, known.size, createRng(board.seed, seeds[index] as number, nth, 77));
     });
   });
   return list.sort((a, b) => a.at - b.at);

@@ -241,6 +241,65 @@ export interface Animation<A extends Action = Action> {
 /** Declares an animation, with `data` typed by the action it handles. */
 export const defineAnimation = <A extends Action>(animation: Animation<A>): Animation => animation as unknown as Animation;
 
+/**
+ * One moment of a cold open. The film is drawn underneath, at the moment that
+ * the opening shows, and slower than it will be later on.
+ */
+export interface OpeningShot {
+  /** Progress from 0 to 1. What follows is a hard cut to the first step. */
+  p: number;
+  /** Seconds since the start. */
+  age: number;
+  seconds: number;
+  /** The step that is shown. */
+  step: Step;
+  /** What kind of moment it is: a failing command, something done well, or how it all ended. */
+  kind: "failure" | "change" | "result";
+  /** What the step says in one line, large enough to fill a frame with: an error, the name of a file, or the lines that changed. */
+  words: string;
+  /** What belongs below it in small, such as the command that failed. May be empty. */
+  note: string;
+  /** The color of the moment: bad for a failure, good for a good end, and that of the agent otherwise. */
+  tone: string;
+  /** Where it happens on screen, inside the safe part of the frame. */
+  at: Point;
+  /** The film underneath, without the opening. Draw parts of it somewhere else to cut, shift, or break the picture. */
+  picture: CanvasImageSource;
+  scene: Scene;
+  frame: Frame;
+  theme: Theme;
+  /** Restarts for every frame, so the same calls give the same numbers. */
+  rng: Rng;
+}
+
+/** How a cold open holds the camera on the finished picture, whatever the world does with its own. */
+export interface Lens {
+  /** How much closer, from 1 up. */
+  zoom?: number;
+  /** What it closes in on, which stays where it is on screen. The place of the moment unless given. */
+  at?: Point;
+  /** Tilts the picture, in radians. It is enlarged as far as needed to keep the corners filled. */
+  turn?: number;
+}
+
+/**
+ * One way to open a film cold, drawn over the moment that is shown. Its very
+ * first frame is the cover of the video wherever it is shared, so that one
+ * has to be a strong picture already.
+ */
+export interface Opening {
+  /** `pack/name`. */
+  id: string;
+  /** Leaves out the animation of the step that is shown, so that only the world is underneath. */
+  alone?: boolean;
+  draw(g: Brush, shot: OpeningShot): void;
+  /** Shakes the camera, in pixels, darkens the scene, from 0 to 1, or holds a lens over the picture. */
+  affect?(shot: Omit<OpeningShot, "picture">): { shake?: number; dark?: number; lens?: Lens };
+}
+
+/** Declares a cold open. */
+export const defineOpening = (opening: Opening): Opening => opening;
+
 /** Facts for a world to plan its layout with. */
 export interface Plan {
   frame: Frame;
@@ -333,12 +392,13 @@ export interface World {
   agent(g: Brush, agent: AgentState, scene: Scene): void;
 }
 
-/** A world and a set of animations. A pack may bring either or both. */
+/** A world, a set of animations, and ways to open a film cold. A pack may bring any of them. */
 export interface Pack {
   id: string;
   name: string;
   world?: World;
   animations: Animation[];
+  openings?: Opening[];
 }
 
 export const definePack = (pack: Pack): Pack => pack;

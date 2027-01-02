@@ -34,6 +34,7 @@ const Look = {
   theme: z.string().nullable().optional().describe("Colors and fonts, by a name from list_looks. Null for the pack's own"),
   with: z.array(z.string()).optional().describe("More packs whose animations join in. Empty for none"),
   animations: z.array(z.string()).optional().describe('Which animations may play: "core/scan", "core/*", or "!core/scan" to leave one out. Empty for all'),
+  open: z.string().min(1).optional().describe('The cold open, a second of something striking before the first prompt: "any", the id of one from list_looks, or "none". Only when the user wants one'),
   seed: z.number().int().min(0).optional().describe("Another number gives another mix of animations"),
 };
 
@@ -117,13 +118,16 @@ function editAs(shown: Storyboard, board: Storyboard, edits: Edit[]): Storyboard
   if (shown === board) return applyEdits(board, edits);
   if (edits.some(({ kind }) => kind === "cut_sentences")) throw new Error("the text of this storyboard is hidden, so there are no sentences to cut");
   const own = new Map(shown.steps.map(({ id }, index) => [id, board.steps[index]?.id ?? id]));
-  const renamed = { ...board, steps: board.steps.map((item, index) => ({ ...item, id: shown.steps[index]?.id ?? item.id })) };
+  const renamed = { ...board, ...(shown.open ? { open: shown.open } : {}), steps: board.steps.map((item, index) => ({ ...item, id: shown.steps[index]?.id ?? item.id })) };
   const next = applyEdits(renamed, edits);
-  return { ...next, steps: next.steps.map((item) => ({ ...item, id: own.get(item.id) ?? item.id })) };
+  return { ...next, ...(next.open ? { open: { ...next.open, step: own.get(next.open.step) ?? next.open.step } } : {}), steps: next.steps.map((item) => ({ ...item, id: own.get(item.id) ?? item.id })) };
 }
 
 /** Ids of the steps that these edits name an animation for. */
 const pinnedBy = (edits: Edit[]) => edits.flatMap((edit) => (edit.kind === "set_animation" ? [edit.step] : []));
+
+/** The cold open that these edits ask for last, if any does. */
+const openIn = (edits: Edit[]) => edits.flatMap((edit) => (edit.kind === "set_look" && edit.open !== undefined ? [edit.open] : [])).at(-1);
 
 export interface ServerOptions {
   version: string;
@@ -221,10 +225,11 @@ export function createServer(sdk: Pick<Sdk, "CLIENT_CAPABILITIES_META_KEY" | "Mc
       if (!ref) throw new Error(`no saved sessions found for ${root}; list_sessions can look in another folder`);
       const opened = await openSession(ref);
       const work = commit ? await commitWork(opened, commit) : wholeSession(opened);
-      const style = await savedStyle();
+      const { open: usual, ...style } = await savedStyle();
+      const open = wanted?.open ?? usual;
       const dress = (board: Storyboard) => applyEdits({ ...board, ...style }, wanted ? [{ kind: "set_look", ...wanted }] : []);
-      const plan = { ...(cut ? { cut } : {}), ...(abstract ? { abstract } : {}) };
-      await checkLook(dress(draft(work, plan)), style);
+      const plan = { ...(cut ? { cut } : {}), ...(abstract ? { abstract } : {}), ...(open ? { open } : {}) };
+      await checkLook(dress(draft(work, plan)), style, [], wanted?.open);
       const planned = await planWork(opened, work, plan, dress);
       const { shown, notes } = await look(planned);
       const name = nameOf(planned);
@@ -284,7 +289,7 @@ export function createServer(sdk: Pick<Sdk, "CLIENT_CAPABILITIES_META_KEY" | "Mc
       const edits = input.map(toEdit);
       const next = editAs(shown, opened.board, edits);
       const after = await look({ ...opened, board: next });
-      await checkLook(after.shown, opened.board, pinnedBy(edits));
+      await checkLook(after.shown, opened.board, pinnedBy(edits), openIn(edits));
       const { number: version } = await replaceBoard(opened, next);
       const view = await viewOf(name, version, after.shown, after.notes);
       if (before.approved && !view.approved) view.notes.push("The text on screen is no longer the one that the user approved, so they have to approve it again.");
@@ -385,7 +390,7 @@ export function createServer(sdk: Pick<Sdk, "CLIENT_CAPABILITIES_META_KEY" | "Mc
         project,
         version: z.number().int().positive().describe("The version that you have seen, which has to be the current one"),
         size: Size.default("16:9").describe("Frame shape. 9:16 is upright, for Shorts, Reels, and TikTok"),
-        steps: z.array(z.string()).max(24).optional().describe("Ids of some steps. Up to six of them are shown larger"),
+        steps: z.array(z.string()).max(24).optional().describe('Ids of some steps, or "open" for the cold open. Up to six of them are shown larger'),
       }),
       annotations: reading,
     },
@@ -397,7 +402,7 @@ export function createServer(sdk: Pick<Sdk, "CLIENT_CAPABILITIES_META_KEY" | "Mc
       const said = new Set(notes);
       const { jpeg, columns, frames } = await draw(() => takeFrames(opened, shown, { size, steps, signal: ctx.mcpReq.signal }, (text) => void said.add(text)));
       const order = frames.map(({ step, second }) => `${step} at ${second.toFixed(1)} s`).join(", ");
-      const left = steps?.length ? 0 : shown.steps.length - frames.length;
+      const left = steps?.length ? 0 : shown.steps.length + (shown.open ? 1 : 0) - frames.length;
       const lines = [`From left to right, ${columns} in a row: ${order}.`, ...(left > 0 ? [`${left} more steps are not on it; name some in steps to see them.`] : []), ...said];
       return { content: [{ type: "text", text: lines.join("\n") }, { type: "image", data: jpeg.toString("base64"), mimeType: "image/jpeg" }] };
     },
@@ -493,9 +498,9 @@ export function createServer(sdk: Pick<Sdk, "CLIENT_CAPABILITIES_META_KEY" | "Mc
     "list_looks",
     {
       title: "List looks",
-      description: "Lists the packs, themes, and animations on this computer. A pack is a world with animations of its own.",
+      description: "Lists the packs, themes, animations, and cold opens on this computer. A pack is a world with animations of its own.",
       outputSchema: z.object({
-        packs: z.array(z.object({ name: z.string(), description: z.string().optional(), has_theme: z.boolean(), animations: z.record(z.string(), z.array(z.string())).describe("By the action of the steps that they can play") })),
+        packs: z.array(z.object({ name: z.string(), description: z.string().optional(), has_theme: z.boolean(), animations: z.record(z.string(), z.array(z.string())).describe("By the action of the steps that they can play"), openings: z.record(z.string(), z.string()).describe("Cold opens by their ids, and what each looks like") })),
         themes: z.array(z.string()),
         notes: z.array(z.string()),
       }),
@@ -503,7 +508,7 @@ export function createServer(sdk: Pick<Sdk, "CLIENT_CAPABILITIES_META_KEY" | "Mc
     },
     async () => {
       const looks = await findLooks();
-      const lines = looks.packs.flatMap(({ name, description, animations }) => [`${name}${description ? `: ${description}` : ""}`, ...Object.entries(animations).map(([action, ids]) => `  ${action}: ${ids.join(", ")}`)]);
+      const lines = looks.packs.flatMap(({ name, description, animations, openings }) => [`${name}${description ? `: ${description}` : ""}`, ...Object.entries(animations).map(([action, ids]) => `  ${action}: ${ids.join(", ")}`), ...Object.entries(openings).map(([id, what]) => `  cold open ${id}: ${what}`)]);
       return result(looks, [...lines, `Themes: ${looks.themes.join(", ")}`, ...looks.notes].join("\n"));
     },
   );

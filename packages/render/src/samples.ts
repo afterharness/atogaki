@@ -1,7 +1,7 @@
 import { toAbstract } from "@atogaki/director";
-import { ACTIONS, type Action, type Step, type Storyboard } from "@atogaki/schema";
-import type { Casting } from "@atogaki/stage";
-import { matches, type PackRef } from "./pack.js";
+import { ACTIONS, OPEN_SECONDS, type Action, type Step, type Storyboard } from "@atogaki/schema";
+import type { Casting, FilmData } from "@atogaki/stage";
+import { matches, openingIds, type PackRef } from "./pack.js";
 
 /** A step without the parts that are the same for all of them. */
 type Draft = { [A in Step["action"]]: { action: A; data: Extract<Step, { action: A }>["data"] } & Partial<Pick<Step, "agent" | "seconds" | "spotlight" | "phase" | "also" | "meanwhile">> }[Step["action"]];
@@ -120,6 +120,21 @@ export function sampleBoards(pack: string): { full: Storyboard; bare: Storyboard
   ];
   const full = boardOf(pack, "f", 3, DRAFTS);
   return { full, bare: boardOf(pack, "b", 4, bare), abstract: toAbstract(full), crowd: { ...boardOf(pack, "w", 6, TEAM), inTurn: true }, tiny: boardOf(pack, "t", 5, tiny) };
+}
+
+/** How many kinds of moments there are for a cold open to show. */
+export const MOMENTS = 3;
+
+/**
+ * All cold opens of a pack, each with a failure, a change, and a result, to be
+ * played after each other before a film.
+ * @param wanted ids to show, or all when there are none.
+ */
+export function openingReel(pack: PackRef, { steps }: Storyboard, wanted: string[] = []): NonNullable<FilmData["openings"]> {
+  const moments = [steps.find((step) => step.action === "run" && !step.data.ok), steps.find((step) => step.spotlight), steps.at(-1)];
+  return openingIds(pack)
+    .filter((id) => wanted.length === 0 || wanted.some((pattern) => matches(id, pattern)))
+    .flatMap((id) => moments.map((step) => ({ id, step: step?.id ?? "", seconds: OPEN_SECONDS })));
 }
 
 /** Seconds for a step that shows off an animation: as long as a step of its kind can get in a real film. */

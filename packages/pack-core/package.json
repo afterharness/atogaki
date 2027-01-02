@@ -32,6 +32,11 @@
       "commit": ["snapshot", "gather", "seal", "vault"],
       "spawn": ["split", "hangar"],
       "end": ["reveal", "constellation"]
+    },
+    "openings": {
+      "power-cut": "The power fails, and one building keeps its light",
+      "ascent": "Up the front of a tower, as its windows light up floor by floor",
+      "canyon": "Low through the streets at night, right behind the drone"
     }
   }
 }

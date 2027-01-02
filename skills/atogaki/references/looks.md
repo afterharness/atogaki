@@ -35,6 +35,7 @@ A pack is code from someone else. Tell the user its name and author, and ask bef
 | `--with <pack,...>` | `plan`, `render` | Animations of other packs join in. The sounds are still those of `--pack` |
 | `--animations <id,...>` | `plan`, `render` | Choose animations, such as `core/scan`, `core/*`, or `'!core/quake'`. `atogaki animations` lists them. Only the actions it mentions are limited |
 | `--theme <name>` | `plan`, `render` | Other colors: `dawn`, `night`, or those of any pack, such as `arcade` |
+| `--open <id>` | `plan`, `render` | Opens cold, with a second from the world of the pack before the first prompt: `any`, one by its name, such as `core/power-cut`, or `none`. Films have none unless the user asks. `atogaki animations` lists them |
 | `--abstract` | `plan`, `render` | Hides all names, code, and text. The film then shows the work as light and invented signs |
 | `--cut teaser` / `standard` / `deep` | `plan` | Length |
 | `--seed <number>` | `plan` | A different mix of animations |

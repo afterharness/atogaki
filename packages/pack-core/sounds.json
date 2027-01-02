@@ -268,5 +268,24 @@
       { "voice": "powerdown", "when": { "ok": false }, "from": 0.28, "gain": 1.4 },
       { "voice": "ground", "when": { "ok": false }, "from": 0.3 }
     ]
+  },
+  "openings": {
+    "power-cut": [
+      { "voice": "thunder", "from": 0 },
+      { "voice": "trip", "from": 0.1, "gain": 0.8 },
+      { "voice": "trip", "from": 0.42, "gain": 0.8 },
+      { "voice": "powerdown", "from": 0.66, "gain": 1.6 }
+    ],
+    "ascent": [
+      { "voice": "winch", "from": 0, "gain": 1.4 },
+      { "voice": "rotor", "from": 0, "to": 0.95, "stretch": true, "gain": 2 },
+      { "voice": ["lamp", "relay"], "follow": "pace", "pace": 0.1, "from": 0, "to": 0.7, "every": 0.07, "climb": [0, 2, 4, 7, 9, 12, 14, 16], "gain": 1.1 },
+      { "voice": "pass", "from": 0.74, "gain": 1.2 }
+    ],
+    "canyon": [
+      { "voice": "ground", "from": 0, "gain": 1.1 },
+      { "voice": "rotor", "from": 0, "to": 0.95, "stretch": true, "gain": 2.6 },
+      { "voice": "fly", "follow": "pace", "pace": 0.22, "from": 0.05, "to": 0.9, "every": 0.12, "gain": 2 }
+    ]
   }
 }
