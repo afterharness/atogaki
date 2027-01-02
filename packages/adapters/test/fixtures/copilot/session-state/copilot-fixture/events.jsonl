@@ -36,4 +36,6 @@
 {"type":"subagent.completed","data":{"toolCallId":"c13","agentName":"explore","agentDisplayName":"Explore Agent"},"id":"e36","timestamp":"2026-01-05T10:00:30.000Z","parentId":"e35","agentId":"c13"}
 {"type":"tool.execution_complete","data":{"toolCallId":"c13","turnId":"0","success":true,"result":{"content":"The docs are fine.","detailedContent":"The docs are fine."}},"id":"e37","timestamp":"2026-01-05T10:00:30.000Z","parentId":"e36"}
 {"type":"assistant.message","data":{"messageId":"m3","model":"test-model-1","content":"Empty input now parses."},"id":"e38","timestamp":"2026-01-05T10:00:32.000Z","parentId":"e37"}
-{"type":"session.shutdown","data":{"shutdownType":"routine"},"id":"e39","timestamp":"2026-01-05T10:00:33.000Z","parentId":"e38"}
+{"type":"tool.execution_start","data":{"toolCallId":"c14","toolName":"apply_patch","arguments":"*** Begin Patch\n*** Update File: /Users/sam/code/app/package.json\n@@\n-a\n+b\n*** End Patch\n","turnId":"1","model":"test-model-1"},"id":"e39","timestamp":"2026-01-05T10:00:33.000Z","parentId":"e38"}
+{"type":"tool.execution_complete","data":{"toolCallId":"c14","turnId":"1","success":false,"error":{"code":"rejected","message":"The user rejected this tool call"}},"id":"e40","timestamp":"2026-01-05T10:00:34.000Z","parentId":"e39"}
+{"type":"session.shutdown","data":{"shutdownType":"routine"},"id":"e41","timestamp":"2026-01-05T10:00:35.000Z","parentId":"e40"}

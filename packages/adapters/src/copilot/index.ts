@@ -67,7 +67,9 @@ function callEvents(call: Json, { done, child, childEnd }: Outcome, own: { id: s
     ...(done ? { ok: !failed } : {}),
   };
   if (failed && /^(denied|rejected)$/.test(String(done?.data.error?.code))) {
-    return [{ ...common, kind: "gate", op: "denied", what: String(args.command ?? "") || summarize(args) || name }];
+    // A patch is a text of its own, and the files in it say more than the name of the tool.
+    const files = typeof call.arguments === "string" ? parsePatch(call.arguments).map((file) => file.path).join(", ") : "";
+    return [{ ...common, kind: "gate", op: "denied", what: String(args.command ?? "") || files || summarize(args) || name }];
   }
   const path = String(args.path ?? "");
   // The diff that is shown to the person is of the file itself, so it beats the arguments.
@@ -141,7 +143,7 @@ function callEvents(call: Json, { done, child, childEnd }: Outcome, own: { id: s
  * an id of their own.
  *
  * Written from the event types that GitHub publishes with the Copilot SDK, and
- * from sessions that other projects made public, of versions 1.0.65 to 1.0.103.
+ * checked against sessions of versions 1.0.65 to 1.0.129.
  */
 export const copilot: Adapter = {
   id: "copilot",

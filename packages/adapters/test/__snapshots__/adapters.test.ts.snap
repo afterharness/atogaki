@@ -179,6 +179,7 @@ exports[`copilot > translates the recorded session > events 1`] = `
   "27000 1000 c13 read {"ok":true,"path":"README.md","model":"test-model-2"}",
   "29000 - main agent {"role":"Check the docs","child":"c13","ok":true,"op":"finished","model":"test-model-1"}",
   "31000 - main say {"text":"Empty input now parses.","model":"test-model-1"}",
+  "32000 1000 main gate {"ok":false,"op":"denied","what":"package.json","model":"test-model-1"}",
 ]
 `;
 
