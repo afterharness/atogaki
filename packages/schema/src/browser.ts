@@ -6,7 +6,7 @@ export type * from "./storyboard.js";
 export type * from "./theme.js";
 
 /** Harnesses by the names people know them by. */
-export const HARNESSES: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", opencode: "OpenCode", pi: "Pi", copilot: "Copilot CLI", cursor: "Cursor", grok: "Grok Build" };
+export const HARNESSES: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", opencode: "OpenCode", pi: "Pi", copilot: "Copilot CLI", antigravity: "Antigravity", cursor: "Cursor", grok: "Grok Build" };
 
 /** The name to show for a harness. One that is not known goes by its id. */
 export const harnessName = (id: string): string => HARNESSES[id] ?? id;
