@@ -1,3 +1,0 @@
-{"sessionId":"sub-1","projectHash":"677d4b9df8e2d00a64d7203fddc782872160e25e0bfca8d3466ec9b2daf8ddf3","startTime":"2026-01-05T10:00:26.000Z","lastUpdated":"2026-01-05T10:00:26.000Z","kind":"subagent"}
-{"id":"s0","timestamp":"2026-01-05T10:00:26.000Z","type":"user","content":[{"text":"Check the docs"}]}
-{"id":"s1","timestamp":"2026-01-05T10:00:27.000Z","type":"gemini","content":"","thoughts":[],"model":"test-model-2","toolCalls":[{"id":"sc1","name":"read_file","args":{"file_path":"README.md"},"result":[{"functionResponse":{"id":"sc1","name":"read_file","response":{"output":"text"}}}],"status":"success","timestamp":"2026-01-05T10:00:28.000Z"}]}

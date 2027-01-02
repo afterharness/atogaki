@@ -76,7 +76,7 @@ describe("policy", () => {
 
   it("says so when a session does not name its folder, as no policy could be looked up", async () => {
     const notes = async (cwd: string | undefined, mode: "public" | "abstract") => {
-      const opened = { ref: { id: "s", harness: "gemini", path: "s.jsonl", updated: 0, ...(cwd ? { cwd } : {}) }, policy: await policyFor(cwd), session: {} };
+      const opened = { ref: { id: "s", harness: "cursor", path: "s.jsonl", updated: 0, ...(cwd ? { cwd } : {}) }, policy: await policyFor(cwd), session: {} };
       return planNotes(opened as unknown as Parameters<typeof planNotes>[0], { board: { mode } } as unknown as Parameters<typeof planNotes>[1], true);
     };
     expect(await notes(undefined, "public")).toEqual([expect.stringContaining("does not say which folder")]);

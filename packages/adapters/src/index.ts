@@ -7,6 +7,5 @@ export { codex } from "./codex/index.js";
 export { opencode } from "./opencode/index.js";
 export { pi } from "./pi/index.js";
 export { copilot } from "./copilot/index.js";
-export { gemini } from "./gemini/index.js";
 export { cursor } from "./cursor/index.js";
 export { grok } from "./grok/index.js";
