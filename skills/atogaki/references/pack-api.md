@@ -57,7 +57,7 @@ Declare the pack's contents in the `atogaki` field of `package.json`.
   "version": "0.1.0",
   "type": "module",
   "atogaki": {
-    "api": 4,
+    "api": 5,
     "entry": "index.js",
     "theme": "theme.json",
     "animations": { "run": ["shockwave"] }
@@ -67,7 +67,7 @@ Declare the pack's contents in the `atogaki` field of `package.json`.
 
 | Field | |
 | --- | --- |
-| `api` | The version of the pack API that it was made for, which is 4. An older Atogaki then asks for an update, instead of drawing something broken. Packs made for versions 1 to 3 still work |
+| `api` | The version of the pack API that it was made for, which is 5. An older Atogaki then asks for an update, instead of drawing something broken. Packs made for versions 1 to 4 still work |
 | `entry` | The module with the world and the animations |
 | `theme` | The JSON file with the colors and fonts |
 | `sounds` | The JSON file with the sounds |
@@ -343,7 +343,22 @@ Use these fields to show how a file changes. All values range from 0 to 1 except
 | `verify` | Seeing whether the change worked |
 | `ship` | Committing it |
 
-`scene.phase.age` is the number of seconds since the phase began, to fade into it: `easeOut(scene.phase.age / 0.5)`. An animation finds the phase of its own step in `step.phase`.
+`scene.phase.age` is the number of seconds since the phase began. An animation finds the phase of its own step in `step.phase`.
+
+To move from one phase to the next, use `phaseShares`. It tells how present each of the four is, from 0 to 1, so that one fades out while the other fades in:
+
+```js
+import { phaseShares } from "@atogaki/stage";
+
+const { explore, verify } = phaseShares(scene, { fade: 0.6, least: 2 });
+```
+
+| Option | |
+| --- | --- |
+| `fade` | Seconds in which one phase gives way to the next. 0.4 if you leave it out |
+| `least` | Shortest time in seconds that a phase has to last to count. The one before it goes on instead |
+
+Half of all phases are over within two seconds, as a check or a commit often takes less than one. Let only small things react to each of them, such as a lamp on a machine. Give everything large a `least` of about 2, or the picture flickers. A `course` can ask for any moment with `phaseShares({ steps: plan.steps, t })`.
 
 Storyboards planned before Atogaki 0.7.0 have no phases, and neither does the time before the first step that has one. Always check for it, as in `scene.phase?.name === "verify"`, and never write the name of a phase on screen.
 
