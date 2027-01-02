@@ -1,4 +1,4 @@
-import { clamp, createRng, easeBack, fade, glow, mix, write, type AgentState, type Box, type Brush, type FileInfo, type FileState, type Point, type Scene, type World } from "@atogaki/stage";
+import { clamp, createRng, easeBack, fade, glow, mix, phaseShares, write, type AgentState, type Box, type Brush, type FileInfo, type FileState, type Point, type Scene, type World } from "@atogaki/stage";
 
 /** Half the width of a grid cell on screen. The height is half of that. */
 const CELL = 50;
@@ -110,12 +110,19 @@ function ground(g: Brush, scene: Scene): void {
 /** Whether a window is lit; the same answer for the same window every time. */
 const lit = (file: number, floor: number, at: number) => ((file * 73 + floor * 151 + at * 211 + floor * at * 17) % 97) / 97;
 
+/** Floors that a round of lights takes in at once, and how many it climbs in a second. */
+const ROUND = 2.5;
+const CLIMB = 16;
+
 /**
  * One building. A file nobody has opened is gray and dark inside. Reading it
  * brings its color out and its lights on, new lines are fresh green floors,
  * and a failing check turns it red with the power out.
+ *
+ * @param checked from 0 to 1, whether somebody goes through it to see if
+ * everything is as it should be. Then only the floors they are on are lit.
  */
-function building(g: Brush, scene: Scene, file: FileState): void {
+function building(g: Brush, scene: Scene, file: FileState, checked: number): void {
   if (file.born <= 0) return;
   const { theme, scenery, light } = scene;
   const { colors } = theme;
@@ -134,8 +141,10 @@ function building(g: Brush, scene: Scene, file: FileState): void {
   wrap(0, tall, left, right);
   const old = height(Math.max(0, file.lines - file.fresh));
   if (file.fresh > 0.5 && tall > old) wrap(old, tall, mix(left, colors.good, 0.75), mix(right, colors.good, 0.85));
-  const on = (0.12 + 0.55 * known + 0.33 * file.heat) * (1 - file.bad);
+  const on = (0.12 + 0.55 * known + 0.33 * file.heat) * (1 - file.bad) * (1 - 0.7 * checked);
   const bright = mix(colors.agent, "#ffffff", 0.25);
+  // It starts at the door again and again, sooner in a low building.
+  const round = ((scene.t * CLIMB) % (tall / FLOOR + ROUND * 2)) - ROUND;
   g.beginPath();
   const dark = new Path2D();
   for (let floor = 0; (floor + 1) * FLOOR + 4 < tall; floor++) {
@@ -146,7 +155,7 @@ function building(g: Brush, scene: Scene, file: FileState): void {
       const [ax, bx] = face < 0 ? [-HALF * (1 - u), -HALF * (1 - v)] : [HALF * u, HALF * v];
       const [ay, by] = [(HALF / 2) * (1 - Math.abs(ax) / HALF), (HALF / 2) * (1 - Math.abs(bx) / HALF)];
       const low = floor * FLOOR + 6;
-      const path = lit(file.index, floor, column) < on ? g : dark;
+      const path = lit(file.index, floor, column) < on || (checked > 0.5 && Math.abs(floor - round) < ROUND) ? g : dark;
       path.moveTo(x + ax, y + ay - low);
       path.lineTo(x + bx, y + by - low);
       path.lineTo(x + bx, y + by - low - 6);
@@ -186,6 +195,38 @@ function backdrop(g: Brush, scene: Scene): void {
   g.fill();
 }
 
+/** Seconds that exploring has to last for the drone to turn on its searchlight. */
+const SEARCH = 2;
+
+/** The light with which the drone looks for something at night: a cone that swings over the roofs below it. By day there is little to see of it. */
+function searchlight(g: Brush, scene: Scene, { x, y, presence }: AgentState, size: number): void {
+  const strength = phaseShares(scene, { least: SEARCH, fade: 0.5 }).explore * presence * (1 - 0.7 * scene.light);
+  if (strength <= 0) return;
+  const color = mix(scene.theme.colors.agent, "#ffffff", 0.6);
+  const long = 250 * clamp(scene.camera.zoom, 0.75, 1.5);
+  const swing = 0.42 * Math.sin(scene.t * 2.3);
+  const foot = { x: x + Math.sin(swing) * long, y: y + Math.cos(swing) * long };
+  const wide = long * 0.36;
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  const beam = g.createLinearGradient(x, y, foot.x, foot.y);
+  beam.addColorStop(0, fade(color, 0.5 * strength));
+  beam.addColorStop(1, fade(color, 0.1 * strength));
+  g.fillStyle = beam;
+  g.beginPath();
+  g.moveTo(x - size * 0.4, y);
+  g.lineTo(foot.x - wide, foot.y);
+  g.ellipse(foot.x, foot.y, wide, wide * 0.42, 0, Math.PI, 0, true);
+  g.lineTo(x + size * 0.4, y);
+  g.closePath();
+  g.fill();
+  g.beginPath();
+  g.ellipse(foot.x, foot.y, wide, wide * 0.42, 0, 0, Math.PI * 2);
+  g.fillStyle = fade(color, 0.2 * strength);
+  g.fill();
+  g.restore();
+}
+
 /** A small drone with a light trail. It leans into its flight. */
 function drone(g: Brush, agent: AgentState, scene: Scene): void {
   const { colors } = scene.theme;
@@ -193,6 +234,7 @@ function drone(g: Brush, agent: AgentState, scene: Scene): void {
   const color = main ? colors.agent : (agent.color ?? colors.look);
   const size = clamp(scene.camera.zoom, 0.75, 1.5) * (main ? 17 : 12) * agent.presence;
   const y = agent.y + Math.sin(scene.t * 5 + agent.x * 0.01) * 4;
+  if (main) searchlight(g, scene, { ...agent, y }, size);
   for (let back = 9; back > 0; back--) {
     const [a, b] = [scene.agentAt(agent.id, scene.t - back * 0.022), scene.agentAt(agent.id, scene.t - (back - 1) * 0.022)];
     g.beginPath();
@@ -234,7 +276,8 @@ function drone(g: Brush, agent: AgentState, scene: Scene): void {
 /**
  * The core pack's world: the repo as a city. Each folder is a block and each
  * file a building with a floor for every few lines. Work starts before
- * sunrise and ends in daylight.
+ * sunrise and ends in daylight. What was changed is gone through floor by
+ * floor while the agent checks its work.
  */
 export const city: World = {
   layout: (files, { frame }) => layout(files, { "16:9": 3.4, "1:1": 1.7, "9:16": 0.45 }[frame.size]),
@@ -245,7 +288,9 @@ export const city: World = {
   backdrop,
   ground,
   files(g, scene) {
-    for (const file of [...scene.files].sort((a, b) => a.place.y - b.place.y)) building(g, scene, file);
+    const { verify } = phaseShares(scene, { fade: 0.1 });
+    const changed = new Set(scene.steps.flatMap(({ step, start }) => (step.action === "edit" && start <= scene.t ? [step.data.path] : [])));
+    for (const file of [...scene.files].sort((a, b) => a.place.y - b.place.y)) building(g, scene, file, changed.has(file.path) ? verify : 0);
   },
   agent: drone,
 };

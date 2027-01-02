@@ -3,7 +3,7 @@
   "type": "object",
   "properties": {
     "api": {
-      "default": 4,
+      "default": 5,
       "description": "The version of the pack API that it was made for",
       "type": "integer",
       "exclusiveMinimum": 0,

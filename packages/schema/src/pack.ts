@@ -11,9 +11,9 @@ import { ACTIONS, type Action } from "./storyboard.js";
  * `typeOnly`. Version 3 added upright frames: `frame.safe`, `safeArea`,
  * `safeBottom`, and `codeLane`. Version 4 added cold opens: `openings` in the
  * manifest, in packs, and in sounds, `defineOpening`, `fitText`,
- * `headline`, and `vignette`.
+ * `headline`, and `vignette`. Version 5 added `phaseShares`.
  */
-export const PACK_API = 4;
+export const PACK_API = 5;
 
 /** The oldest version that still works here. It goes up only when packs made for it no longer do. */
 export const OLDEST_PACK_API = 1;

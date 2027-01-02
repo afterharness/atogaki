@@ -134,6 +134,19 @@ describe("the phase of a step", () => {
     expect(steps.find((step) => step.spotlight)?.phase).toBe("change");
   });
 
+  const spawn = (child: string) => ({ kind: "agent", op: "spawned", role: `do ${child}`, child }) as never;
+  const spawned = (session: Session) => direct(session).steps.find((step) => step.action === "spawn");
+
+  test("is what its subagents begin with when a step starts some, whatever is around it", () => {
+    const commit = run("git commit -m 'feat: a'", true);
+    expect(spawned(sessionOf([prompt("Go"), edit("a.ts"), commit, spawn("x"), by("x", edit("x.ts")), by("x", run("npm test", true))]))?.phase).toBe("change");
+    expect(spawned(sessionOf([prompt("Go"), spawn("x"), by("x", read("x.ts")), by("x", edit("x.ts")), commit]))?.phase).toBe("explore");
+  });
+
+  test("is left out when nobody knows what the subagents did", () => {
+    expect(spawned(sessionOf([prompt("Go"), edit("a.ts"), run("git commit -m 'feat: a'", true), spawn("x"), edit("b.ts")]))).not.toHaveProperty("phase");
+  });
+
   test.each(FILMS)("adds nothing to what is on screen in %s, so text that was approved stays approved", (_, session) => {
     const board = direct(session);
     const without = { ...board, steps: board.steps.map(({ phase: _, ...step }) => step as Step) };
