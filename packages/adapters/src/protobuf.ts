@@ -50,6 +50,24 @@ export const textOf = (fields: Field[], number: number): string => Buffer.from(b
 
 export const messageOf = (fields: Field[], number: number): Field[] => parseFields(bytesOf(fields, number));
 
+/** Every message that a repeated field holds. */
+export const messagesOf = (fields: Field[], number: number): Field[][] => fields.flatMap((field) => (field.number === number && field.bytes ? [parseFields(field.bytes)] : []));
+
+/** Every number that a repeated field holds, which are packed into one value as a rule. */
+export function numbersOf(fields: Field[], number: number): number[] {
+  return fields.flatMap(({ number: own, value, bytes }) => {
+    if (own !== number) return [];
+    const list = value === undefined ? [] : [value];
+    for (let at = 0; bytes && at < bytes.length; ) {
+      const next = varint(bytes, at);
+      if (!next) break;
+      list.push(next.value);
+      at = next.next;
+    }
+    return list;
+  });
+}
+
 /** A number that is not zero, which is the same as a missing one in protobuf. */
 export const numberOf = (fields: Field[], number: number): number | undefined => fields.find((field) => field.number === number && field.value)?.value;
 

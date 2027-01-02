@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { formatSession, type SessionEvent } from "@atogaki/schema";
 import { capture, grok } from "../src/index.js";
+import { proto } from "./proto.js";
 
 const time = Date.parse("2026-01-05T10:00:00.000Z");
 const KEYS = "create table ItemTable (key text unique, value blob); create table cursorDiskKV (key text unique, value blob);";
@@ -24,24 +25,6 @@ afterEach(() => {
 });
 
 const line = ({ id: _id, t, ms, kind, agent, parent: _parent, ...rest }: SessionEvent) => `${t} ${ms ?? "-"} ${agent} ${kind} ${JSON.stringify(rest)}`;
-
-function varint(value: number): Buffer {
-  const bytes: number[] = [];
-  for (let rest = value; ; rest = Math.floor(rest / 128)) {
-    if (rest < 128) return Buffer.from([...bytes, rest]);
-    bytes.push((rest % 128) + 128);
-  }
-}
-
-/** Writes a protobuf message from its fields, which are numbers, text, or other messages. */
-const proto = (...fields: [number, number | string | Buffer][]): Buffer =>
-  Buffer.concat(
-    fields.flatMap(([number, value]) => {
-      if (typeof value === "number") return [varint(number * 8), varint(value)];
-      const data = Buffer.from(value);
-      return [varint(number * 8 + 2), varint(data.length), data];
-    }),
-  );
 
 type Step = { think: string } | { say: string } | { call: string; tool: number; name: string; args: object; result: Buffer; text: string; from: number; to: number };
 type Turn = { prompt: string; at: number; own?: boolean; steps: Step[] };

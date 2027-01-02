@@ -1,6 +1,6 @@
 import type { DiffLine } from "@atogaki/schema";
 import type { RawEvent } from "../adapter.js";
-import { countHunks, hostOf, isObject, parsePatch, replaceHunk, summarize, toLines, type Json } from "../util.js";
+import { countHunks, hostOf, isObject, parsePatch, pick, replaceHunk, summarize, toLines, type Json } from "../util.js";
 
 /** One tool call from any of Cursor's stores, before translation. */
 export interface Call {
@@ -28,9 +28,6 @@ export interface Common {
   t: number | null;
   ms?: number;
 }
-
-/** The first of these arguments that is a string with something in it. */
-const pick = (input: Json, ...keys: string[]): string => String(keys.map((key) => input[key]).find((value) => typeof value === "string" && value !== "") ?? "");
 
 const pathOf = (input: Json) => pick(input, "path", "targetFile", "target_file", "file_path", "relativeWorkspacePath");
 

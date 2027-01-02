@@ -71,6 +71,11 @@ export function diffHunks(before: string, after: string): DiffLine[][] {
   const same = (lines: string[]) => lines.map((text): DiffLine => ({ op: " ", text }));
   const lines = [...same(old.slice(0, head)), ...compareLines(a, b), ...same(old.slice(old.length - tail))];
 
+  return splitHunks(lines);
+}
+
+/** Cuts the diff of a whole file into hunks, each with up to three unchanged lines around it. */
+export function splitHunks(lines: DiffLine[]): DiffLine[][] {
   const near = lines.map(() => false);
   for (const [index, line] of lines.entries()) {
     if (line.op !== " ") near.fill(true, Math.max(0, index - 3), index + 4);
@@ -221,6 +226,9 @@ export function parsePatch(patch: string): PatchFile[] {
   }
   return files;
 }
+
+/** The first of these arguments that is a string with something in it. */
+export const pick = (input: Json, ...keys: string[]): string => String(keys.map((key) => input[key]).find((value) => typeof value === "string" && value !== "") ?? "");
 
 /** The host of a URL, or the text itself when it is not one. */
 export function hostOf(url: string): string {
