@@ -7,7 +7,7 @@ compatibility: Needs macOS or Linux, a shell, the atogaki command line tool, and
 
 # Atogaki
 
-`atogaki` reads a saved session (Claude Code, Codex, OpenCode, Pi), picks the steps that matter, and renders them as one animated scene. There are no captions: everything on screen comes from the transcript. The opening and the ending also name the harness and the models that did the work.
+`atogaki` reads a saved session (Claude Code, Codex, OpenCode, Pi, Copilot CLI, Antigravity, Cursor, Grok Build), picks the steps that matter, and renders them as one animated scene. There are no captions: everything on screen comes from the transcript. The opening and the ending also name the harness and the models that did the work.
 
 If the command is missing, or something it needs is, read [references/install.md](references/install.md). Ask the user before you install anything.
 

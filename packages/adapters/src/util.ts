@@ -10,6 +10,16 @@ export type Json = Record<string, any>;
 export const isObject = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** Reads one JSON object from text; an empty one when it is anything else. */
+export function parseObject(text: unknown): Json {
+  try {
+    const value: unknown = JSON.parse(String(text));
+    return isObject(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
+
 /** Yields each JSON object in a JSONL file and skips lines that do not parse. */
 export async function* readJsonl(path: string): AsyncGenerator<Json> {
   const lines = createInterface({ input: createReadStream(path, "utf8"), crlfDelay: Infinity });
@@ -39,6 +49,70 @@ export function replaceHunk(before: string, after: string): DiffLine[] {
     ...next.slice(head, next.length - tail),
     ...context(old.slice(old.length - tail)),
   ];
+}
+
+/** More pairs of lines than this are too many to compare one by one. */
+const MAX_PAIRS = 4_000_000;
+
+/**
+ * Compares two versions of a file by line, for harnesses that keep both
+ * instead of a diff. Each hunk has up to three unchanged lines around it.
+ * A change too large to compare in reasonable time becomes one replacement.
+ */
+export function diffHunks(before: string, after: string): DiffLine[][] {
+  const old = toLines(" ", before).map((line) => line.text);
+  const next = toLines(" ", after).map((line) => line.text);
+  let head = 0;
+  while (head < old.length && head < next.length && old[head] === next[head]) head++;
+  let tail = 0;
+  while (tail < Math.min(old.length, next.length) - head && old.at(-1 - tail) === next.at(-1 - tail)) tail++;
+  const a = old.slice(head, old.length - tail);
+  const b = next.slice(head, next.length - tail);
+  const same = (lines: string[]) => lines.map((text): DiffLine => ({ op: " ", text }));
+  const lines = [...same(old.slice(0, head)), ...compareLines(a, b), ...same(old.slice(old.length - tail))];
+
+  return splitHunks(lines);
+}
+
+/** Cuts the diff of a whole file into hunks, each with up to three unchanged lines around it. */
+export function splitHunks(lines: DiffLine[]): DiffLine[][] {
+  const near = lines.map(() => false);
+  for (const [index, line] of lines.entries()) {
+    if (line.op !== " ") near.fill(true, Math.max(0, index - 3), index + 4);
+  }
+  const hunks: DiffLine[][] = [];
+  for (const [index, line] of lines.entries()) {
+    if (!near[index]) continue;
+    if (!near[index - 1]) hunks.push([]);
+    hunks.at(-1)?.push(line);
+  }
+  return hunks;
+}
+
+/** The longest common subsequence of two lists of lines, written as a diff. */
+function compareLines(a: string[], b: string[]): DiffLine[] {
+  const removed = (text: string): DiffLine => ({ op: "-", text });
+  const added = (text: string): DiffLine => ({ op: "+", text });
+  if (a.length * b.length > MAX_PAIRS) return [...a.map(removed), ...b.map(added)];
+  const width = b.length + 1;
+  const shared = new Uint32Array((a.length + 1) * width);
+  const at = (i: number, j: number) => shared[i * width + j] as number;
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      shared[i * width + j] = a[i] === b[j] ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1));
+    }
+  }
+  const lines: DiffLine[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      lines.push({ op: " ", text: a[i++] as string });
+      j++;
+    } else if (i < a.length && (j === b.length || at(i + 1, j) >= at(i, j + 1))) lines.push(removed(a[i++] as string));
+    else lines.push(added(b[j++] as string));
+  }
+  return lines;
 }
 
 /** Whether any row of a JSONL file has this type. Stops at the first one. */
@@ -135,7 +209,7 @@ export interface PatchFile {
 export function parsePatch(patch: string): PatchFile[] {
   const files: PatchFile[] = [];
   const ops = { Add: "create", Update: "modify", Delete: "delete" } as const;
-  for (const line of patch.split("\n")) {
+  for (const line of patch.trimEnd().split("\n")) {
     const head = /^\*\*\* (Add|Update|Delete) File: (.+)$/.exec(line);
     const file = files.at(-1);
     if (head) {
@@ -152,6 +226,9 @@ export function parsePatch(patch: string): PatchFile[] {
   }
   return files;
 }
+
+/** The first of these arguments that is a string with something in it. */
+export const pick = (input: Json, ...keys: string[]): string => String(keys.map((key) => input[key]).find((value) => typeof value === "string" && value !== "") ?? "");
 
 /** The host of a URL, or the text itself when it is not one. */
 export function hostOf(url: string): string {

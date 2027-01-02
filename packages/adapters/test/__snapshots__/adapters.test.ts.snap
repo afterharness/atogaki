@@ -13,6 +13,48 @@ exports[`OpenCode's database > reads actions, results, and the subagent's own se
 ]
 `;
 
+exports[`antigravity transcript > translates the recorded session > events 1`] = `
+[
+  "0 - main prompt {"text":"Make the parser accept empty input"}",
+  "2000 - main think {"model":"test-model-1"}",
+  "2000 - main say {"text":"Let me look at the parser.","model":"test-model-1"}",
+  "4000 - main read {"ok":true,"path":"src/parser.ts","model":"test-model-1"}",
+  "6000 - main plan {"ok":true,"tasks":["Fix the parser","Run the tests"],"done":0,"total":2,"model":"test-model-1"}",
+  "10000 - main shell {"exit":1,"ok":false,"command":"npm test","model":"test-model-1","class":"test","tail":["FAIL src/parser.test.ts","1 failed, 3 passed"]}",
+  "14000 - main search {"ok":true,"hits":2,"query":"parse(","model":"test-model-1"}",
+  "16000 - main search {"ok":true,"query":"src","model":"test-model-1"}",
+  "18000 - main search {"ok":true,"query":"empty input convention","model":"test-model-1"}",
+  "20000 - main net {"ok":true,"method":"GET","host":"docs.example.com","model":"test-model-1"}",
+  "24000 - main edit {"ok":true,"path":"src/parser.ts","op":"modify","added":1,"removed":0,"hunks":[[{"op":"+","text":"  if (text === \\"\\") return [];"},{"op":" ","text":"  const rows = split(text);"}]],"model":"test-model-1"}",
+  "26000 - main edit {"ok":true,"path":"src/index.ts","op":"modify","added":1,"removed":2,"hunks":[[{"op":"-","text":"a"},{"op":"+","text":"b"}],[{"op":"-","text":"c"}]],"model":"test-model-1"}",
+  "30000 - main edit {"ok":true,"path":"NOTES.md","op":"create","added":3,"removed":0,"hunks":[[{"op":"+","text":"# Notes"},{"op":"+","text":""},{"op":"+","text":"Empty input gives no rows."}]],"model":"test-model-1"}",
+  "34000 18000 main shell {"exit":0,"ok":true,"command":"npm test","model":"test-model-1","class":"test","tail":["4 passed"]}",
+  "36000 - main gate {"ok":false,"op":"denied","what":"git push origin main","model":"test-model-1"}",
+  "40000 - main agent {"op":"spawned","role":"Docs Checker","model":"test-model-1"}",
+  "42000 - main tool {"ok":true,"name":"tracker: get_issue","summary":"status","model":"test-model-1"}",
+  "44000 - main tool {"ok":true,"name":"manage_task","summary":"list","model":"test-model-1"}",
+  "54000 - main say {"text":"Empty input now parses.","model":"test-model-1"}",
+  "56000 - main plan {"ok":true,"tasks":["Fix the parser","Run the tests"],"done":2,"total":2,"model":"test-model-1"}",
+]
+`;
+
+exports[`antigravity transcript > translates the recorded session > header 1`] = `
+{
+  "fidelity": {
+    "agents": false,
+    "hunks": true,
+    "output": true,
+    "time": true,
+  },
+  "harness": "antigravity",
+  "model": "test-model-1",
+  "session": "antigravity-fixture",
+  "started": "2026-01-05T10:00:00.000Z",
+  "title": "Make the parser accept empty input",
+  "v": 1,
+}
+`;
+
 exports[`claude-code > translates the recorded session > events 1`] = `
 [
   "0 - main prompt {"text":"Add rate limiting to the public API.\\nKeep the current tests green."}",
@@ -112,6 +154,127 @@ exports[`codex 2026 > translates the recorded session > header 1`] = `
   "session": "fixture-codex-2026",
   "started": "2026-03-02T10:00:04.000Z",
   "title": "Speed up the CSV export",
+  "v": 1,
+}
+`;
+
+exports[`copilot > translates the recorded session > events 1`] = `
+[
+  "0 - main prompt {"text":"Make the parser accept empty input"}",
+  "8000 - main think {"model":"test-model-1"}",
+  "8000 - main say {"text":"Let me look.","model":"test-model-1"}",
+  "8000 1000 main read {"ok":true,"path":"src/parser.ts","model":"test-model-1"}",
+  "8000 2000 main search {"ok":true,"query":"parse\\\\(","model":"test-model-1"}",
+  "8000 2000 main search {"ok":true,"query":"src","model":"test-model-1"}",
+  "11000 3000 main shell {"ok":false,"exit":1,"command":"npm test","model":"test-model-1","class":"test","tail":["1 failed","Error: empty input"]}",
+  "16000 1000 main edit {"ok":true,"path":"src/parser.ts","op":"modify","added":1,"removed":0,"hunks":[[{"op":" ","text":"function parse(text) {"},{"op":"+","text":"  if (!text) return [];"},{"op":" ","text":"  return read(text);"}]],"model":"test-model-1"}",
+  "19000 0 main edit {"ok":true,"path":"CHANGELOG.md","op":"create","added":1,"removed":0,"hunks":[[{"op":"+","text":"Empty input parses."}]],"model":"test-model-1"}",
+  "20000 3000 main shell {"ok":true,"exit":0,"command":"npm test","model":"test-model-1","class":"test","tail":["4 passed"]}",
+  "23000 1000 main gate {"ok":false,"op":"denied","what":"git push","model":"test-model-1"}",
+  "24000 1000 main net {"ok":true,"method":"GET","host":"docs.example.com","model":"test-model-1"}",
+  "25000 0 main tool {"ok":true,"name":"tracker: get_issue","summary":"status","model":"test-model-1"}",
+  "25000 0 main tool {"ok":true,"name":"report_intent","summary":"Checking the docs","model":"test-model-1"}",
+  "26000 - main agent {"role":"Check the docs","child":"c13","op":"spawned","model":"test-model-1"}",
+  "27000 - c13 think {"model":"test-model-2"}",
+  "27000 1000 c13 read {"ok":true,"path":"README.md","model":"test-model-2"}",
+  "29000 - main agent {"role":"Check the docs","child":"c13","ok":true,"op":"finished","model":"test-model-1"}",
+  "31000 - main say {"text":"Empty input now parses.","model":"test-model-1"}",
+  "32000 1000 main gate {"ok":false,"op":"denied","what":"package.json","model":"test-model-1"}",
+]
+`;
+
+exports[`copilot > translates the recorded session > header 1`] = `
+{
+  "fidelity": {
+    "agents": true,
+    "hunks": true,
+    "output": true,
+    "time": true,
+  },
+  "harness": "copilot",
+  "model": "test-model-1",
+  "session": "copilot-fixture",
+  "started": "2026-01-05T10:00:01.000Z",
+  "title": "Accept empty input",
+  "v": 1,
+}
+`;
+
+exports[`cursor transcript > translates the recorded session > events 1`] = `
+[
+  "null - main prompt {"text":"Make the parser accept empty input"}",
+  "null - main say {"text":"Let me look."}",
+  "null - main read {"path":"src/parser.ts"}",
+  "null - main search {"query":"parse\\\\("}",
+  "null - main search {"query":"*.ts"}",
+  "null - main think {}",
+  "null - main shell {"command":"npm test","class":"test"}",
+  "null - main edit {"path":"src/parser.ts","op":"modify","added":1,"removed":0,"hunks":[[{"op":" ","text":"function parse(text) {"},{"op":"+","text":"  if (!text) return [];"},{"op":" ","text":"  return read(text);"}]]}",
+  "null - main edit {"path":"CHANGELOG.md","op":"create","added":1,"removed":0,"hunks":[[{"op":"+","text":"Empty input parses."}]]}",
+  "null - main edit {"path":"src/old.ts","op":"delete","added":0,"removed":0}",
+  "null - main net {"method":"GET","host":"docs.example.com"}",
+  "null - main plan {"tasks":["Fix the parser","Update the docs"],"done":1,"total":2}",
+  "null - main tool {"name":"tracker: get_issue","summary":"status"}",
+  "null - main tool {"name":"ReadLints","summary":""}",
+  "null - main agent {"role":"Check the docs","op":"spawned"}",
+  "null - main say {"text":"Empty input now parses."}",
+  "null - 66666666-7777-4888-8999-000000000000 read {"path":"README.md"}",
+]
+`;
+
+exports[`cursor transcript > translates the recorded session > header 1`] = `
+{
+  "fidelity": {
+    "agents": true,
+    "hunks": true,
+    "output": false,
+    "time": false,
+  },
+  "harness": "cursor",
+  "session": "11111111-2222-4333-8444-555555555555",
+  "title": "Make the parser accept empty input",
+  "v": 1,
+}
+`;
+
+exports[`grok > translates the recorded session > events 1`] = `
+[
+  "0 - main prompt {"text":"Make the parser accept empty input"}",
+  "7000 1000 main think {"model":"test-model-1"}",
+  "8000 - main say {"text":"Let me look.","model":"test-model-1"}",
+  "8000 700 main read {"ok":true,"path":"src/parser.ts","model":"test-model-1"}",
+  "8000 2000 main search {"ok":true,"hits":1,"query":"parse\\\\(","model":"test-model-1"}",
+  "8000 2000 main search {"ok":true,"query":"src","model":"test-model-1"}",
+  "11000 3000 main shell {"exit":1,"ok":false,"command":"npm test","model":"test-model-1","class":"test","tail":["1 failed","Error: empty input"]}",
+  "16000 1000 main edit {"ok":true,"path":"src/parser.ts","op":"modify","added":1,"removed":0,"hunks":[[{"op":" ","text":"function parse(text) {"},{"op":"+","text":"  if (!text) return [];"},{"op":" ","text":"  return read(text);"},{"op":" ","text":"}"}]],"model":"test-model-1"}",
+  "20000 3000 main shell {"exit":0,"ok":true,"command":"npm test","model":"test-model-1","class":"test","tail":["4 passed"]}",
+  "23000 0 main gate {"ok":false,"op":"denied","what":"git push","model":"test-model-1"}",
+  "24000 1000 main net {"ok":true,"method":"GET","host":"docs.example.com","model":"test-model-1"}",
+  "25000 0 main tool {"ok":true,"name":"tracker: get_issue","summary":"status","model":"test-model-1"}",
+  "25000 0 main plan {"ok":true,"tasks":["Fix the parser","Update the docs"],"done":1,"total":2,"model":"test-model-1"}",
+  "25000 0 main tool {"ok":true,"name":"search_tool","summary":"issues","model":"test-model-1"}",
+  "26000 - main agent {"role":"Check the docs","child":"grok-child","op":"spawned","model":"test-model-1"}",
+  "27000 1000 grok-child read {"ok":true,"path":"README.md","model":"test-model-1"}",
+  "29000 - main agent {"role":"Check the docs","child":"grok-child","ok":true,"op":"finished","model":"test-model-1"}",
+  "31000 - main say {"text":"Empty input now parses.","model":"test-model-1"}",
+  "51000 - main prompt {"text":"Thanks"}",
+  "52000 - main say {"text":"You're welcome.","model":"test-model-1"}",
+]
+`;
+
+exports[`grok > translates the recorded session > header 1`] = `
+{
+  "fidelity": {
+    "agents": true,
+    "hunks": true,
+    "output": true,
+    "time": true,
+  },
+  "harness": "grok",
+  "model": "test-model-1",
+  "session": "grok-fixture",
+  "started": "2026-01-05T10:00:01.000Z",
+  "title": "Accept empty input",
   "v": 1,
 }
 `;

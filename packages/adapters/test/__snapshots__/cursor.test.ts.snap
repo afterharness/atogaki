@@ -1,0 +1,57 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`reads a chat of 2025, in order though it has no times 1`] = `
+[
+  "null - main prompt {"text":"Add a changelog"}",
+  "null - main say {"text":"Adding one."}",
+  "null - main edit {"ok":true,"path":"CHANGELOG.md","op":"create","added":1,"removed":0,"hunks":[[{"op":"+","text":"# Changelog"}]]}",
+  "null - main shell {"ok":true,"exit":0,"command":"npm run build","class":"build","tail":["done"]}",
+]
+`;
+
+exports[`reads a chat of the CLI, with what was summarized away and its subagent 1`] = `
+[
+  "null - main prompt {"text":"Make the parser accept empty input"}",
+  "null - main think {"model":"test-model-1"}",
+  "null - main shell {"exit":1,"ok":false,"command":"npm test","model":"test-model-1","class":"test","tail":["\`\`\`js","1 failed","\`\`\`"]}",
+  "null - main read {"ok":false,"path":"gone.ts","model":"test-model-1"}",
+  "null - main edit {"ok":true,"path":"a.ts","op":"modify","added":1,"removed":1,"hunks":[[{"op":"-","text":"a"},{"op":"+","text":"b"}]],"model":"test-model-1"}",
+  "null - main agent {"role":"Check the docs","child":"66666666-7777-4888-8999-000000000000","op":"spawned","model":"test-model-1"}",
+  "null - 66666666-7777-4888-8999-000000000000 read {"path":"README.md"}",
+  "null - main agent {"ok":true,"role":"Check the docs","child":"66666666-7777-4888-8999-000000000000","op":"finished","model":"test-model-1"}",
+  "null - main say {"text":"Empty input now parses.","model":"test-model-1"}",
+]
+`;
+
+exports[`reads a chat of the editor, with its subagent 1`] = `
+[
+  "0 - main prompt {"text":"Make the parser accept empty input"}",
+  "1000 800 main think {"model":"test-model-1"}",
+  "2000 - main read {"ok":true,"path":"src/parser.ts","model":"test-model-1"}",
+  "3000 - main search {"ok":true,"hits":2,"query":"parse\\\\(","model":"test-model-1"}",
+  "4000 - main shell {"ok":false,"exit":1,"command":"npm test","model":"test-model-1","class":"test","tail":["1 failed"]}",
+  "8000 - main edit {"ok":true,"path":"src/parser.ts","op":"modify","added":1,"removed":0,"hunks":[[{"op":" ","text":"three"},{"op":" ","text":"four"},{"op":" ","text":"function parse(text) {"},{"op":"+","text":"  if (!text) return [];"},{"op":" ","text":"  return read(text);"},{"op":" ","text":"}"}]],"model":"test-model-1"}",
+  "10000 - main shell {"ok":true,"exit":0,"command":"npm test","model":"test-model-1","class":"test","tail":["4 passed"]}",
+  "12000 - main gate {"ok":false,"op":"denied","what":"git push","model":"test-model-1"}",
+  "13000 - main agent {"role":"Check the docs","child":"child","op":"spawned","model":"test-model-1"}",
+  "16000 - child read {"ok":true,"path":"README.md"}",
+  "16000 - main agent {"ok":true,"role":"Check the docs","child":"child","op":"finished","model":"test-model-1"}",
+  "20000 - main tool {"ok":true,"name":"read_lints","summary":"","model":"test-model-1"}",
+  "21000 - main say {"text":"Empty input now parses.","model":"test-model-1"}",
+]
+`;
+
+exports[`reads the details that newer versions of the CLI save, and a subagent from its own store 1`] = `
+[
+  "null - main prompt {"text":"Make the parser accept empty input"}",
+  "null - main plan {"ok":true,"tasks":["Look","Fix"],"done":0,"total":2}",
+  "null - main gate {"ok":false,"op":"denied","what":"git push"}",
+  "null - main edit {"ok":true,"path":"a.ts","op":"modify","added":1,"removed":1,"hunks":[[{"op":" ","text":"one"},{"op":"-","text":"two"},{"op":"+","text":"2"}]]}",
+  "null - main edit {"ok":true,"path":"b.ts","op":"create","added":1,"removed":0,"hunks":[[{"op":"+","text":"new"}]]}",
+  "null - main plan {"ok":true,"tasks":["Look","Fix"],"done":1,"total":2}",
+  "null - main shell {"exit":1,"ok":false,"command":"npm test","class":"test","tail":["1 failed"]}",
+  "null - main agent {"role":"Check the docs","child":"helper","op":"spawned"}",
+  "null - helper read {"ok":true,"path":"README.md"}",
+  "null - main agent {"ok":true,"role":"Check the docs","child":"helper","op":"finished"}",
+]
+`;

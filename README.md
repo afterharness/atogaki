@@ -23,7 +23,7 @@ The best way to use Atogaki is through the agent that did the work. It knows whi
 npx skills add afterharness/atogaki -g
 ```
 
-Then ask for what you want, in Claude Code, Codex, OpenCode, or Pi:
+Then ask for what you want, in Claude Code, Codex, OpenCode, Pi, Copilot CLI, Antigravity, Cursor, or Grok Build:
 
 > Make a short video of this session.
 
@@ -186,6 +186,12 @@ atogaki library add reels
 | Codex | `~/.codex/sessions`, 2025 and 2026 formats | Real sessions |
 | OpenCode | Version 2 database, or an exported version 1 JSON file | Real sessions (database), fixture (export) |
 | Pi | `~/.pi/agent/sessions`, format version 3 | Fixtures written from its documentation |
+| Copilot CLI | `~/.copilot/session-state` | A real session of version 1.0.129, sessions of versions 1.0.65 to 1.0.103 that other projects published, and a fixture |
+| Antigravity | `conversations` and `brain` in `~/.gemini/antigravity*`, of the CLI, the app, and the editor | A real session of version 1.6.7 of the CLI, and fixtures |
+| Cursor | The editor's database, the CLI's `~/.cursor/chats`, and transcripts in `~/.cursor/projects` | Real sessions of 2025 and one published session of 2026 (editor), a real session of December 2026 (CLI), and fixtures |
+| Grok Build | `~/.grok/sessions`, and the databases in `~/.grok/agent-host*` of the app and of version 2 of the CLI | Fixtures written from the source of its CLI, and two published sessions (`sessions`), fixtures (databases) |
+
+Cursor became Grok Build on November 30, 2026. Chats from before that are listed as Cursor, and newer ones as Grok Build.
 
 Sessions are only ever read. Atogaki's own files live in `~/.atogaki`.
 

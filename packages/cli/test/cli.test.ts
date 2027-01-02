@@ -13,6 +13,7 @@ import { recordReel } from "../src/library.js";
 import { examples, guide, newPack } from "../src/new-pack.js";
 import { policyFor, savedStyle } from "../src/policy.js";
 import { approve, isApproved, openProject, textHash } from "../src/store.js";
+import { planNotes } from "../src/video.js";
 
 let root: string;
 let repo: string;
@@ -71,6 +72,16 @@ describe("policy", () => {
     expect(policy.level).toBe("deny");
     expect(policy.isLost).toBeUndefined();
     expect((await policyFor(repo)).isLost).toBeUndefined();
+  });
+
+  it("says so when a session does not name its folder, as no policy could be looked up", async () => {
+    const notes = async (cwd: string | undefined, mode: "public" | "abstract") => {
+      const opened = { ref: { id: "s", harness: "cursor", path: "s.jsonl", updated: 0, ...(cwd ? { cwd } : {}) }, policy: await policyFor(cwd), session: {} };
+      return planNotes(opened as unknown as Parameters<typeof planNotes>[0], { board: { mode } } as unknown as Parameters<typeof planNotes>[1], true);
+    };
+    expect(await notes(undefined, "public")).toEqual([expect.stringContaining("does not say which folder")]);
+    expect(await notes(undefined, "abstract")).toEqual([]);
+    expect(await notes(repo, "public")).toEqual([]);
   });
 
   it("lets user settings tighten a repo's limit but never loosen it", async () => {

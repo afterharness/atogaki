@@ -1,0 +1,37 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`reads a chat in the newer layout, of the app, with its subagent > events 1`] = `
+[
+  "0 - main prompt {"text":"Make the parser accept empty input"}",
+  "1000 1000 main think {}",
+  "2000 - main say {"text":"Let me look."}",
+  "3000 1000 main read {"ok":true,"path":"src/parser.ts","model":"test-model-1"}",
+  "5000 3000 main shell {"exit":1,"ok":false,"command":"npm test","model":"test-model-1","class":"test","tail":["1 failed"]}",
+  "9000 1000 main edit {"ok":true,"path":"src/parser.ts","op":"modify","added":1,"removed":1,"hunks":[[{"op":" ","text":"one"},{"op":"-","text":"a"},{"op":"+","text":"b"}]],"model":"test-model-1"}",
+  "11000 1000 main gate {"ok":false,"op":"denied","what":"git push","model":"test-model-1"}",
+  "13000 1000 main tool {"ok":true,"name":"tracker: get_issue","summary":"status","model":"test-model-1"}",
+  "15000 1000 main search {"ok":true,"query":"parse","model":"test-model-1"}",
+  "17000 - main agent {"role":"Check the docs","child":"helper","op":"spawned","model":"test-model-1"}",
+  "20000 1000 helper read {"ok":true,"path":"README.md","model":"test-model-1"}",
+  "25000 - main agent {"ok":true,"role":"Check the docs","child":"helper","op":"finished","model":"test-model-1"}",
+  "32000 - main say {"text":"Empty input now parses.","model":"test-model-1"}",
+]
+`;
+
+exports[`reads a chat in the older layout, of the CLI, with its subagent > events 1`] = `
+[
+  "0 - main prompt {"text":"Make the parser accept empty input"}",
+  "1000 1000 main think {}",
+  "2000 - main say {"text":"Let me look."}",
+  "3000 1000 main read {"ok":true,"path":"src/parser.ts","model":"test-model-1"}",
+  "5000 3000 main shell {"exit":1,"ok":false,"command":"npm test","model":"test-model-1","class":"test","tail":["1 failed"]}",
+  "9000 1000 main edit {"ok":true,"path":"src/parser.ts","op":"modify","added":1,"removed":1,"hunks":[[{"op":" ","text":"one"},{"op":"-","text":"a"},{"op":"+","text":"b"}]],"model":"test-model-1"}",
+  "11000 1000 main gate {"ok":false,"op":"denied","what":"git push","model":"test-model-1"}",
+  "13000 1000 main tool {"ok":true,"name":"tracker: get_issue","summary":"status","model":"test-model-1"}",
+  "15000 1000 main search {"ok":true,"query":"parse","model":"test-model-1"}",
+  "17000 - main agent {"role":"Check the docs","child":"helper","op":"spawned","model":"test-model-1"}",
+  "20000 1000 helper read {"ok":true,"path":"README.md","model":"test-model-1"}",
+  "25000 - main agent {"ok":true,"role":"Check the docs","child":"helper","op":"finished","model":"test-model-1"}",
+  "32000 - main say {"text":"Empty input now parses.","model":"test-model-1"}",
+]
+`;

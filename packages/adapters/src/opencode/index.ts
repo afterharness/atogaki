@@ -1,14 +1,15 @@
 import { readFile, stat } from "node:fs/promises";
-import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { Adapter, RawEvent, SessionRef } from "../adapter.js";
+import { withDatabase } from "../sqlite.js";
 import {
   countHunks,
   hostOf,
   isObject,
   millis,
+  parseObject,
   parsePatch,
   parseUnified,
   replaceHunk,
@@ -19,21 +20,6 @@ import {
 
 const database = () =>
   join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), "opencode", "opencode.db");
-
-/**
- * Runs `use` on the database, opened read-only, and always closes it.
- * SQLite is loaded on first use so that Node's notice about it only appears
- * for people who have OpenCode.
- */
-function withDatabase<T>(path: string, use: (db: DatabaseSync) => T): T {
-  const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
-  const db = new DatabaseSync(path, { readOnly: true });
-  try {
-    return use(db);
-  } finally {
-    db.close();
-  }
-}
 
 /** One action in either storage format, before translation. */
 interface Call {
@@ -142,15 +128,6 @@ function callEvents(call: Call): RawEvent[] {
   }
 }
 
-const parse = (text: unknown): Json => {
-  try {
-    const value: unknown = JSON.parse(String(text));
-    return isObject(value) ? value : {};
-  } catch {
-    return {};
-  }
-};
-
 const contentText = (content: unknown): string =>
   Array.isArray(content) ? content.flatMap((part: Json) => (typeof part?.text === "string" ? [part.text] : [])).join("\n") : "";
 
@@ -160,7 +137,7 @@ function databaseEvents(db: DatabaseSync, session: string, agent: string): RawEv
   const messages = db.prepare("select id, type, time_created, data from session_message where session_id = ? order by seq").all(session);
   const parts = db.prepare("select type, call_id, time_created, data from session_part where message_id = ? order by ordinal");
   for (const message of messages) {
-    const data = parse(message.data);
+    const data = parseObject(message.data);
     const id = String(message.id);
     const t = millis(message.time_created);
     if (message.type === "user" && agent === "main" && String(data.text ?? "").trim() !== "") {
@@ -169,7 +146,7 @@ function databaseEvents(db: DatabaseSync, session: string, agent: string): RawEv
     if (message.type !== "assistant") continue;
     if (data.model?.id) events.push({ kind: "meta", model: String(data.model.id), agent });
     for (const [index, row] of parts.all(id).entries()) {
-      const part = parse(row.data);
+      const part = parseObject(row.data);
       const start = millis(part.time?.ran ?? part.time?.created) ?? millis(row.time_created);
       const end = millis(part.time?.completed);
       const own = { id: `${id}.${index + 1}`, agent, t: start };
@@ -281,7 +258,7 @@ export const opencode: Adapter = {
 
   async open(path) {
     if (!path.endsWith(".json")) return null;
-    const data = parse(await readFile(path, "utf8"));
+    const data = parseObject(await readFile(path, "utf8"));
     if (!isObject(data.info) || !Array.isArray(data.messages) || typeof data.info.id !== "string") return null;
     const { id, directory, title, time } = data.info;
     return {
@@ -296,7 +273,7 @@ export const opencode: Adapter = {
 
   async *read(ref) {
     yield* ref.path.endsWith(".json")
-      ? exportEvents(parse(await readFile(ref.path, "utf8")))
+      ? exportEvents(parseObject(await readFile(ref.path, "utf8")))
       : withDatabase(ref.path, (db) => databaseEvents(db, ref.id, "main"));
   },
 };

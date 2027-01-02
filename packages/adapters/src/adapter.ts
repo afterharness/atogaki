@@ -11,6 +11,8 @@ export interface SessionRef {
   title?: string;
   /** Last change, in milliseconds since the epoch. */
   updated: number;
+  /** What this session can supply, when that is not what its harness usually does. */
+  fidelity?: Fidelity;
 }
 
 /**
