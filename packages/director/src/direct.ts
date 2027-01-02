@@ -1,4 +1,4 @@
-import type { Cut, Deed, FileChange, Session, SessionEvent, Step, Storyboard, Tier } from "@atogaki/schema";
+import type { Cut, Deed, FileChange, Phase, Session, SessionEvent, Step, Storyboard, Tier } from "@atogaki/schema";
 import { duration, OPEN_SECONDS } from "@atogaki/schema/browser";
 import { creditModels } from "./credit.js";
 import type { Slice } from "./slice.js";
@@ -423,6 +423,20 @@ function ending({ files, ok }: Material, commit: boolean): Extract<Step, { actio
 }
 
 /**
+ * The phase of a step: that of the act it is in. A request is what sets a phase
+ * off, and not a part of one. Starting subagents says nothing by itself either,
+ * and would pass for a part of whatever is around it, such as a commit. What
+ * they begin with is what they were started for. Without a trace of that, the
+ * film goes on with the phase it is in.
+ */
+function phaseAt(moment: Moment, acts: Act[]): Phase | undefined {
+  if (moment.action === "prompt") return undefined;
+  if (moment.action !== "spawn") return acts[moment.act]?.phase;
+  const started = new Set(moment.data.agents.map(({ id }) => id));
+  return acts.find(({ agent, size }) => started.has(agent) && size > 0)?.phase;
+}
+
+/**
  * Turns a session into a storyboard: the prompt, what the agent did about
  * it in the order it did it, and a last look at the result.
  *
@@ -453,9 +467,9 @@ export function direct(session: Session & Partial<Pick<Slice, "repo">>, options:
 
   const drafts: Omit<Step, "id">[] = [
     ...(text ? [{ action: "prompt", agent: "main", seconds: opening, data: { text, ...(commit ? { commit: commit.sha } : {}) } } as Omit<Step, "id">] : []),
-    ...chosen.map(({ action, data, agent, act, from, spotlight }, index) => {
-      // A request is what sets a phase off, and not a part of one.
-      const phase = action === "prompt" ? undefined : material.acts[act]?.phase;
+    ...chosen.map((moment, index) => {
+      const { action, data, agent, from, spotlight } = moment;
+      const phase = phaseAt(moment, material.acts);
       const others = also[index] ?? [];
       const deeds = crew[index] ?? [];
       return { action, agent, seconds: tidy(lengths[index] as number), data, ...(spotlight ? { spotlight } : {}), ...(phase ? { phase } : {}), ...(others.length ? { also: others } : {}), ...(deeds.length ? { meanwhile: deeds } : {}), from: from.slice(0, 20) } as Omit<Step, "id">;
